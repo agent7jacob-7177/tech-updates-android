@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -77,6 +78,27 @@ detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.files("config/detekt/detekt.yml"))
     source.setFrom("src/main/java", "src/test/java")
+}
+
+kover {
+    reports {
+        filters {
+            includes {
+                packages("com.code7.techupdates.data", "com.code7.techupdates.domain", "com.code7.techupdates.recommender")
+            }
+            excludes {
+                annotatedBy("*Generated*")
+                classes("*_Impl", "*_ImplBase")
+                classes("com.code7.techupdates.data.local.*")
+                packages("com.code7.techupdates.ui")
+            }
+        }
+        verify {
+            rule {
+                minBound(70)
+            }
+        }
+    }
 }
 
 dependencies {
