@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -227,9 +228,11 @@ private fun ReaderTopBar(
     }
 }
 
-// Material 3 icon buttons draw a 40dp clickable node; the accessibility checks need 48dp.
-// Sizing the button (not the Icon) keeps the 24dp glyph and the TopAppBar layout unchanged.
-private val TouchTarget = 48.dp
+// Touch targets for the top-bar buttons: 48dp wide, 52dp tall, sized on the button (not the Icon),
+// so the 24dp glyph and the TopAppBar layout don't move. Why 52dp tall: on API 35 the Accessibility
+// Test Framework clips these nodes 5px short at the bottom (Compose reports 48dp, ATF measures 46dp;
+// probed in CI on 2026-11-28). The 4dp of headroom keeps them at >= 48dp there; API 26/30 are unaffected.
+private val TouchTarget = DpSize(width = 48.dp, height = 52.dp)
 
 @Composable
 private fun ReaderTopBarActions(
