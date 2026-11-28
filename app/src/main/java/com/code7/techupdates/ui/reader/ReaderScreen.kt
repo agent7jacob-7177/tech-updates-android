@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +51,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -210,31 +212,11 @@ private fun ReaderTopBar(
                 )
             },
             navigationIcon = {
-                IconButton(onClick = actions.onBack) {
+                IconButton(onClick = actions.onBack, modifier = Modifier.size(TouchTarget)) {
                     Icon(painterResource(R.drawable.ic_back), stringResource(R.string.icon_back))
                 }
             },
-            actions = {
-                if (state.story != null) {
-                    IconToggleButton(checked = state.isSaved, onCheckedChange = { actions.onToggleLater() }) {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    if (state.isSaved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
-                                ),
-                            contentDescription =
-                                stringResource(if (state.isSaved) R.string.reader_unsave else R.string.reader_save),
-                            tint = with(MaterialTheme.colorScheme) { if (state.isSaved) primary else onSurfaceVariant },
-                        )
-                    }
-                    IconButton(onClick = actions.onShare) {
-                        Icon(painterResource(R.drawable.ic_share), stringResource(R.string.reader_share))
-                    }
-                }
-                IconButton(onClick = actions.onOpenInBrowser) {
-                    Icon(painterResource(R.drawable.ic_open_external), stringResource(R.string.reader_open_original))
-                }
-            },
+            actions = { ReaderTopBarActions(state, actions) },
         )
         val progressLabel = stringResource(R.string.reader_progress)
         LinearProgressIndicator(
@@ -243,6 +225,42 @@ private fun ReaderTopBar(
             drawStopIndicator = {},
             gapSize = 0.dp,
         )
+    }
+}
+
+// Touch targets for the top-bar buttons: 48dp wide, 52dp tall, sized on the button (not the Icon),
+// so the 24dp glyph and the TopAppBar layout don't move. Why 52dp tall: on API 35 the Accessibility
+// Test Framework clips these nodes 5px short at the bottom (Compose reports 48dp, ATF measures 46dp;
+// probed in CI on 2026-11-28). The 4dp of headroom keeps them at >= 48dp there; API 26/30 are unaffected.
+private val TouchTarget = DpSize(width = 48.dp, height = 52.dp)
+
+@Composable
+private fun ReaderTopBarActions(
+    state: ReaderUiState,
+    actions: ReaderActions,
+) {
+    if (state.story != null) {
+        IconToggleButton(
+            checked = state.isSaved,
+            onCheckedChange = { actions.onToggleLater() },
+            modifier = Modifier.size(TouchTarget),
+        ) {
+            Icon(
+                painter =
+                    painterResource(
+                        if (state.isSaved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
+                    ),
+                contentDescription =
+                    stringResource(if (state.isSaved) R.string.reader_unsave else R.string.reader_save),
+                tint = with(MaterialTheme.colorScheme) { if (state.isSaved) primary else onSurfaceVariant },
+            )
+        }
+        IconButton(onClick = actions.onShare, modifier = Modifier.size(TouchTarget)) {
+            Icon(painterResource(R.drawable.ic_share), stringResource(R.string.reader_share))
+        }
+    }
+    IconButton(onClick = actions.onOpenInBrowser, modifier = Modifier.size(TouchTarget)) {
+        Icon(painterResource(R.drawable.ic_open_external), stringResource(R.string.reader_open_original))
     }
 }
 
