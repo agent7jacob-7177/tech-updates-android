@@ -98,6 +98,17 @@ class ScreenSmokeTests {
         compose.onNode(hasText(string(R.string.settings_section_appearance))).assertIsDisplayed()
     }
 
+    /**
+     * Background startup work (ProfileInstaller, androidx.startup) runs seconds after launch,
+     * after the other tests have finished. A crash there kills this process and fails the test.
+     */
+    @Test
+    fun launch_staysAlivePastBackgroundStartupWork() {
+        await(hasText(FakeAppRule.FIRST_STORY))
+        Thread.sleep(STARTUP_SETTLE_MILLIS)
+        compose.onNode(hasText(FakeAppRule.FIRST_STORY)).assertIsDisplayed()
+    }
+
     private fun string(
         @StringRes id: Int,
         vararg args: Any,
@@ -117,5 +128,8 @@ class ScreenSmokeTests {
     private companion object {
         /** Generous: software-rendered CI emulators can stall for seconds. */
         const val TIMEOUT_MILLIS = 30_000L
+
+        /** ProfileInstaller writes its profile about 5 s after the first frame. */
+        const val STARTUP_SETTLE_MILLIS = 12_000L
     }
 }
