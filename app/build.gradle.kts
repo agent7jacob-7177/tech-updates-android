@@ -184,10 +184,16 @@ dependencies {
     androidTestImplementation(libs.ktor.client.mock)
 
     // Resolve version conflict: ui-test-junit4-accessibility pulls guava:32 which requires
-    // concurrent-futures:1.2.0, but the lock file pins 1.1.0. Also resolve listenablefuture
-    // conflict between guava:32 (9999.0-empty marker) and androidx.test:core (1.0).
+    // concurrent-futures:1.2.0, but the app pinned 1.1.0.
     constraints {
         implementation(libs.concurrent.futures)
-        api("com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava")
     }
+}
+
+// guava:32 (androidTest only, via ui-test-junit4-accessibility) already contains
+// ListenableFuture, so drop the standalone listenablefuture artifact from the test APK.
+// Do NOT force listenablefuture:9999.0-empty on the app itself: that removes
+// ListenableFuture from the app APK and ProfileInstaller crashes ~5s after launch.
+configurations.matching { it.name.startsWith("androidTest") || it.name.contains("AndroidTest") }.configureEach {
+    exclude(group = "com.google.guava", module = "listenablefuture")
 }

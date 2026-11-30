@@ -49,7 +49,11 @@ jobs:
           avd-name: tu_api${{ matrix.api-level }}
           disable-animations: true
           emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim"
-          script: ./gradlew connectedDebugAndroidTest --no-daemon
+          # launch-smoke runs the app APK alone: instrumented tests share the app
+          # process with the test APK, which can hide classes missing from the app.
+          script: |
+            ./gradlew connectedDebugAndroidTest --no-daemon
+            bash scripts/launch-smoke.sh app/build/outputs/apk/debug/app-debug.apk 15
 
       - name: Upload test reports
         if: failure()
