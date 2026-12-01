@@ -79,23 +79,22 @@ class ScreenSmokeTests {
     fun forYouTab_showsColdStartPanel() {
         compose.enableAccessibilityChecks()
         await(hasText(FakeAppRule.FIRST_STORY))
-        clickable(R.string.feed_tab_for_you).performClick()
+        clickable(R.string.nav_for_you).performClick()
 
         await(hasText(string(R.string.for_you_teach_title)))
         await(hasText(string(R.string.for_you_progress, 0, Ranking.MIN_SIGNALS)))
-        clickable(R.string.feed_tab_for_you).assertIsSelected()
+        clickable(R.string.nav_for_you).assertIsSelected()
     }
 
     @Test
-    fun overflowMenu_opensSettings() {
+    fun bottomBar_opensSettings() {
         compose.enableAccessibilityChecks()
-        await(hasContentDescription(string(R.string.feed_more_options)))
-        compose.onNode(hasContentDescription(string(R.string.feed_more_options))).performClick()
-        await(hasText(string(R.string.settings_open)))
-        clickable(R.string.settings_open).performClick()
+        await(hasText(FakeAppRule.FIRST_STORY))
+        clickable(R.string.nav_settings).performClick()
 
         await(hasText(string(R.string.settings_section_appearance)))
         compose.onNode(hasText(string(R.string.settings_section_appearance))).assertIsDisplayed()
+        clickable(R.string.nav_settings).assertIsSelected()
     }
 
     private fun string(

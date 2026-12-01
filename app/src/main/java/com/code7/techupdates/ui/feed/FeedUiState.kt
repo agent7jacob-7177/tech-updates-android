@@ -6,19 +6,18 @@ import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.domainOf
 import com.code7.techupdates.domain.stripHtml
 
-/** Feed screen tabs; [id] is the web app's tab id persisted in settings. [type] is null for "For you". */
+/** Feed screen tabs; [id] is the web app's tab id persisted in settings. */
 enum class FeedTab(
     val id: String,
-    val type: FeedType?,
+    val type: FeedType,
 ) {
     TOP("top", FeedType.TOP),
     LATEST("new", FeedType.LATEST),
     WEEK("week", FeedType.WEEK),
-    FOR_YOU("foryou", null),
     ;
 
     companion object {
-        /** Unknown ids (including the library tabs, which live on their own screen) fall back to [TOP]. */
+        /** Unknown ids (including "For you" and the library tabs, which are their own screens) fall back to [TOP]. */
         fun fromId(id: String?): FeedTab = entries.firstOrNull { it.id == id } ?: TOP
     }
 }
@@ -63,9 +62,6 @@ sealed interface FeedContent {
 
     /** Nothing could be loaded (no cache either): error with Retry. */
     data object Error : FeedContent
-
-    /** The "For you" tab, whose content comes from `ForYouViewModel`. */
-    data object ForYou : FeedContent
 
     data class Stories(
         /** Visible cards; already-read stories are hidden (JS `render`). */

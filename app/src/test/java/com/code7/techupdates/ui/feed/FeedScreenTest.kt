@@ -32,9 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.R
 import com.code7.techupdates.domain.FeedType
-import com.code7.techupdates.ui.foryou.FakeCandidates
-import com.code7.techupdates.ui.foryou.FakeLearnerData
-import com.code7.techupdates.ui.foryou.ForYouViewModel
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiFixtures
@@ -42,7 +39,6 @@ import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitCondition
 import com.code7.techupdates.uitest.awaitText
 import com.code7.techupdates.uitest.string
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -71,21 +67,12 @@ class FeedScreenTest {
 
     private fun launch() {
         val feed = FeedViewModel(source, library, FakeLearner(), settings, nowEpochSec = { NOW })
-        val forYou =
-            ForYouViewModel(
-                source = FakeCandidates(listOf(story("9", "A pick for you"))),
-                library = library,
-                learner = FakeLearnerData(),
-                nowEpochSec = { NOW },
-                computeDispatcher = Dispatchers.Main,
-            )
         compose.setContent {
             Code7Theme(dynamicColor = false) {
                 FeedRoute(
                     onOpenStory = { opened += it },
                     onOpenComments = {},
                     viewModel = feed,
-                    forYouViewModel = forYou,
                 )
             }
         }
@@ -116,11 +103,7 @@ class FeedScreenTest {
         compose.waitForIdle()
         assertEquals(FeedType.WEEK, source.lastQuery.feed)
         assertEquals("week", settings.selectedFeed.value)
-
-        tab(R.string.feed_tab_for_you).performClick()
-        compose.awaitText("A pick for you")
-        tab(R.string.feed_tab_for_you).assertIsSelected()
-        assertEquals("foryou", settings.selectedFeed.value)
+        compose.onNodeWithText(string(R.string.nav_for_you)).assertDoesNotExist()
     }
 
     @Test
@@ -194,11 +177,10 @@ class FeedScreenTest {
         SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text))
 
     @Test
-    fun topBar_showsWordmark_andReachesSettings() {
+    fun topBar_showsWordmark_withoutAnOverflowMenu() {
         launch()
         compose.onNodeWithText("code7/updates").assertIsDisplayed()
-        compose.onNodeWithContentDescription(string(R.string.feed_more_options)).performClick()
-        compose.awaitText(string(R.string.settings_open))
+        compose.onNodeWithContentDescription(string(R.string.feed_more_options)).assertDoesNotExist()
     }
 
     @Test

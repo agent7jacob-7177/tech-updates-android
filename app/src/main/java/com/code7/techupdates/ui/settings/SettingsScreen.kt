@@ -13,7 +13,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -57,10 +56,7 @@ private val ThemeMode.labelRes: Int
         }
 
 @Composable
-fun SettingsRoute(
-    onBack: () -> Unit,
-    viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
-) {
+fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -77,7 +73,6 @@ fun SettingsRoute(
     val actions =
         remember(viewModel, context) {
             SettingsActions(
-                onBack = onBack,
                 onSelectTheme = viewModel::selectTheme,
                 onDynamicColorChange = viewModel::setDynamicColor,
                 onRequestReset = viewModel::requestReset,
@@ -104,11 +99,6 @@ fun SettingsScreen(
                         stringResource(R.string.settings_title),
                         modifier = Modifier.semantics { heading() },
                     )
-                },
-                navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(painterResource(R.drawable.ic_back), stringResource(R.string.icon_back))
-                    }
                 },
             )
         },

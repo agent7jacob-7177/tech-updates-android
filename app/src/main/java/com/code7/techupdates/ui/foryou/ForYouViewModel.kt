@@ -90,8 +90,10 @@ class ForYouViewModel(
     /** The tab is on screen with [filter]: loads unless the current list is still wanted. */
     fun show(filter: ForYouFilter) {
         if (!stale && filter == this.filter) return
+        // Entering the tab again keeps its list (and place in it) on screen until the new ranking is ready.
+        val keepContent = filter == this.filter && state.value.content is Content.Loaded
         this.filter = filter
-        load(keepContent = false)
+        load(keepContent)
     }
 
     /** The user switched to the tab: the next [show] ranks afresh (the web app reloads on tab clicks). */

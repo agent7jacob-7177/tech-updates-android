@@ -1,0 +1,118 @@
+package com.code7.techupdates.ui.foryou
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.code7.techupdates.TechUpdatesApp
+import com.code7.techupdates.data.LaterToggle
+import com.code7.techupdates.data.LearnerStore
+import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.domain.Story
+import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.ui.feed.FeedEvent
+import com.code7.techupdates.ui.feed.FeedViewModel
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** What the search field shows and the [filter] (debounced search, topic chip) applied to the picks. */
+data class ForYouBrowse(
+    val searchText: String = "",
+    val filter: ForYouFilter = ForYouFilter(),
+)
+
+/**
+ * The "For you" screen's search, topic chips and card actions, which work like the feed's; the picks
+ * themselves come from [ForYouViewModel]. The search and topic survive process death.
+ */
+class ForYouBrowseViewModel(
+    private val library: LaterToggle,
+    private val learner: LearnerStore,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
+) : ViewModel() {
+    private val searchText = savedState.getStateFlow(KEY_SEARCH, "")
+    private val topicId = savedState.getStateFlow(KEY_TOPIC, "")
+    private val query = MutableStateFlow(searchText.value.trim())
+    private val laterIds: StateFlow<Set<String>> =
+        library.laterIds().stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    private val events = Channel<FeedEvent>(Channel.BUFFERED)
+
+    val uiEvents: Flow<FeedEvent> = events.receiveAsFlow()
+
+    val uiState: StateFlow<ForYouBrowse> =
+        combine(searchText, query, topicId) { text, query, topicId -> ForYouBrowse(text, ForYouFilter(query, topicId)) }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                ForYouBrowse(searchText.value, ForYouFilter(query.value, topicId.value)),
+            )
+
+    init {
+        viewModelScope.launch { applySearch() }
+    }
+
+    @OptIn(FlowPreview::class)
+    private suspend fun applySearch() {
+        searchText.debounce(FeedViewModel.SEARCH_DEBOUNCE_MS).map(String::trim).collect { query.value = it }
+    }
+
+    fun onSearchTextChange(text: String) {
+        savedState[KEY_SEARCH] = text
+    }
+
+    fun selectTopic(topicId: String) {
+        if (Topic.byId(topicId) != null) savedState[KEY_TOPIC] = topicId
+    }
+
+    /** A card stayed on screen: a mild "not interested" signal, unless it is saved. */
+    fun onCardShown(story: Story) {
+        if (story.id in laterIds.value) return
+        viewModelScope.launch { learner.recordImpression(story) }
+    }
+
+    /** A card was tapped; the candidate source already keeps its story for the reader. */
+    fun onOpen(story: Story) {
+        viewModelScope.launch { learner.record(SignalKind.OPEN, story) }
+    }
+
+    fun toggleLater(story: Story) {
+        viewModelScope.launch {
+            val saved = library.toggleLater(story)
+            events.send(FeedEvent.LaterToggled(story, saved))
+        }
+    }
+
+    fun undoToggleLater(event: FeedEvent.LaterToggled) {
+        viewModelScope.launch { library.toggleLater(event.story, !event.saved) }
+    }
+
+    companion object {
+        private const val KEY_SEARCH = "search"
+        private const val KEY_TOPIC = "topic"
+
+        val Factory =
+            viewModelFactory {
+                initializer {
+                    val container = (this[APPLICATION_KEY] as TechUpdatesApp).container
+                    ForYouBrowseViewModel(
+                        library = container.libraryRepository,
+                        learner = container.learnerStore,
+                        savedState = createSavedStateHandle(),
+                    )
+                }
+            }
+    }
+}
