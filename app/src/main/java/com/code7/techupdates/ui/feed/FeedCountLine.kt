@@ -12,12 +12,12 @@ import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedType
 import com.code7.techupdates.ui.components.CountLine
 
-/** Says what the active search or topic shows; nothing without one, while loading, or on "For you". */
+/** Says what the active search or topic shows; nothing without one or while loading. */
 @Composable
 internal fun FeedCountLine(state: FeedUiState) {
-    val query = state.tab.type?.let { FeedQuery(it, state.topicId, state.query) }
+    val query = FeedQuery(state.tab.type, state.topicId, state.query)
     val content = state.content as? FeedContent.Stories
-    if (query == null || content == null || query.combinedQuery.isEmpty()) return
+    if (content == null || query.combinedQuery.isEmpty()) return
 
     val count = content.cards.size
     val number = if (content.canLoadMore) stringResource(R.string.feed_count_more, count) else count.toString()

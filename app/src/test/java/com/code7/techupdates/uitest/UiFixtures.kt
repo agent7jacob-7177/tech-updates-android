@@ -2,7 +2,6 @@ package com.code7.techupdates.uitest
 
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.ui.feed.FeedContent
-import com.code7.techupdates.ui.feed.FeedTab
 import com.code7.techupdates.ui.feed.FeedUiState
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.StoryCardUi
@@ -76,7 +75,8 @@ object UiFixtures {
             content = searchHits.copy(cards = emptyList(), offlineSinceEpochSec = PreviewData.NOW - 1_800),
         )
 
-    val forYouTab = FeedUiState(tab = FeedTab.FOR_YOU, content = FeedContent.ForYou)
+    /** Two minutes after the picks were ranked. */
+    const val FOR_YOU_NOW = PreviewData.NOW + 120
 
     private val picks =
         ForYouContent.Picks(
@@ -95,6 +95,14 @@ object UiFixtures {
             insights = Insights(isReady = true, positives = 12, interests = listOf("AI", "openai.com", "rust")),
         )
 
+    /** Nothing learned yet. */
+    val forYouNew =
+        ForYouUiState(
+            content = picks.copy(cards = PreviewData.cards),
+            insights = Insights(isReady = false, positives = 0, interests = emptyList()),
+        )
+
+    /** On its way to the first ranking. */
     val forYouCold =
         ForYouUiState(
             content = picks.copy(cards = PreviewData.cards),

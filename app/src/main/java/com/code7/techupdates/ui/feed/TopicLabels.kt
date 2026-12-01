@@ -31,5 +31,4 @@ val FeedTab.labelRes: Int
             FeedTab.TOP -> R.string.feed_tab_top
             FeedTab.LATEST -> R.string.feed_tab_latest
             FeedTab.WEEK -> R.string.feed_tab_this_week
-            FeedTab.FOR_YOU -> R.string.feed_tab_for_you
         }

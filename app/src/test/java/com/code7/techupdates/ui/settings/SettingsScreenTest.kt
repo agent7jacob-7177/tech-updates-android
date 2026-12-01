@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,12 +44,19 @@ class SettingsScreenTest {
     private fun launch() {
         val viewModel = viewModel()
         compose.setContent {
-            Code7Theme(dynamicColor = false) { SettingsRoute(onBack = {}, viewModel = viewModel) }
+            Code7Theme(dynamicColor = false) { SettingsRoute(viewModel) }
         }
         compose.waitForIdle()
     }
 
     private fun dialogButton(label: Int) = compose.onNode(hasText(string(label)) and hasAnyAncestor(isDialog()))
+
+    @Test
+    fun topLevelScreen_hasNoBackArrow() {
+        launch()
+        compose.onNodeWithText(string(R.string.settings_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.icon_back)).assertDoesNotExist()
+    }
 
     @Test
     fun themeSelection_persistsInStore() {

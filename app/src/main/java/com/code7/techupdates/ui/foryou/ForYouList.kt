@@ -1,13 +1,13 @@
 package com.code7.techupdates.ui.foryou
 
-import android.text.format.DateFormat
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,27 +15,37 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.R
+import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.ui.common.MessageState
+import com.code7.techupdates.ui.components.CountLine
 import com.code7.techupdates.ui.components.StoryRow
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedViewModel
 import com.code7.techupdates.ui.feed.SkeletonList
+import com.code7.techupdates.ui.feed.StoryCardUi
 import kotlinx.coroutines.delay
-import java.util.Date
 
-/** The "For you" tab: insights panel, status line and ranked picks. */
+/** Insights panel, status line and ranked picks; a change of [filter] starts at the top again. */
 @Composable
 fun ForYouList(
     state: ForYouUiState,
     actions: ForYouActions,
     cardActions: FeedActions,
+    nowEpochSec: Long,
+    filter: ForYouFilter = ForYouFilter(),
 ) {
+    // Outside the list, so that the place in it outlives a reload.
+    val listState =
+        rememberSaveable(filter.query, filter.topicId, saver = LazyListState.Saver) { LazyListState() }
     var confirmingReset by rememberSaveable { mutableStateOf(false) }
     if (confirmingReset) {
         ResetLearningDialog(
@@ -51,33 +61,22 @@ fun ForYouList(
         SkeletonList(stringResource(R.string.for_you_loading))
         return
     }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
         state.insights?.let { insights ->
             item(key = "insights") {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    InsightsPanel(insights, onReset = { confirmingReset = true })
-                }
+                InsightsPanel(
+                    insights = insights,
+                    onReset = { confirmingReset = true },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp).riseIn(0),
+                )
             }
         }
         when (content) {
             is ForYouContent.Picks -> {
-                item(key = "status") { StatusLine(content, state.insights?.isReady == true) }
+                item(key = "status") { StatusLine(content, state.insights?.isReady == true, nowEpochSec) }
                 if (content.cards.isEmpty()) item(key = "empty") { EmptyPicks(allRead = content.hiddenCount > 0) }
                 itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
-                    LaunchedEffect(card.story.id) {
-                        delay(FeedViewModel.IMPRESSION_DELAY_MS)
-                        cardActions.onCardShown(card.story)
-                    }
-                    StoryRow(
-                        card = card,
-                        nowEpochSec = content.updatedAtEpochSec,
-                        onOpen = { cardActions.onOpen(card.story) },
-                        onOpenComments = { cardActions.onOpenComments(card.story) },
-                        onToggleLater = { cardActions.onToggleLater(card.story) },
-                        modifier = Modifier.riseIn(index),
-                        rank = index + 1,
-                        maxPoints = content.maxPoints,
-                    )
+                    PickRow(card, index, content, cardActions)
                 }
             }
 
@@ -96,24 +95,61 @@ fun ForYouList(
 }
 
 @Composable
+private fun PickRow(
+    card: StoryCardUi,
+    index: Int,
+    picks: ForYouContent.Picks,
+    actions: FeedActions,
+) {
+    LaunchedEffect(card.story.id) {
+        delay(FeedViewModel.IMPRESSION_DELAY_MS)
+        actions.onCardShown(card.story)
+    }
+    StoryRow(
+        card = card,
+        nowEpochSec = picks.updatedAtEpochSec,
+        onOpen = { actions.onOpen(card.story) },
+        onOpenComments = { actions.onOpenComments(card.story) },
+        onToggleLater = { actions.onToggleLater(card.story) },
+        modifier = Modifier.riseIn(index),
+        rank = index + 1,
+        maxPoints = picks.maxPoints,
+    )
+}
+
+@Composable
 private fun StatusLine(
     picks: ForYouContent.Picks,
     ready: Boolean,
+    nowEpochSec: Long,
 ) {
-    val context = LocalContext.current
     val text =
         if (ready) {
-            val time = DateFormat.getTimeFormat(context).format(Date(picks.updatedAtEpochSec * Clock.MILLIS_PER_SECOND))
-            pluralStringResource(R.plurals.for_you_status_ranked, picks.cards.size, picks.cards.size, time)
+            val count = picks.cards.size
+            val age = timeAgo(picks.updatedAtEpochSec, nowEpochSec)
+            boldNumber(pluralStringResource(R.plurals.for_you_count, count, count.toString(), age), count.toString())
         } else {
-            stringResource(R.string.for_you_status_cold)
+            AnnotatedString(stringResource(R.string.for_you_status_cold))
         }
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-    )
+    Column {
+        CountLine(text)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/** [text] with its first [number] emphasised. */
+@Composable
+internal fun boldNumber(
+    text: String,
+    number: String,
+    style: SpanStyle = SpanStyle(fontWeight = FontWeight.Bold),
+): AnnotatedString {
+    val strong = style.copy(color = MaterialTheme.colorScheme.onSurface)
+    return buildAnnotatedString {
+        append(text)
+        val start = text.indexOf(number)
+        addStyle(strong, start, start + number.length)
+    }
 }
 
 @Composable
@@ -122,8 +158,4 @@ private fun EmptyPicks(allRead: Boolean) {
         title = stringResource(if (allRead) R.string.feed_all_read_title else R.string.feed_empty_title),
         message = stringResource(if (allRead) R.string.feed_all_read_subtitle else R.string.feed_empty_subtitle),
     )
-}
-
-private object Clock {
-    const val MILLIS_PER_SECOND = 1000L
 }

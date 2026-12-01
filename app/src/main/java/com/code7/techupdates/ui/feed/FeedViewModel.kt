@@ -44,7 +44,7 @@ class FeedViewModel(
     private val settings: FeedSettings,
     private val nowEpochSec: () -> Long = { System.currentTimeMillis() / MILLIS_PER_SECOND },
 ) : ViewModel() {
-    private enum class Status { LOADING, LOADED, ERROR, FOR_YOU }
+    private enum class Status { LOADING, LOADED, ERROR }
 
     private data class State(
         val restored: Boolean = false,
@@ -63,7 +63,7 @@ class FeedViewModel(
         val appendFailed: Boolean = false,
         val now: Long = 0,
     ) {
-        fun query(page: Int) = tab.type?.let { FeedQuery(it, topicId, query, page) }
+        fun query(page: Int) = FeedQuery(tab.type, topicId, query, page)
     }
 
     private val state = MutableStateFlow(State())
@@ -133,7 +133,7 @@ class FeedViewModel(
         val query = s.query(s.page + 1)
         val busy = s.appending || s.refreshing || loadJob?.isActive == true
         val canLoad = s.status == Status.LOADED && s.page + 1 < s.nbPages
-        if (query == null || busy || !canLoad) return
+        if (busy || !canLoad) return
         state.update { it.copy(appending = true, appendFailed = false) }
         loadJob =
             viewModelScope.launch {
@@ -185,10 +185,6 @@ class FeedViewModel(
     ) {
         loadJob?.cancel()
         val query = state.value.query(0)
-        if (query == null) {
-            state.update { it.copy(status = Status.FOR_YOU, refreshing = false, appending = false) }
-            return
-        }
         state.update {
             if (keepContent) {
                 it.copy(refreshing = true, appending = false, appendFailed = false)
@@ -228,10 +224,6 @@ class FeedViewModel(
 
                 Status.ERROR -> {
                     FeedContent.Error
-                }
-
-                Status.FOR_YOU -> {
-                    FeedContent.ForYou
                 }
 
                 Status.LOADED -> {

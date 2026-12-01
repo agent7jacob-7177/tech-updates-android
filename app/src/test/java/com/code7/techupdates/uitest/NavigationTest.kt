@@ -4,13 +4,21 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -29,6 +37,7 @@ import com.code7.techupdates.data.remote.Fixtures
 import com.code7.techupdates.data.remote.Fixtures.json
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.ReaderApi
+import com.code7.techupdates.recommender.Ranking
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -104,7 +113,16 @@ class NavigationTest {
         scenario = ActivityScenario.launch(intent)
     }
 
+    private fun ComposeTestRule.awaitSelected(label: Int) = awaitNode(hasText(string(label)) and isSelected())
+
     private fun navItem(label: Int) = compose.onNode(hasText(string(label)) and hasClickAction())
+
+    private fun openForYou() {
+        navItem(R.string.nav_for_you).performClick()
+        compose.awaitText(string(R.string.for_you_teach_title))
+        // Waits out the screen transition, during which the feed is still there.
+        compose.awaitNoText(string(R.string.feed_tab_latest))
+    }
 
     /** A web reader link, checked against the manifest's intent filter before targeting the activity. */
     private fun webLink(context: Context = app): Intent {
@@ -139,6 +157,96 @@ class NavigationTest {
         navItem(R.string.nav_news).performClick()
         compose.awaitText(FIRST_STORY)
         navItem(R.string.nav_news).assertIsSelected()
+    }
+
+    @Test
+    fun bottomBar_hasFourTabsInOrder_andOpensEach() {
+        launch()
+        compose.awaitText(FIRST_STORY)
+        val labels = listOf(R.string.nav_news, R.string.nav_for_you, R.string.nav_library, R.string.nav_settings)
+        val lefts = labels.map { navItem(it).fetchSemanticsNode().positionInRoot.x }
+        assertEquals(lefts.sorted(), lefts)
+        compose.onNodeWithContentDescription(string(R.string.feed_more_options)).assertDoesNotExist()
+
+        openForYou()
+        navItem(R.string.nav_for_you).assertIsSelected()
+
+        navItem(R.string.nav_library).performClick()
+        compose.awaitText(string(R.string.library_later_empty_title))
+        navItem(R.string.nav_library).assertIsSelected()
+
+        navItem(R.string.nav_settings).performClick()
+        compose.awaitText(string(R.string.settings_section_appearance))
+        navItem(R.string.nav_settings).assertIsSelected()
+        compose.onNodeWithContentDescription(string(R.string.icon_back)).assertDoesNotExist()
+
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.awaitText(FIRST_STORY)
+        navItem(R.string.nav_news).assertIsSelected()
+    }
+
+    @Test
+    fun tabState_isRestoredPerTab() {
+        launch()
+        compose.awaitText(FIRST_STORY)
+        navItem(R.string.feed_tab_latest).performClick()
+        compose.awaitSelected(R.string.feed_tab_latest)
+
+        openForYou()
+        compose.onNode(hasText(string(R.string.topic_ai)) and isSelectable()).performClick()
+        compose.awaitSelected(R.string.topic_ai)
+        compose.onNodeWithContentDescription(string(R.string.feed_search_open)).performClick()
+        compose.awaitNode(hasSetTextAction())
+        compose.onNode(hasSetTextAction()).performTextInput("self-hosting")
+
+        navItem(R.string.nav_settings).performClick()
+        compose.awaitText(string(R.string.settings_section_appearance))
+        compose.awaitNoText("self-hosting")
+
+        navItem(R.string.nav_for_you).performClick()
+        compose.awaitNode(hasSetTextAction() and hasText("self-hosting"))
+        compose.awaitSelected(R.string.topic_ai)
+        compose.awaitText(FIRST_STORY)
+
+        navItem(R.string.nav_news).performClick()
+        compose.awaitSelected(R.string.feed_tab_latest)
+        // The topic of "For you" is its own.
+        compose.awaitSelected(R.string.topic_all)
+    }
+
+    @Test
+    fun forYou_opensReader_backReturnsToIt_andEnteringTheTabCountsTheOpen() {
+        launch()
+        compose.awaitText(FIRST_STORY)
+        openForYou()
+        compose.awaitText(string(R.string.for_you_progress, 0, Ranking.MIN_SIGNALS))
+        compose
+            .onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText(string(R.string.for_you_teach_title))))
+            .performScrollToNode(hasText(FIRST_STORY))
+        compose.onNodeWithText(FIRST_STORY).performClick()
+        assertReaderShows(FIRST_STORY)
+
+        compose.onNodeWithContentDescription(string(R.string.icon_back)).performClick()
+        compose.awaitSelected(R.string.nav_for_you)
+
+        navItem(R.string.nav_library).performClick()
+        compose.awaitText(string(R.string.library_later_empty_title))
+        navItem(R.string.nav_for_you).performClick()
+        compose.awaitText(string(R.string.for_you_progress, 1, Ranking.MIN_SIGNALS))
+    }
+
+    @Test
+    fun deepLink_fromForYou_opensReader_andBackGoesToNews() {
+        launch()
+        compose.awaitText(FIRST_STORY)
+        openForYou()
+        val link = webLink()
+        scenario!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, link) }
+        assertReaderShows(LINKED_STORY)
+
+        compose.onNodeWithContentDescription(string(R.string.icon_back)).performClick()
+        compose.awaitText(FIRST_STORY)
+        compose.awaitSelected(R.string.nav_news)
     }
 
     @Test

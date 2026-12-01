@@ -1,89 +1,138 @@
 package com.code7.techupdates.ui.foryou
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.R
 import com.code7.techupdates.recommender.Ranking
 import com.code7.techupdates.ui.theme.Code7Theme
+import com.code7.techupdates.ui.theme.MonoFamily
+import com.code7.techupdates.ui.theme.meta
 
-/** Port of JS `renderInsights(ready)`. */
+private val PanelShape = RoundedCornerShape(16.dp)
+private val ChipShape = RoundedCornerShape(7.dp)
+private val PanelPadding = 14.dp
+private val TouchSize = 48.dp
+
+private object Wash {
+    const val ALPHA = 0.16f
+    const val END = 0.6f
+}
+
+/** The tinted end of the panel's background. */
+internal fun ColorScheme.panelTint(): Color = primary.copy(alpha = Wash.ALPHA).compositeOver(surfaceContainerLow)
+
+/** What the on-device model has learned so far (JS `renderInsights(ready)`). */
 @Composable
 fun InsightsPanel(
     insights: Insights,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (insights.isReady) LearnedInterests(insights, onReset) else ColdStart(insights)
+    val colors = MaterialTheme.colorScheme
+    val wash = Brush.linearGradient(0f to colors.panelTint(), Wash.END to colors.surfaceContainerLow)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(PanelShape)
+            .background(wash)
+            .border(1.dp, colors.outlineVariant, PanelShape),
+    ) {
+        Row {
+            SignalRing(insights, Modifier.padding(start = PanelPadding, top = PanelPadding))
+            Summary(
+                insights,
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = RingSize + PanelPadding)
+                    .padding(start = 12.dp, top = PanelPadding),
+            )
+            if (insights.isReady) ResetButton(onReset) else Spacer(Modifier.width(PanelPadding))
         }
+        Details(insights, Modifier.padding(PanelPadding))
     }
 }
 
 @Composable
-private fun ColdStart(insights: Insights) {
-    PanelTitle(stringResource(R.string.for_you_teach_title))
-    PanelNote(stringResource(R.string.for_you_progress, insights.progress, Ranking.MIN_SIGNALS))
-    LinearProgressIndicator(
-        progress = { insights.progress.toFloat() / Ranking.MIN_SIGNALS },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    PanelNote(stringResource(R.string.for_you_teach_summary))
-}
-
-@Composable
-private fun LearnedInterests(
+private fun Summary(
     insights: Insights,
-    onReset: () -> Unit,
+    modifier: Modifier,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        PanelTitle(stringResource(R.string.for_you_interests_title), Modifier.weight(1f))
-        TextButton(onClick = onReset) { Text(stringResource(R.string.for_you_reset)) }
-    }
-    PanelNote(pluralStringResource(R.plurals.for_you_learned_from, insights.positives, insights.positives))
-    if (insights.interests.isEmpty()) {
-        PanelNote(stringResource(R.string.for_you_still_learning))
+    val title: String
+    val note: AnnotatedString
+    if (insights.isReady) {
+        val count = insights.positives
+        title = stringResource(R.string.for_you_ready_title)
+        note =
+            boldNumber(
+                pluralStringResource(R.plurals.for_you_learned_on_phone, count, count.toString()),
+                count.toString(),
+                SpanStyle(fontFamily = MonoFamily, fontWeight = FontWeight.SemiBold),
+            )
     } else {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            insights.interests.forEach { InterestChip(it) }
+        title = stringResource(R.string.for_you_teach_title)
+        note = AnnotatedString(stringResource(R.string.for_you_progress, insights.progress, Ranking.MIN_SIGNALS))
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Note(note)
+    }
+}
+
+/** Below the summary: the learned interests, or what to do to get some. */
+@Composable
+private fun Details(
+    insights: Insights,
+    modifier: Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        when {
+            !insights.isReady -> Note(AnnotatedString(stringResource(R.string.for_you_teach_summary)))
+            insights.interests.isEmpty() -> Note(AnnotatedString(stringResource(R.string.for_you_still_learning)))
+            else -> InterestChips(insights.interests)
         }
     }
 }
 
 @Composable
-private fun PanelTitle(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(text, modifier, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-}
-
-@Composable
-private fun PanelNote(text: String) {
+private fun Note(text: AnnotatedString) {
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
@@ -91,18 +140,42 @@ private fun PanelNote(text: String) {
     )
 }
 
+/** A full touch target in the panel's corner. */
 @Composable
-private fun InterestChip(label: String) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+private fun ResetButton(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .sizeIn(minWidth = TouchSize, minHeight = TouchSize)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 12.dp, top = PanelPadding, end = PanelPadding),
+        contentAlignment = Alignment.TopEnd,
     ) {
         Text(
-            label,
+            stringResource(R.string.for_you_reset),
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.primary,
         )
+    }
+}
+
+/** One row; more interests than fit scroll sideways. */
+@Composable
+private fun InterestChips(interests: List<String>) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        interests.forEach { label ->
+            Text(
+                label,
+                style = MaterialTheme.typography.meta,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier =
+                    Modifier
+                        .background(MaterialTheme.colorScheme.surfaceContainer, ChipShape)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
     }
 }
 
