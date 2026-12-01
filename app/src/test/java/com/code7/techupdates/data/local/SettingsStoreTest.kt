@@ -3,6 +3,7 @@ package com.code7.techupdates.data.local
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -28,7 +29,8 @@ class SettingsStoreTest {
             assertEquals("top", settings.selectedFeed.first())
             assertEquals("", settings.selectedTopic.first())
             assertEquals(ThemeMode.SYSTEM, settings.themeMode.first())
-            assertTrue(settings.dynamicColor.first())
+            assertFalse(settings.dynamicColor.first())
+            assertEquals(Density.COMFORTABLE, settings.density.first())
         }
 
     @Test
@@ -36,9 +38,31 @@ class SettingsStoreTest {
         runTest(UnconfinedTestDispatcher()) {
             val settings = SettingsStore(newStore())
             settings.setThemeMode(ThemeMode.DARK)
-            settings.setDynamicColor(false)
+            settings.setDynamicColor(true)
             assertEquals(ThemeMode.DARK, settings.themeMode.first())
+            assertTrue(settings.dynamicColor.first())
+            settings.setDynamicColor(false)
             assertFalse(settings.dynamicColor.first())
+        }
+
+    @Test
+    fun persistsDensity() =
+        runTest(UnconfinedTestDispatcher()) {
+            val ds = newStore()
+            val settings = SettingsStore(ds)
+            Density.entries.reversed().forEach { density ->
+                settings.setDensity(density)
+                assertEquals(density, settings.density.first())
+                assertEquals(density.id, ds.data.first()[stringPreferencesKey("density")])
+            }
+        }
+
+    @Test
+    fun unknownDensity_fallsBackToComfortable() =
+        runTest(UnconfinedTestDispatcher()) {
+            val ds = newStore()
+            ds.edit { it[stringPreferencesKey("density")] = "cosy" }
+            assertEquals(Density.COMFORTABLE, SettingsStore(ds).density.first())
         }
 
     @Test

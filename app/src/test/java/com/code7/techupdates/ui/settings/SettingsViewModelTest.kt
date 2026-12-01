@@ -45,14 +45,15 @@ class SettingsViewModelTest {
     fun initial_isLoadingThenShowsStoredSettings() =
         runTest {
             appearance.themeMode.value = ThemeMode.DARK
-            appearance.dynamicColor.value = false
+            appearance.dynamicColor.value = true
             val vm = viewModel()
             assertTrue(vm.uiState.value.isLoading)
+            assertFalse(vm.uiState.value.dynamicColor)
             assertEquals("v1.2.3 (4)", vm.uiState.value.versionLabel)
             vm.uiState.test {
                 val state = awaitUntil { !it.isLoading }
                 assertEquals(ThemeMode.DARK, state.themeMode)
-                assertFalse(state.dynamicColor)
+                assertTrue(state.dynamicColor)
                 assertTrue(state.dynamicColorSupported)
                 assertFalse(state.confirmingReset)
                 assertEquals("v1.2.3 (4)", state.versionLabel)
@@ -78,7 +79,10 @@ class SettingsViewModelTest {
         runTest {
             val vm = viewModel()
             vm.uiState.test {
-                awaitUntil { !it.isLoading && it.dynamicColor }
+                awaitUntil { !it.isLoading && !it.dynamicColor }
+                vm.setDynamicColor(true)
+                awaitUntil { it.dynamicColor }
+                assertTrue(appearance.dynamicColor.value)
                 vm.setDynamicColor(false)
                 awaitUntil { !it.dynamicColor }
                 assertFalse(appearance.dynamicColor.value)
@@ -92,9 +96,9 @@ class SettingsViewModelTest {
             vm.uiState.test {
                 val state = awaitUntil { !it.isLoading }
                 assertFalse(state.dynamicColorSupported)
-                vm.setDynamicColor(false)
+                vm.setDynamicColor(true)
                 expectNoEvents()
-                assertTrue(appearance.dynamicColor.value)
+                assertFalse(appearance.dynamicColor.value)
             }
         }
 

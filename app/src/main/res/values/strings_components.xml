@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Story row -->
+    <string name="story_row_description">%1$s · %2$s · %3$s points · %4$s comments</string>
+    <string name="story_row_open">Open story</string>
+    <string name="story_row_open_comments">Open comments</string>
+    <!-- Points with the up arrow, e.g. "▲ 828" -->
+    <string name="story_row_points">▲ %1$s</string>
+    <!-- "For you" reason line: ↳ you read about linux, kernel -->
+    <string name="story_row_why_mark">↳</string>
+    <string name="story_row_why">you read about %1$s</string>
+    <string name="story_row_why_separator">", "</string>
+</resources>

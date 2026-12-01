@@ -47,7 +47,7 @@ data class StoryCardUi(
     }
 }
 
-/** Precomputes what [StoryCard] shows for this story (shared by the feed and the library). */
+/** Precomputes what `StoryRow` shows for this story (shared by the feed and the library). */
 fun Story.toCard(saved: Boolean) =
     StoryCardUi(
         story = this,
@@ -83,6 +83,9 @@ sealed interface FeedContent {
         val nowEpochSec: Long,
     ) : FeedContent {
         val isEmpty: Boolean get() = cards.isEmpty()
+
+        /** Highest score in the list: a full heat bar. */
+        val maxPoints: Int = cards.maxOfOrNull { it.story.points } ?: 0
     }
 }
 

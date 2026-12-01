@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -32,7 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.R
-import com.code7.techupdates.ui.feed.StoryCard
+import com.code7.techupdates.ui.components.StoryRow
+import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.theme.Code7Theme
 
@@ -40,6 +39,7 @@ import com.code7.techupdates.ui.theme.Code7Theme
 @Composable
 internal fun SwipeableCard(
     card: StoryCardUi,
+    index: Int,
     nowEpochSec: Long,
     canMarkRead: Boolean,
     actions: LibraryActions,
@@ -62,13 +62,13 @@ internal fun SwipeableCard(
         },
         backgroundContent = { SwipeBackground(swipeState.dismissDirection) },
     ) {
-        StoryCard(
+        StoryRow(
             card = card,
-            featured = false,
             nowEpochSec = nowEpochSec,
             onOpen = { actions.onOpen(card.story) },
             onOpenComments = { actions.onOpenComments(card.story) },
             onToggleLater = { actions.onToggleLater(card.story) },
+            modifier = Modifier.riseIn(index),
         )
     }
 }
@@ -104,7 +104,6 @@ internal fun SwipeBackground(direction: SwipeToDismissBoxValue) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(12.dp))
                 .background(style.container)
                 .padding(horizontal = 24.dp),
         contentAlignment =

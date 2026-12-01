@@ -28,7 +28,10 @@ sealed interface ForYouContent {
         val hiddenCount: Int,
         /** Reference time for `timeAgo` labels, and when the list was built. */
         val updatedAtEpochSec: Long,
-    ) : ForYouContent
+    ) : ForYouContent {
+        /** Highest score in the list: a full heat bar. */
+        val maxPoints: Int = cards.maxOfOrNull { it.story.points } ?: 0
+    }
 }
 
 data class ForYouUiState(
