@@ -6,6 +6,7 @@ import com.code7.techupdates.ui.feed.MainDispatcherRule
 import com.code7.techupdates.ui.feed.story
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -151,6 +152,26 @@ class ForYouViewModelTest {
             vm.refresh()
             runCurrent()
             assertTrue(source.requests.size > requests)
+        }
+
+    @Test
+    fun enteringTheTabAgain_keepsTheListUntilTheNewRankingIsReady() =
+        runTest {
+            val vm = viewModel()
+            vm.show(ForYouFilter())
+            runCurrent()
+            val contents = mutableListOf<ForYouUiState>()
+            vm.uiState.onEach { contents += it }.launchIn(backgroundScope)
+            likesRust()
+            vm.onTabEntered()
+            vm.show(ForYouFilter())
+            runCurrent()
+            assertEquals("rust", vm.ids.first())
+            assertTrue(contents.none { it.content == ForYouContent.Loading })
+
+            vm.show(ForYouFilter(topicId = "Programming"))
+            runCurrent()
+            assertEquals(listOf("rust"), vm.ids)
         }
 
     @Test

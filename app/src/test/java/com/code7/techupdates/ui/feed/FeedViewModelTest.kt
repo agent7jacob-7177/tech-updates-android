@@ -75,14 +75,17 @@ class FeedViewModelTest {
         }
 
     @Test
-    fun initialLoad_restoredForYou_showsForYouContentWithoutRequest() =
+    fun initialLoad_storedFeedThatLeftTheTabs_loadsTop() =
         runTest {
-            val vm = viewModel(FakeSettings(feed = "foryou"))
-            vm.uiState.test {
-                val state = awaitUntil { it.content == FeedContent.ForYou }
-                assertEquals(FeedTab.FOR_YOU, state.tab)
+            listOf("foryou", "later", "read").forEach { stored ->
+                val vm = viewModel(FakeSettings(feed = stored))
+                vm.uiState.test {
+                    val state = awaitUntil { it.content is FeedContent.Stories }
+                    assertEquals(stored, FeedTab.TOP, state.tab)
+                }
+                assertEquals(stored, FeedQuery(FeedType.TOP) to false, source.requests.last())
             }
-            assertTrue(source.requests.isEmpty())
+            assertEquals(3, source.requests.size)
         }
 
     @Test
@@ -218,17 +221,6 @@ class FeedViewModelTest {
 
             vm.selectTab(FeedTab.LATEST)
             assertEquals(2, source.requests.size)
-        }
-
-    @Test
-    fun selectTab_forYou_showsForYouContent_withoutRequest() =
-        runTest {
-            val settings = FakeSettings()
-            val vm = viewModel(settings)
-            vm.selectTab(FeedTab.FOR_YOU)
-            vm.uiState.test { awaitUntil { it.content == FeedContent.ForYou } }
-            assertEquals("foryou", settings.selectedFeed.value)
-            assertEquals(1, source.requests.size)
         }
 
     @Test
@@ -378,8 +370,8 @@ class FeedViewModelTest {
     @Test
     fun feedTab_fromId_mapsWebIds() {
         assertEquals(FeedTab.LATEST, FeedTab.fromId("new"))
-        assertEquals(FeedTab.FOR_YOU, FeedTab.fromId("foryou"))
-        assertEquals(FeedTab.TOP, FeedTab.fromId("read"))
+        assertEquals(FeedTab.WEEK, FeedTab.fromId("week"))
+        listOf("foryou", "later", "read").forEach { assertEquals(it, FeedTab.TOP, FeedTab.fromId(it)) }
         assertEquals(FeedTab.TOP, FeedTab.fromId(null))
     }
 }

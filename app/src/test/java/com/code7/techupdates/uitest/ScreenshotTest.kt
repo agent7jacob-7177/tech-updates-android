@@ -16,6 +16,10 @@ import com.code7.techupdates.ui.feed.FeedUiState
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.feed.story
+import com.code7.techupdates.ui.foryou.ForYouActions
+import com.code7.techupdates.ui.foryou.ForYouBrowse
+import com.code7.techupdates.ui.foryou.ForYouScreen
+import com.code7.techupdates.ui.foryou.ForYouUiState
 import com.code7.techupdates.ui.library.LibraryActions
 import com.code7.techupdates.ui.library.LibraryScreen
 import com.code7.techupdates.ui.library.LibraryTab
@@ -81,10 +85,13 @@ class ScreenshotTest {
     private fun feedEmpty(theme: ThemeMode) =
         capture("feed_empty_offline", theme) { FeedScreen(UiFixtures.emptyOffline, FeedActions()) }
 
-    private fun forYou(theme: ThemeMode) =
-        capture("for_you_insights", theme) {
-            FeedScreen(UiFixtures.forYouTab, FeedActions(), forYouState = UiFixtures.forYouRanked)
-        }
+    private fun forYou(theme: ThemeMode) = capture("for_you_insights", theme) { ForYou(UiFixtures.forYouRanked) }
+
+    private fun forYouLearning(theme: ThemeMode) = capture("for_you_learning", theme) { ForYou(UiFixtures.forYouCold) }
+
+    @Composable
+    private fun ForYou(state: ForYouUiState) =
+        ForYouScreen(state, ForYouBrowse(), ForYouActions(), FeedActions(), UiFixtures.FOR_YOU_NOW)
 
     private fun libraryEmpty(theme: ThemeMode) =
         capture("library_empty", theme) { LibraryScreen(LibraryUiState(isLoading = false), LibraryActions()) }
@@ -189,6 +196,9 @@ class ScreenshotTest {
             ReaderScreen(ReaderPreviewData.article, ReaderActions())
         }
 
+    private fun readerNote(theme: ThemeMode) =
+        capture("reader_note", theme) { ReaderScreen(ReaderPreviewData.failed, ReaderActions()) }
+
     private fun comments(theme: ThemeMode) =
         capture("comments", theme) { CommentsScreen(CommentsPreviewData.ready, CommentsActions()) }
 
@@ -226,6 +236,10 @@ class ScreenshotTest {
 
     @Test fun forYouInsights_dark() = forYou(ThemeMode.DARK)
 
+    @Test fun forYouLearning_light() = forYouLearning(ThemeMode.LIGHT)
+
+    @Test fun forYouLearning_dark() = forYouLearning(ThemeMode.DARK)
+
     @Test fun libraryEmpty_light() = libraryEmpty(ThemeMode.LIGHT)
 
     @Test fun libraryEmpty_dark() = libraryEmpty(ThemeMode.DARK)
@@ -237,6 +251,10 @@ class ScreenshotTest {
     @Test fun readerArticle_light() = reader(ThemeMode.LIGHT)
 
     @Test fun readerArticle_dark() = reader(ThemeMode.DARK)
+
+    @Test fun readerNote_light() = readerNote(ThemeMode.LIGHT)
+
+    @Test fun readerNote_dark() = readerNote(ThemeMode.DARK)
 
     @Test fun comments_light() = comments(ThemeMode.LIGHT)
 

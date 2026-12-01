@@ -66,7 +66,7 @@ private val FieldShape = RoundedCornerShape(11.dp)
 private val WordmarkPathSize = 14.sp
 private val SearchTextStyle = TextStyle(fontFamily = MonoFamily, fontSize = 15.sp, fontWeight = FontWeight.Medium)
 
-/** Wordmark, search and overflow; while [searching], a search field instead. */
+/** Wordmark and search; while [searching], a search field instead. */
 @Composable
 internal fun FeedTopBar(
     searching: Boolean,
@@ -74,7 +74,6 @@ internal fun FeedTopBar(
     onSearchTextChange: (String) -> Unit,
     onOpenSearch: () -> Unit,
     onCloseSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     if (searching) {
         Bar {
@@ -99,7 +98,6 @@ internal fun FeedTopBar(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            OverflowMenu(onOpenSettings)
         }
     }
 }
@@ -250,9 +248,9 @@ private fun FeedTopBarPreview() {
     Code7Theme(dynamicColor = false) {
         Surface {
             Column {
-                FeedTopBar(false, "", {}, {}, {}, {})
-                FeedTopBar(true, "", {}, {}, {}, {})
-                FeedTopBar(true, "linux", {}, {}, {}, {})
+                FeedTopBar(false, "", {}, {}, {})
+                FeedTopBar(true, "", {}, {}, {})
+                FeedTopBar(true, "linux", {}, {}, {})
             }
         }
     }
