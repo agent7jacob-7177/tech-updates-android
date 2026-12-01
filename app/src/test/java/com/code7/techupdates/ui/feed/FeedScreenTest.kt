@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -180,7 +181,8 @@ class FeedScreenTest {
 
     private fun row(title: String) =
         compose.onNode(
-            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasAnyDescendant(hasText(title)),
+            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasClickAction() and
+                hasContentDescription(title, substring = true),
         )
 
     @Test

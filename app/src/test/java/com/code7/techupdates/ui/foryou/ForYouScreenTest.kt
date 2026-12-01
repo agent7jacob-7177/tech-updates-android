@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -159,7 +160,8 @@ class ForYouScreenTest {
         launch()
         val row =
             compose.onNode(
-                SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasAnyDescendant(hasText(RUST)),
+                SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasClickAction() and
+                    hasContentDescription(RUST, substring = true),
             )
         compose.performCustomAction(row, string(R.string.swipe_read_later))
         assertEquals(setOf("1"), library.later.value)

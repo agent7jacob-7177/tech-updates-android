@@ -35,6 +35,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -96,12 +97,15 @@ fun StoryRow(
             story.numComments.toString(),
         )
     val colors = MaterialTheme.colorScheme
+    val rowActions = LocalRowActions.current
     Column(modifier.fillMaxWidth().background(colors.surface)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .semantics(mergeDescendants = true) { contentDescription = description }
-                .clickable(onClickLabel = stringResource(R.string.story_row_open), onClick = onOpen)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = description
+                    if (rowActions.isNotEmpty()) customActions = rowActions
+                }.clickable(onClickLabel = stringResource(R.string.story_row_open), onClick = onOpen)
                 .padding(start = 16.dp),
         ) {
             if (rank != null) {
