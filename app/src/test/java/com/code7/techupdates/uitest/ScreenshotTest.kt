@@ -97,6 +97,9 @@ class ScreenshotTest {
             ReaderScreen(ReaderPreviewData.article, ReaderActions())
         }
 
+    private fun readerNote(theme: ThemeMode) =
+        capture("reader_note", theme) { ReaderScreen(ReaderPreviewData.failed, ReaderActions()) }
+
     private fun comments(theme: ThemeMode) =
         capture("comments", theme) { CommentsScreen(CommentsPreviewData.ready, CommentsActions()) }
 
@@ -145,6 +148,10 @@ class ScreenshotTest {
     @Test fun readerArticle_light() = reader(ThemeMode.LIGHT)
 
     @Test fun readerArticle_dark() = reader(ThemeMode.DARK)
+
+    @Test fun readerNote_light() = readerNote(ThemeMode.LIGHT)
+
+    @Test fun readerNote_dark() = readerNote(ThemeMode.DARK)
 
     @Test fun comments_light() = comments(ThemeMode.LIGHT)
 

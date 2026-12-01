@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dock -->
+    <string name="reader_dock_save">Save</string>
+    <string name="reader_dock_saved">Saved</string>
+    <!-- Dock label of the discussion button of a self post, e.g. "Discussion · 230" -->
+    <string name="reader_dock_discussion">Discussion · %1$s</string>
+</resources>

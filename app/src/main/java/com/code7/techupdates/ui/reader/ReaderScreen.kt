@@ -1,23 +1,14 @@
 package com.code7.techupdates.ui.reader
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -25,7 +16,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,20 +28,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -133,12 +117,7 @@ fun ReaderScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val scrollState = rememberScrollState()
-    val progress by remember {
-        derivedStateOf {
-            val max = scrollState.maxValue
-            if (max in 1 until Int.MAX_VALUE) (scrollState.value.toFloat() / max).coerceIn(0f, 1f) else 0f
-        }
-    }
+    val progress by remember { derivedStateOf { readingProgress(scrollState.value, scrollState.maxValue) } }
     var viewportBottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var endTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     val onReachedEnd by rememberUpdatedState(actions.onReachedEnd)
@@ -149,118 +128,50 @@ fun ReaderScreen(
     }
     Scaffold(
         topBar = { ReaderTopBar(state, actions, progress = { progress }) },
+        bottomBar = {
+            if (!state.storyFailed) {
+                // The end block counts as visible once it clears the dock.
+                ReaderDock(state, actions, Modifier.onGloballyPositioned { viewportBottom = it.positionInRoot().y })
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         CompositionLocalProvider(LocalUriHandler provides rememberCustomTabsUriHandler()) {
-            Box(
+            val direction = LocalLayoutDirection.current
+            // The text scrolls behind the dock; the padding at the end lets the last lines clear it.
+            Column(
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .onGloballyPositioned { viewportBottom = it.boundsInRoot().bottom },
+                    .padding(
+                        start = padding.calculateStartPadding(direction),
+                        top = padding.calculateTopPadding(),
+                        end = padding.calculateEndPadding(direction),
+                    ).verticalScroll(scrollState)
+                    .padding(horizontal = 20.dp, vertical = 18.dp)
+                    .padding(bottom = padding.calculateBottomPadding()),
             ) {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                        .navigationBarsPadding(),
-                ) {
-                    when {
-                        state.storyFailed -> {
-                            StoryError(actions)
-                        }
+                when {
+                    state.storyFailed -> {
+                        StoryError(actions)
+                    }
 
-                        state.story == null -> {
-                            ReaderHeadline(title = stringResource(R.string.reader_loading))
-                            Spacer(Modifier.height(16.dp))
-                            ArticleSkeleton()
-                        }
+                    state.story == null -> {
+                        HeaderSkeleton()
+                        ArticleSkeleton()
+                    }
 
-                        else -> {
-                            ReaderArticle(
-                                story = state.story,
-                                body = state.body,
-                                nowEpochSec = state.nowEpochSec,
-                                actions = actions,
-                                modifier = Modifier.onGloballyPositioned { endTop = it.positionInRoot().y },
-                            )
-                        }
+                    else -> {
+                        ReaderArticle(
+                            story = state.story,
+                            body = state.body,
+                            nowEpochSec = state.nowEpochSec,
+                            actions = actions,
+                            modifier = Modifier.onGloballyPositioned { endTop = it.positionInRoot().y },
+                        )
                     }
                 }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReaderTopBar(
-    state: ReaderUiState,
-    actions: ReaderActions,
-    progress: () -> Float,
-) {
-    Column {
-        TopAppBar(
-            title = {
-                Text(
-                    text = state.story?.domain.orEmpty(),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = actions.onBack, modifier = Modifier.size(TouchTarget)) {
-                    Icon(painterResource(R.drawable.ic_back), stringResource(R.string.icon_back))
-                }
-            },
-            actions = { ReaderTopBarActions(state, actions) },
-        )
-        val progressLabel = stringResource(R.string.reader_progress)
-        LinearProgressIndicator(
-            progress = progress,
-            modifier = Modifier.fillMaxWidth().height(2.dp).semantics { contentDescription = progressLabel },
-            drawStopIndicator = {},
-            gapSize = 0.dp,
-        )
-    }
-}
-
-// Touch targets for the top-bar buttons: 48dp wide, 52dp tall, sized on the button (not the Icon),
-// so the 24dp glyph and the TopAppBar layout don't move. Why 52dp tall: on API 35 the Accessibility
-// Test Framework clips these nodes 5px short at the bottom (Compose reports 48dp, ATF measures 46dp;
-// probed in CI on 2026-11-28). The 4dp of headroom keeps them at >= 48dp there; API 26/30 are unaffected.
-private val TouchTarget = DpSize(width = 48.dp, height = 52.dp)
-
-@Composable
-private fun ReaderTopBarActions(
-    state: ReaderUiState,
-    actions: ReaderActions,
-) {
-    if (state.story != null) {
-        IconToggleButton(
-            checked = state.isSaved,
-            onCheckedChange = { actions.onToggleLater() },
-            modifier = Modifier.size(TouchTarget),
-        ) {
-            Icon(
-                painter =
-                    painterResource(
-                        if (state.isSaved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
-                    ),
-                contentDescription =
-                    stringResource(if (state.isSaved) R.string.reader_unsave else R.string.reader_save),
-                tint = with(MaterialTheme.colorScheme) { if (state.isSaved) primary else onSurfaceVariant },
-            )
-        }
-        IconButton(onClick = actions.onShare, modifier = Modifier.size(TouchTarget)) {
-            Icon(painterResource(R.drawable.ic_share), stringResource(R.string.reader_share))
-        }
-    }
-    IconButton(onClick = actions.onOpenInBrowser, modifier = Modifier.size(TouchTarget)) {
-        Icon(painterResource(R.drawable.ic_open_external), stringResource(R.string.reader_open_original))
     }
 }
 
