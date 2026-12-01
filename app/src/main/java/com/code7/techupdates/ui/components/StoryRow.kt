@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +82,7 @@ fun StoryRow(
     modifier: Modifier = Modifier,
     rank: Int? = null,
     maxPoints: Int = card.story.points,
+    title: AnnotatedString = AnnotatedString(card.story.title),
 ) {
     val compact = LocalDensityMode.current == Density.COMPACT
     val verticalPadding = if (compact) 7.dp else 11.dp
@@ -115,7 +117,7 @@ fun StoryRow(
                 SourceLine(card)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = story.title,
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface,
                     maxLines = if (compact) 1 else RowText.COMFORTABLE_TITLE_LINES,

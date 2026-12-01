@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wordmark in the top bar: code7/updates -->
+    <string name="feed_wordmark_name" translatable="false">code7</string>
+    <string name="feed_wordmark_path" translatable="false">/updates</string>
+    <!-- Mark in front of the search text -->
+    <string name="feed_search_prefix" translatable="false">/</string>
+    <!-- Line under the chips while a search or topic is active, e.g. "2 results · last 7 days · sorted by points".
+         %1$s is the number, with a "+" while more pages can be loaded. -->
+    <plurals name="feed_count_results">
+        <item quantity="one">%1$s result</item>
+        <item quantity="other">%1$s results</item>
+    </plurals>
+    <!-- Same, when stories the user has already read are hidden from the list -->
+    <plurals name="feed_count_unread_results">
+        <item quantity="one">%1$s unread result</item>
+        <item quantity="other">%1$s unread results</item>
+    </plurals>
+    <string name="feed_count_more">%1$d+</string>
+    <string name="feed_count_last_7_days">last 7 days</string>
+    <string name="feed_count_sorted_by_points">sorted by points</string>
+    <string name="feed_count_newest_first">newest first</string>
+    <string name="feed_count_separator">" · "</string>
+</resources>

@@ -1,16 +1,34 @@
 package com.code7.techupdates.ui.feed
 
+import android.os.Looper
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasImeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.R
 import com.code7.techupdates.domain.FeedType
@@ -19,18 +37,22 @@ import com.code7.techupdates.ui.foryou.FakeLearnerData
 import com.code7.techupdates.ui.foryou.ForYouViewModel
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
+import com.code7.techupdates.uitest.UiFixtures
 import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitCondition
 import com.code7.techupdates.uitest.awaitText
 import com.code7.techupdates.uitest.string
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.IOException
+import java.time.Duration
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [UiTestDevice.SDK], qualifiers = UiTestDevice.PHONE)
@@ -155,6 +177,101 @@ class FeedScreenTest {
         launch()
         compose.onNodeWithText(string(R.string.feed_offline_banner, "2h ago")).assertIsDisplayed()
         compose.onNodeWithText("Story 1").assertIsDisplayed()
+    }
+
+    private fun openSearch() {
+        compose.onNodeWithContentDescription(string(R.string.feed_search_open)).performClick()
+        compose.waitForIdle()
+    }
+
+    /** Lets the search debounce pass, which runs on the main looper's clock. */
+    private fun awaitQuery(query: String) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FeedViewModel.SEARCH_DEBOUNCE_MS))
+        compose.awaitCondition { source.lastQuery.query == query }
+    }
+
+    private fun hasTyped(text: String) =
+        SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text))
+
+    @Test
+    fun topBar_showsWordmark_andReachesSettings() {
+        launch()
+        compose.onNodeWithText("code7/updates").assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.feed_more_options)).performClick()
+        compose.awaitText(string(R.string.settings_open))
+    }
+
+    @Test
+    fun search_replacesTheTopBar_andBackArrowClosesAndClears() {
+        launch()
+        openSearch()
+        compose.onNodeWithText("code7/updates").assertDoesNotExist()
+        tab(R.string.feed_tab_top).assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput(" linux ")
+        awaitQuery("linux")
+        compose.awaitText("2 results · last 7 days · sorted by points")
+
+        compose.onNodeWithContentDescription(string(R.string.feed_search_close)).performClick()
+        awaitQuery("")
+        compose.onNodeWithText("code7/updates").assertIsDisplayed()
+        tab(R.string.feed_tab_top).assertIsSelected()
+        compose.onNode(hasText("2 results", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun search_clearButton_emptiesTheField_andKeepsItOpen() {
+        launch()
+        openSearch()
+        val clear = compose.onNodeWithContentDescription(string(R.string.feed_search_clear))
+        clear.assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextInput("linux")
+        clear.assertHasClickAction().assertTouchHeightIsEqualTo(48.dp).assertTouchWidthIsEqualTo(48.dp)
+        clear.performClick()
+        compose.onNode(hasSetTextAction()).assert(hasTyped("")).assertIsFocused()
+        clear.assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.feed_search_hint)).assertIsDisplayed()
+    }
+
+    @Test
+    fun search_keyboardAction_isSearch_andKeepsTheQuery() {
+        launch()
+        openSearch()
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextInput("linux")
+        field.assert(hasImeAction(ImeAction.Search)).performImeAction()
+        awaitQuery("linux")
+        field.assert(hasTyped("linux"))
+    }
+
+    @Test
+    fun search_stateIsRestored() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            Code7Theme(dynamicColor = false) { FeedScreen(FeedUiState(), FeedActions()) }
+        }
+        openSearch()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun search_highlightsMatchesInTitles() {
+        compose.setContent {
+            Code7Theme(dynamicColor = false) { FeedScreen(UiFixtures.search, FeedActions()) }
+        }
+        val titles =
+            compose
+                .onAllNodes(hasText("Linux", substring = true), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .flatMap { it.config.getOrElse(SemanticsProperties.Text) { emptyList() } }
+        val highlighted =
+            titles.flatMap { title ->
+                title.spanStyles
+                    .filter { it.item.background != Color.Unspecified }
+                    .map { title.text.substring(it.start, it.end) }
+            }
+        assertTrue("no highlighted match in $titles", highlighted.isNotEmpty())
+        assertTrue(highlighted.all { it.equals("linux", ignoreCase = true) })
     }
 
     private companion object {
