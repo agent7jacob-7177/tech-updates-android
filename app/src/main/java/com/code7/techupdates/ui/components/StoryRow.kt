@@ -159,11 +159,7 @@ private fun RankColumn(
 @Composable
 private fun SourceLine(card: StoryCardUi) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        AsyncImage(
-            model = card.faviconUrl,
-            contentDescription = null,
-            modifier = Modifier.size(15.dp).clip(RoundedCornerShape(4.dp)),
-        )
+        Favicon(url = card.faviconUrl, domain = card.domain)
         Text(
             text = card.domain,
             style = MaterialTheme.typography.meta,

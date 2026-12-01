@@ -106,6 +106,13 @@ class ReaderDockTest {
     }
 
     @Test
+    fun nothingFetched_hidesTheReaderCopyNote() {
+        show(article.copy(body = ReaderBody.Ready(storyHtml = null, note = ReaderNote.FETCH_FAILED)))
+        compose.onNodeWithText(string(R.string.reader_note_failed)).assertExists()
+        compose.onNodeWithText(string(R.string.reader_continue_note)).assertDoesNotExist()
+    }
+
+    @Test
     fun lastLines_scrollClearOfTheDock() {
         show(article.copy(body = ReaderBody.Ready(storyHtml = "Word ".repeat(1500))))
         val progress = compose.onNodeWithContentDescription(string(R.string.reader_progress))
