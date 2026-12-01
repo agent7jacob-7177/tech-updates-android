@@ -9,7 +9,9 @@ import com.code7.techupdates.ui.comments.CommentsActions
 import com.code7.techupdates.ui.comments.CommentsPreviewData
 import com.code7.techupdates.ui.comments.CommentsScreen
 import com.code7.techupdates.ui.feed.FeedActions
+import com.code7.techupdates.ui.feed.FeedContent
 import com.code7.techupdates.ui.feed.FeedScreen
+import com.code7.techupdates.ui.feed.FeedUiState
 import com.code7.techupdates.ui.library.LibraryActions
 import com.code7.techupdates.ui.library.LibraryScreen
 import com.code7.techupdates.ui.library.LibraryUiState
@@ -62,6 +64,18 @@ class ScreenshotTest {
 
     private fun feed(theme: ThemeMode) = capture("feed_list", theme) { FeedScreen(UiFixtures.feed, FeedActions()) }
 
+    private fun feedSearch(theme: ThemeMode) =
+        capture("feed_search", theme) { FeedScreen(UiFixtures.search, FeedActions()) }
+
+    private fun feedLoading(theme: ThemeMode) =
+        capture("feed_loading", theme) { FeedScreen(FeedUiState(), FeedActions()) }
+
+    private fun feedError(theme: ThemeMode) =
+        capture("feed_error", theme) { FeedScreen(FeedUiState(content = FeedContent.Error), FeedActions()) }
+
+    private fun feedEmpty(theme: ThemeMode) =
+        capture("feed_empty_offline", theme) { FeedScreen(UiFixtures.emptyOffline, FeedActions()) }
+
     private fun forYou(theme: ThemeMode) =
         capture("for_you_insights", theme) {
             FeedScreen(UiFixtures.forYouTab, FeedActions(), forYouState = UiFixtures.forYouRanked)
@@ -92,6 +106,22 @@ class ScreenshotTest {
     @Test fun feedList_light() = feed(ThemeMode.LIGHT)
 
     @Test fun feedList_dark() = feed(ThemeMode.DARK)
+
+    @Test fun feedSearch_light() = feedSearch(ThemeMode.LIGHT)
+
+    @Test fun feedSearch_dark() = feedSearch(ThemeMode.DARK)
+
+    @Test fun feedLoading_light() = feedLoading(ThemeMode.LIGHT)
+
+    @Test fun feedLoading_dark() = feedLoading(ThemeMode.DARK)
+
+    @Test fun feedError_light() = feedError(ThemeMode.LIGHT)
+
+    @Test fun feedError_dark() = feedError(ThemeMode.DARK)
+
+    @Test fun feedEmptyOffline_light() = feedEmpty(ThemeMode.LIGHT)
+
+    @Test fun feedEmptyOffline_dark() = feedEmpty(ThemeMode.DARK)
 
     @Test fun forYouInsights_light() = forYou(ThemeMode.LIGHT)
 
