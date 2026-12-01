@@ -1,11 +1,11 @@
 package com.code7.techupdates.ui.foryou
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,10 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.R
 import com.code7.techupdates.ui.common.MessageState
+import com.code7.techupdates.ui.components.StoryRow
+import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedViewModel
 import com.code7.techupdates.ui.feed.SkeletonList
-import com.code7.techupdates.ui.feed.StoryCard
 import kotlinx.coroutines.delay
 import java.util.Date
 
@@ -50,30 +51,32 @@ fun ForYouList(
         SkeletonList(stringResource(R.string.for_you_loading))
         return
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         state.insights?.let { insights ->
-            item(key = "insights") { InsightsPanel(insights, onReset = { confirmingReset = true }) }
+            item(key = "insights") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    InsightsPanel(insights, onReset = { confirmingReset = true })
+                }
+            }
         }
         when (content) {
             is ForYouContent.Picks -> {
                 item(key = "status") { StatusLine(content, state.insights?.isReady == true) }
                 if (content.cards.isEmpty()) item(key = "empty") { EmptyPicks(allRead = content.hiddenCount > 0) }
-                items(content.cards, key = { it.story.id }) { card ->
+                itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
                     LaunchedEffect(card.story.id) {
                         delay(FeedViewModel.IMPRESSION_DELAY_MS)
                         cardActions.onCardShown(card.story)
                     }
-                    StoryCard(
+                    StoryRow(
                         card = card,
-                        featured = false,
                         nowEpochSec = content.updatedAtEpochSec,
                         onOpen = { cardActions.onOpen(card.story) },
                         onOpenComments = { cardActions.onOpenComments(card.story) },
                         onToggleLater = { cardActions.onToggleLater(card.story) },
+                        modifier = Modifier.riseIn(index),
+                        rank = index + 1,
+                        maxPoints = content.maxPoints,
                     )
                 }
             }
@@ -109,6 +112,7 @@ private fun StatusLine(
         text,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
     )
 }
 

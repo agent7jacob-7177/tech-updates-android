@@ -65,8 +65,9 @@ class ForYouListTest {
         compose.onNodeWithText(string(R.string.for_you_interests_title)).assertIsDisplayed()
         compose.onNodeWithText(plural(R.plurals.for_you_learned_from, 12)).assertIsDisplayed()
         compose.onNodeWithText("openai.com").assertIsDisplayed()
-        val reasons = string(R.string.card_why_join, "AI", "anthropic.com")
-        compose.onNodeWithText(string(R.string.card_why, reasons)).assertIsDisplayed()
+        val reasons = "AI" + string(R.string.story_row_why_separator) + "anthropic.com"
+        val why = string(R.string.story_row_why_mark) + " " + string(R.string.story_row_why, reasons)
+        compose.onNodeWithText(why).assertIsDisplayed()
     }
 
     @Test

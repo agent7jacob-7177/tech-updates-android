@@ -2,46 +2,27 @@ package com.code7.techupdates.ui.feed
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -55,9 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -67,15 +46,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.R
-import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.ui.common.MessageState
+import com.code7.techupdates.ui.components.StoryRow
+import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.foryou.ForYouActions
 import com.code7.techupdates.ui.foryou.ForYouFilter
 import com.code7.techupdates.ui.foryou.ForYouList
@@ -157,7 +138,14 @@ fun FeedScreen(
                     Tab(
                         selected = tab == state.tab,
                         onClick = { actions.onSelectTab(tab) },
-                        text = { Text(stringResource(tab.labelRes)) },
+                        // Four tabs are a tight fit: a label may use its tab's padding, but not a second line.
+                        text = {
+                            Text(
+                                stringResource(tab.labelRes),
+                                softWrap = false,
+                                overflow = TextOverflow.Visible,
+                            )
+                        },
                     )
                 }
             }
@@ -294,13 +282,13 @@ private fun StoryList(
     content: FeedContent.Stories,
     actions: FeedActions,
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         content.offlineSinceEpochSec?.let { since ->
-            item(key = "offline") { OfflineBanner(timeAgo(since, content.nowEpochSec)) }
+            item(key = "offline") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    OfflineBanner(timeAgo(since, content.nowEpochSec))
+                }
+            }
         }
         if (content.isEmpty) {
             item(key = "empty") {
@@ -317,13 +305,15 @@ private fun StoryList(
                 delay(FeedViewModel.IMPRESSION_DELAY_MS)
                 actions.onCardShown(card.story)
             }
-            StoryCard(
+            StoryRow(
                 card = card,
-                featured = content.showFeatured && index == 0,
                 nowEpochSec = content.nowEpochSec,
                 onOpen = { actions.onOpen(card.story) },
                 onOpenComments = { actions.onOpenComments(card.story) },
                 onToggleLater = { actions.onToggleLater(card.story) },
+                modifier = Modifier.riseIn(index),
+                rank = index + 1,
+                maxPoints = content.maxPoints,
             )
         }
         item(key = "footer") { ListFooter(content, actions.onLoadMore) }

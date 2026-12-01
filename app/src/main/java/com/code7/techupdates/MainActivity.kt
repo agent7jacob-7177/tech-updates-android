@@ -9,15 +9,18 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.code7.techupdates.domain.DeepLink
+import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.AppRoot
 import com.code7.techupdates.ui.theme.Code7Theme
+import com.code7.techupdates.ui.theme.LocalDensityMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -27,6 +30,7 @@ class MainActivity : ComponentActivity() {
     private data class Appearance(
         val themeMode: ThemeMode,
         val dynamicColor: Boolean,
+        val density: Density,
     )
 
     /** Story id from a web reader link, waiting to be opened by [AppRoot]. */
@@ -40,7 +44,7 @@ class MainActivity : ComponentActivity() {
 
         val settings = (application as TechUpdatesApp).container.settings
         val appearance =
-            combine(settings.themeMode, settings.dynamicColor, ::Appearance)
+            combine(settings.themeMode, settings.dynamicColor, settings.density, ::Appearance)
                 .stateIn(lifecycleScope, SharingStarted.Eagerly, null)
         // Keep the splash up until the stored theme is known, so the app never flashes the wrong one.
         splash.setKeepOnScreenCondition { appearance.value == null }
@@ -62,7 +66,9 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = current.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
             ) {
-                AppRoot(deepLinkStoryId = storyId, onDeepLinkHandled = { pendingStoryId.value = null })
+                CompositionLocalProvider(LocalDensityMode provides current.density) {
+                    AppRoot(deepLinkStoryId = storyId, onDeepLinkHandled = { pendingStoryId.value = null })
+                }
             }
         }
     }

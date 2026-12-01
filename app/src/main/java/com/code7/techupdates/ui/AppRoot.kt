@@ -5,20 +5,11 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -30,6 +21,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.code7.techupdates.R
 import com.code7.techupdates.ui.comments.CommentsRoute
+import com.code7.techupdates.ui.components.AppBottomBar
+import com.code7.techupdates.ui.components.BottomBarItem
 import com.code7.techupdates.ui.feed.FeedRoute
 import com.code7.techupdates.ui.library.LibraryRoute
 import com.code7.techupdates.ui.reader.ReaderRoute
@@ -43,6 +36,9 @@ private enum class TopLevel(
     NEWS(Routes.NEWS, R.string.nav_news, R.drawable.ic_news),
     LIBRARY(Routes.LIBRARY, R.string.nav_library, R.drawable.ic_library),
 }
+
+private val TopLevelItems = TopLevel.entries.map { BottomBarItem(it.route, it.label, it.icon) }
+private val TopLevelRoutes = TopLevelItems.map { it.route }
 
 /**
  * App shell: bottom navigation (News, Library) plus full-screen reader, comments and settings.
@@ -62,16 +58,11 @@ fun AppRoot(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    TopLevel.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = destination?.hierarchy?.any { it.route == item.route } == true,
-                            onClick = { navController.navigateTopLevel(item.route) },
-                            icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                            label = { Text(stringResource(item.label)) },
-                        )
-                    }
-                }
+                AppBottomBar(
+                    items = TopLevelItems,
+                    selectedRoute = destination?.hierarchy?.firstOrNull { it.route in TopLevelRoutes }?.route,
+                    onSelect = navController::navigateTopLevel,
+                )
             }
         },
     ) { padding ->

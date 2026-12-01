@@ -182,6 +182,4 @@
         <item quantity="other">%1$d picks ranked for you · updated %2$s</item>
     </plurals>
     <string name="for_you_status_cold">Showing popular stories until the model has learned your taste</string>
-    <string name="card_why">Because you read about %1$s</string>
-    <string name="card_why_join">%1$s and %2$s</string>
 </resources>

@@ -6,7 +6,7 @@ import com.code7.techupdates.domain.ThemeMode
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
     /** Dynamic colour needs Android 12+; below that the switch is shown disabled. */
     val dynamicColorSupported: Boolean = true,
     val confirmingReset: Boolean = false,

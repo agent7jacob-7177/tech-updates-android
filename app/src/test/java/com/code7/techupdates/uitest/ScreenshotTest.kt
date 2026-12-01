@@ -79,6 +79,8 @@ class ScreenshotTest {
     private fun comments(theme: ThemeMode) =
         capture("comments", theme) { CommentsScreen(CommentsPreviewData.ready, CommentsActions()) }
 
+    private fun components(theme: ThemeMode) = capture("components", theme) { ComponentGallery() }
+
     private fun settings(theme: ThemeMode) =
         capture("settings", theme) {
             SettingsScreen(
@@ -110,6 +112,10 @@ class ScreenshotTest {
     @Test fun settings_light() = settings(ThemeMode.LIGHT)
 
     @Test fun settings_dark() = settings(ThemeMode.DARK)
+
+    @Test fun components_light() = components(ThemeMode.LIGHT)
+
+    @Test fun components_dark() = components(ThemeMode.DARK)
 
     private companion object {
         /** Up to 0.001% of pixels (about a dozen) may differ, to absorb anti-aliasing differences between CPUs. */
