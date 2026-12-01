@@ -20,7 +20,9 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -82,7 +84,8 @@ internal fun swipeActionsState() =
 /**
  * A list row with an action on a swipe from its start ([startAction]) and from its end ([endAction]);
  * null turns that direction off. The row returns to its place after the action. Both are also custom
- * accessibility actions.
+ * accessibility actions, handed to the row through [LocalRowActions]: TalkBack only offers the actions
+ * of the node it focuses, which is the row and not this wrapper.
  */
 @Composable
 fun SwipeActions(
@@ -107,7 +110,7 @@ fun SwipeActions(
         )
     SwipeToDismissBox(
         state = state,
-        modifier = modifier.onSizeChanged { width = it.width }.semantics { customActions = accessibilityActions },
+        modifier = modifier.onSizeChanged { width = it.width },
         enableDismissFromStartToEnd = startAction != null,
         enableDismissFromEndToStart = endAction != null,
         onDismiss = { value ->
@@ -134,9 +137,12 @@ fun SwipeActions(
                 }
             if (action != null) SwipeBackground(action, atStart = direction == SwipeToDismissBoxValue.StartToEnd)
         },
-        content = { content() },
+        content = { CompositionLocalProvider(LocalRowActions provides accessibilityActions) { content() } },
     )
 }
+
+/** The swipe actions of the row being composed, for the row to put on its own (focusable) node. */
+val LocalRowActions = compositionLocalOf<List<CustomAccessibilityAction>> { emptyList() }
 
 private fun accessibilityAction(
     label: String,

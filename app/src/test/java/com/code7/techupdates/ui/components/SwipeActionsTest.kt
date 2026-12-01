@@ -17,6 +17,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -84,7 +86,14 @@ class SwipeActionsTest {
                         endAction = readSwipeAction(),
                         modifier = Modifier.testTag(BOX),
                     ) {
-                        Box(Modifier.fillMaxWidth().height(80.dp).testTag(ROW))
+                        val actions = LocalRowActions.current
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(80.dp)
+                                .testTag(ROW)
+                                .semantics { customActions = actions },
+                        )
                     }
                 }
             }
@@ -100,7 +109,7 @@ class SwipeActionsTest {
 
     private fun labels() =
         compose
-            .onNodeWithTag(BOX)
+            .onNodeWithTag(ROW)
             .fetchSemanticsNode()
             .config[SemanticsActions.CustomActions]
             .map { it.label }
@@ -205,8 +214,8 @@ class SwipeActionsTest {
     fun accessibilityActions_performTheSwipes_andFollowTheState() {
         show()
         assertEquals(listOf(string(R.string.swipe_read_later), string(R.string.swipe_mark_read)), labels())
-        compose.performCustomAction(compose.onNodeWithTag(BOX), string(R.string.swipe_read_later))
-        compose.performCustomAction(compose.onNodeWithTag(BOX), string(R.string.swipe_mark_read))
+        compose.performCustomAction(compose.onNodeWithTag(ROW), string(R.string.swipe_read_later))
+        compose.performCustomAction(compose.onNodeWithTag(ROW), string(R.string.swipe_mark_read))
         assertEquals(listOf("start", "end"), swipes)
         assertEquals(listOf(string(R.string.swipe_remove_later), string(R.string.swipe_mark_read)), labels())
         compose.onNodeWithTag(ROW).assertIsDisplayed()
