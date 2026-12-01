@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.code7.techupdates.R
+import com.code7.techupdates.ui.components.Favicon
 
 // The Material default. A 52dp bar clipped the 52dp-tall buttons to 42dp for the accessibility checks on API 35.
 private val BarHeight = 64.dp
@@ -90,11 +91,7 @@ internal fun ReaderTopBar(
 @Composable
 private fun Source(story: ReaderStory) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AsyncImage(
-            model = story.faviconUrl,
-            contentDescription = null,
-            modifier = Modifier.size(15.dp).clip(RoundedCornerShape(4.dp)),
-        )
+        Favicon(url = story.faviconUrl, domain = story.domain)
         Text(
             text = story.domain,
             style = MaterialTheme.typography.titleSmall,

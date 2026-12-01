@@ -62,7 +62,7 @@ internal fun ReaderArticle(
             is ReaderBody.Ready -> ArticleContent(body, actions)
         }
         Spacer(Modifier.height(24.dp))
-        EndNote(story, modifier)
+        EndNote(story, hasCopy = body.hasText, modifier)
     }
 }
 
@@ -163,13 +163,20 @@ private val ReaderNote.messageRes: Int
             ReaderNote.FETCH_FAILED -> R.string.reader_note_failed
         }
 
+/** False only when a load finished with nothing to read. */
+private val ReaderBody.hasText: Boolean
+    get() = this !is ReaderBody.Ready || markdown != null || storyHtml != null
+
 /** The end of the article. Its position drives the auto mark-as-read. */
 @Composable
 private fun EndNote(
     story: ReaderStory,
+    hasCopy: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Nothing was fetched: the note card above already says so. The column stays, it marks the end.
+        if (story.originalUrl != null && !hasCopy) return@Column
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text(
             stringResource(

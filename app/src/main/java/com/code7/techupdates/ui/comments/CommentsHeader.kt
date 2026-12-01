@@ -32,6 +32,7 @@ import coil3.compose.AsyncImage
 import com.code7.techupdates.R
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.timeAgo
+import com.code7.techupdates.ui.components.Favicon
 import com.code7.techupdates.ui.components.TopicTag
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.feed.toCard
@@ -97,11 +98,7 @@ private fun headerDescription(
 @Composable
 private fun SourceLine(card: StoryCardUi) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        AsyncImage(
-            model = card.faviconUrl,
-            contentDescription = null,
-            modifier = Modifier.size(15.dp).clip(RoundedCornerShape(4.dp)),
-        )
+        Favicon(url = card.faviconUrl, domain = card.domain)
         Text(
             text = card.domain,
             style = MaterialTheme.typography.meta,
