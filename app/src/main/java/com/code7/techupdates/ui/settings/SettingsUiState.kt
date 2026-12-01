@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.settings
 
+import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 
 /** Settings / About screen. [isLoading] is true until the stored settings have been read. */
@@ -9,6 +10,7 @@ data class SettingsUiState(
     val dynamicColor: Boolean = false,
     /** Dynamic colour needs Android 12+; below that the switch is shown disabled. */
     val dynamicColorSupported: Boolean = true,
+    val density: Density = Density.COMFORTABLE,
     val confirmingReset: Boolean = false,
     val versionLabel: String = "",
 )
@@ -23,6 +25,7 @@ data class SettingsActions(
     val onBack: () -> Unit = {},
     val onSelectTheme: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
+    val onSelectDensity: (Density) -> Unit = {},
     val onRequestReset: () -> Unit = {},
     val onDismissReset: () -> Unit = {},
     val onConfirmReset: () -> Unit = {},

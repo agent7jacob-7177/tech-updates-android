@@ -1,0 +1,12 @@
+<resources>
+    <!-- Settings screen -->
+    <string name="settings_theme_system_short">System</string>
+    <string name="settings_density">Density</string>
+    <string name="settings_density_comfortable">Comfortable</string>
+    <string name="settings_density_compact">Compact</string>
+    <string name="settings_reset_row">Reset learning</string>
+    <string name="settings_reset_row_summary">Forget what For you has learned</string>
+    <!-- TalkBack: "double tap to ..." -->
+    <string name="settings_open_link">open in browser</string>
+    <string name="settings_version_footer">code7/updates · %1$s</string>
+</resources>

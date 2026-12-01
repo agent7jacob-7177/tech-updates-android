@@ -1,0 +1,69 @@
+package com.code7.techupdates.uitest
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.code7.techupdates.domain.Density
+import com.code7.techupdates.domain.ThemeMode
+import com.code7.techupdates.ui.settings.SettingsActions
+import com.code7.techupdates.ui.settings.SettingsScreen
+import com.code7.techupdates.ui.settings.SettingsUiState
+import com.code7.techupdates.ui.theme.Code7Theme
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Settings states other than the default one, which [ScreenshotTest] captures. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [UiTestDevice.SDK], qualifiers = UiTestDevice.PHONE)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SettingsScreenshotTest {
+    @get:Rule(order = 0)
+    val deterministic = DeterministicUiRule()
+
+    @get:Rule(order = 1)
+    val compose = createComposeRule()
+
+    private fun capture(
+        name: String,
+        theme: ThemeMode,
+        state: SettingsUiState,
+    ) {
+        compose.setContent {
+            Code7Theme(darkTheme = theme == ThemeMode.DARK, dynamicColor = false) {
+                SettingsScreen(
+                    state.copy(isLoading = false, themeMode = theme, versionLabel = "v0.1.0 (1)"),
+                    SettingsActions(),
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage(
+            filePath = "src/test/screenshots/${name}_${theme.id}.png",
+            roborazziOptions = OPTIONS,
+        )
+    }
+
+    /** As on the board: Compact, with dynamic colour on. */
+    private fun compact(theme: ThemeMode) =
+        capture("settings_compact", theme, SettingsUiState(density = Density.COMPACT, dynamicColor = true))
+
+    private fun noDynamicColor(theme: ThemeMode) =
+        capture("settings_no_dynamic_color", theme, SettingsUiState(dynamicColorSupported = false))
+
+    @Test fun compact_light() = compact(ThemeMode.LIGHT)
+
+    @Test fun compact_dark() = compact(ThemeMode.DARK)
+
+    @Test fun noDynamicColor_light() = noDynamicColor(ThemeMode.LIGHT)
+
+    @Test fun noDynamicColor_dark() = noDynamicColor(ThemeMode.DARK)
+
+    private companion object {
+        val OPTIONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.00001F))
+    }
+}

@@ -4,21 +4,14 @@ import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -30,9 +23,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -41,8 +34,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.code7.techupdates.AppLinks
 import com.code7.techupdates.R
+import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.common.openInBrowser
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -50,9 +43,16 @@ import com.code7.techupdates.ui.theme.Code7Theme
 private val ThemeMode.labelRes: Int
     get() =
         when (this) {
-            ThemeMode.SYSTEM -> R.string.settings_theme_system
+            ThemeMode.SYSTEM -> R.string.settings_theme_system_short
             ThemeMode.LIGHT -> R.string.settings_theme_light
             ThemeMode.DARK -> R.string.settings_theme_dark
+        }
+
+private val Density.labelRes: Int
+    get() =
+        when (this) {
+            Density.COMFORTABLE -> R.string.settings_density_comfortable
+            Density.COMPACT -> R.string.settings_density_compact
         }
 
 @Composable
@@ -75,6 +75,7 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
             SettingsActions(
                 onSelectTheme = viewModel::selectTheme,
                 onDynamicColorChange = viewModel::setDynamicColor,
+                onSelectDensity = viewModel::selectDensity,
                 onRequestReset = viewModel::requestReset,
                 onDismissReset = viewModel::dismissReset,
                 onConfirmReset = viewModel::confirmReset,
@@ -82,6 +83,13 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
             )
         }
     SettingsScreen(state, actions, snackbarHostState)
+}
+
+/** Order the cards rise in. */
+internal object CardIndex {
+    const val APPEARANCE = 0
+    const val FOR_YOU = 1
+    const val ABOUT = 2
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +104,8 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.settings_title),
+                        stringResource(R.string.nav_settings),
+                        style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { heading() },
                     )
                 },
@@ -108,17 +117,11 @@ fun SettingsScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
             if (!state.isLoading) AppearanceSection(state, actions)
-            HorizontalDivider()
-            SectionHeader(stringResource(R.string.settings_section_for_you))
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_reset_learning)) },
-                supportingContent = { Text(stringResource(R.string.settings_reset_learning_summary)) },
-                modifier = Modifier.clickable(onClick = actions.onRequestReset),
-            )
-            HorizontalDivider()
+            ForYouSection(actions.onRequestReset)
             AboutSection(state.versionLabel, actions.onOpenLink)
         }
     }
@@ -130,91 +133,65 @@ private fun AppearanceSection(
     state: SettingsUiState,
     actions: SettingsActions,
 ) {
-    SectionHeader(stringResource(R.string.settings_section_appearance))
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_theme)) },
-        supportingContent = {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                ThemeMode.entries.forEach { mode ->
-                    SegmentedButton(
-                        selected = mode == state.themeMode,
-                        onClick = { actions.onSelectTheme(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(mode.ordinal, ThemeMode.entries.size),
-                        label = { Text(stringResource(mode.labelRes)) },
-                    )
-                }
-            }
-        },
-    )
-    val dynamicOn = state.dynamicColorSupported && state.dynamicColor
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
-        supportingContent = {
-            Text(
-                stringResource(
-                    if (state.dynamicColorSupported) {
-                        R.string.settings_dynamic_color_summary
-                    } else {
-                        R.string.settings_dynamic_color_unsupported
-                    },
-                ),
-            )
-        },
-        trailingContent = {
-            Switch(
-                checked = dynamicOn,
-                onCheckedChange = null,
-                enabled = state.dynamicColorSupported,
-            )
-        },
+    SectionLabel(stringResource(R.string.settings_section_appearance))
+    SettingsCard(CardIndex.APPEARANCE) {
+        ChoiceBlock(
+            title = stringResource(R.string.settings_theme),
+            items = ThemeMode.entries.map { stringResource(it.labelRes) },
+            selected = state.themeMode.ordinal,
+            onSelect = { actions.onSelectTheme(ThemeMode.entries[it]) },
+        )
+        CardDivider()
+        DynamicColorRow(state, actions.onDynamicColorChange)
+        CardDivider()
+        ChoiceBlock(
+            title = stringResource(R.string.settings_density),
+            items = Density.entries.map { stringResource(it.labelRes) },
+            selected = state.density.ordinal,
+            onSelect = { actions.onSelectDensity(Density.entries[it]) },
+        ) {
+            DensityPreview(state.density, Modifier.padding(top = 4.dp, bottom = 5.dp))
+        }
+    }
+}
+
+@Composable
+private fun DynamicColorRow(
+    state: SettingsUiState,
+    onChange: (Boolean) -> Unit,
+) {
+    val supported = state.dynamicColorSupported
+    val dynamicOn = supported && state.dynamicColor
+    SettingsRow(
+        title = stringResource(R.string.settings_dynamic_color),
+        summary =
+            stringResource(
+                if (supported) R.string.settings_dynamic_color_summary else R.string.settings_dynamic_color_unsupported,
+            ),
         modifier =
             Modifier.toggleable(
                 value = dynamicOn,
-                enabled = state.dynamicColorSupported,
+                enabled = supported,
                 role = Role.Switch,
-                onValueChange = actions.onDynamicColorChange,
+                onValueChange = onChange,
             ),
-    )
+    ) {
+        Switch(checked = dynamicOn, onCheckedChange = null, enabled = supported)
+    }
 }
 
 @Composable
-private fun AboutSection(
-    versionLabel: String,
-    onOpenLink: (String) -> Unit,
-) {
-    SectionHeader(stringResource(R.string.settings_section_about))
-    Text(
-        stringResource(R.string.settings_attribution),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_source)) },
-        supportingContent = { Text(stringResource(R.string.settings_source_summary)) },
-        trailingContent = { Icon(painterResource(R.drawable.ic_open_external), contentDescription = null) },
-        modifier = Modifier.clickable { onOpenLink(AppLinks.SOURCE_REPO) },
-    )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_privacy)) },
-        supportingContent = { Text(stringResource(R.string.settings_privacy_summary)) },
-        trailingContent = { Icon(painterResource(R.drawable.ic_open_external), contentDescription = null) },
-        modifier = Modifier.clickable { onOpenLink(AppLinks.PRIVACY_POLICY) },
-    )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_version)) },
-        supportingContent = { Text(versionLabel) },
-    )
-}
-
-@Composable
-private fun SectionHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-    )
+private fun ForYouSection(onRequestReset: () -> Unit) {
+    SectionLabel(stringResource(R.string.settings_section_for_you))
+    SettingsCard(CardIndex.FOR_YOU) {
+        SettingsRow(
+            title = stringResource(R.string.settings_reset_row),
+            summary = stringResource(R.string.settings_reset_row_summary),
+            modifier = Modifier.clickable(role = Role.Button, onClick = onRequestReset),
+        ) {
+            RowIcon(rememberVectorPainter(ChevronIcon))
+        }
+    }
 }
 
 @Composable
