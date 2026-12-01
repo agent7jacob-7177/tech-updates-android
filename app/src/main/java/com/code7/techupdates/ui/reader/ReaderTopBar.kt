@@ -32,7 +32,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.code7.techupdates.R
 
-private val BarHeight = 52.dp
+// The Material default. A 52dp bar clipped the 52dp-tall buttons to 42dp for the accessibility checks on API 35.
+private val BarHeight = 64.dp
 private val ProgressHeight = 3.dp
 
 // Touch targets for the top-bar buttons: 48dp wide, 52dp tall, sized on the button (not the Icon),
