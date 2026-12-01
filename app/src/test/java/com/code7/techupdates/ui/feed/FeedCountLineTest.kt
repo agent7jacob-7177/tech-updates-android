@@ -83,10 +83,6 @@ class FeedCountLineTest {
     fun loading_showsNothing() = assertNoLine(FeedUiState(query = "linux"))
 
     @Test
-    fun forYou_hasItsOwnStatus() =
-        assertNoLine(FeedUiState(tab = FeedTab.FOR_YOU, query = "linux", content = FeedContent.ForYou))
-
-    @Test
     fun morePages_areCountedAsPlus() =
         assertLine(
             "2+ results · last 7 days · sorted by points",

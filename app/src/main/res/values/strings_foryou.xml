@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bottom bar -->
+    <string name="nav_for_you">For you</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Insights panel -->
+    <string name="for_you_ready_title">Ranking is on</string>
+    <!-- %1$s is the number, shown in bold -->
+    <plurals name="for_you_learned_on_phone">
+        <item quantity="one">Learned from %1$s story, on this phone only.</item>
+        <item quantity="other">Learned from %1$s stories, on this phone only.</item>
+    </plurals>
+    <!-- Inside the progress ring, e.g. 2/3 -->
+    <string name="for_you_ring_progress">%1$d/%2$d</string>
+
+    <!-- Line above the picks: %1$s is the number, shown in bold; %2$s is an age such as "2m ago" -->
+    <plurals name="for_you_count">
+        <item quantity="one">%1$s pick ranked for you · updated %2$s</item>
+        <item quantity="other">%1$s picks ranked for you · updated %2$s</item>
+    </plurals>
+</resources>

@@ -34,11 +34,6 @@ import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.components.StoryRow
 import com.code7.techupdates.ui.components.TopicChips
 import com.code7.techupdates.ui.components.riseIn
-import com.code7.techupdates.ui.foryou.ForYouActions
-import com.code7.techupdates.ui.foryou.ForYouFilter
-import com.code7.techupdates.ui.foryou.ForYouList
-import com.code7.techupdates.ui.foryou.ForYouUiState
-import com.code7.techupdates.ui.foryou.ForYouViewModel
 import com.code7.techupdates.ui.theme.Code7Theme
 import kotlinx.coroutines.delay
 
@@ -46,31 +41,15 @@ import kotlinx.coroutines.delay
 fun FeedRoute(
     onOpenStory: (String) -> Unit,
     onOpenComments: (String) -> Unit,
-    onOpenSettings: () -> Unit = {},
     viewModel: FeedViewModel = viewModel(factory = FeedViewModel.Factory),
-    forYouViewModel: ForYouViewModel = viewModel(factory = ForYouViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val forYouState by forYouViewModel.uiState.collectAsStateWithLifecycle()
-    val forYouActions =
-        remember(forYouViewModel) {
-            ForYouActions(
-                onShow = forYouViewModel::show,
-                onRefresh = forYouViewModel::refresh,
-                onRetry = forYouViewModel::retry,
-                onReset = forYouViewModel::reset,
-            )
-        }
     val snackbarHostState = remember { SnackbarHostState() }
     FeedEventsEffect(viewModel, snackbarHostState)
     val actions =
         remember(viewModel) {
             FeedActions(
-                onSelectTab = { tab ->
-                    val entering = tab == FeedTab.FOR_YOU && viewModel.uiState.value.tab != FeedTab.FOR_YOU
-                    if (entering) forYouViewModel.onTabEntered()
-                    viewModel.selectTab(tab)
-                },
+                onSelectTab = viewModel::selectTab,
                 onSelectTopic = viewModel::selectTopic,
                 onSearchTextChange = viewModel::onSearchTextChange,
                 onRefresh = viewModel::refresh,
@@ -88,7 +67,7 @@ fun FeedRoute(
                 onToggleLater = viewModel::toggleLater,
             )
         }
-    FeedScreen(state, actions, snackbarHostState, onOpenSettings, forYouState, forYouActions)
+    FeedScreen(state, actions, snackbarHostState)
 }
 
 @Composable
@@ -96,15 +75,7 @@ fun FeedScreen(
     state: FeedUiState,
     actions: FeedActions,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    onOpenSettings: () -> Unit = {},
-    forYouState: ForYouUiState = ForYouUiState(),
-    forYouActions: ForYouActions = ForYouActions(),
 ) {
-    val isForYou = state.content == FeedContent.ForYou
-    if (isForYou) {
-        val filter = ForYouFilter(state.query, state.topicId)
-        LaunchedEffect(filter) { forYouActions.onShow(filter) }
-    }
     var searching by rememberSaveable { mutableStateOf(state.searchText.isNotEmpty()) }
     val closeSearch = {
         searching = false
@@ -119,7 +90,6 @@ fun FeedScreen(
                 onSearchTextChange = actions.onSearchTextChange,
                 onOpenSearch = { searching = true },
                 onCloseSearch = closeSearch,
-                onOpenSettings = onOpenSettings,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -137,11 +107,11 @@ fun FeedScreen(
             FeedCountLine(state)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             PullToRefreshBox(
-                isRefreshing = if (isForYou) forYouState.isRefreshing else state.isRefreshing,
-                onRefresh = if (isForYou) forYouActions.onRefresh else actions.onRefresh,
+                isRefreshing = state.isRefreshing,
+                onRefresh = actions.onRefresh,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                FeedBody(state.content, state.query, actions, forYouState, forYouActions)
+                FeedBody(state.content, state.query, actions)
             }
         }
     }
@@ -152,8 +122,6 @@ private fun FeedBody(
     content: FeedContent,
     query: String,
     actions: FeedActions,
-    forYouState: ForYouUiState,
-    forYouActions: ForYouActions,
 ) {
     when (content) {
         FeedContent.Loading -> {
@@ -167,10 +135,6 @@ private fun FeedBody(
                 actionLabel = stringResource(R.string.feed_retry),
                 onAction = actions.onRetry,
             )
-        }
-
-        FeedContent.ForYou -> {
-            ForYouList(forYouState, forYouActions, actions)
         }
 
         is FeedContent.Stories -> {
