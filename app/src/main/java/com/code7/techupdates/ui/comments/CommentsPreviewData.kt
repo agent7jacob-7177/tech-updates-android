@@ -8,18 +8,6 @@ import com.code7.techupdates.domain.Story
 internal object CommentsPreviewData {
     const val NOW = 1_795_822_000L
 
-    val story =
-        Story(
-            id = "1",
-            title = "WebRTC leaks are back, now via browser extensions",
-            url = "https://www.example.com/webrtc",
-            author = "scanr",
-            points = 412,
-            numComments = 5,
-            createdAtEpochSec = NOW - 7_200,
-            storyText = null,
-        )
-
     private val comments =
         listOf(
             Comment(
@@ -37,22 +25,24 @@ internal object CommentsPreviewData {
                             children =
                                 listOf(
                                     Comment(
-                                        3,
-                                        "mlhpdx",
-                                        "Or DNS lookups.",
-                                        NOW - 900,
+                                        id = 3,
+                                        author = "mlhpdx",
+                                        text = "&gt; See the RFC.<p>Or DNS lookups, with <code>dig</code>.",
+                                        createdAtEpochSec = NOW - 900,
                                         children =
-                                            listOf(
-                                                Comment(
-                                                    4,
-                                                    "pg",
-                                                    "Exactly.<p>Use <code>dig</code>.",
-                                                    NOW - 60,
-                                                    emptyList(),
-                                                ),
-                                            ),
+                                            listOf(Comment(4, "pg", "Exactly.", NOW - 60, emptyList())),
                                     ),
                                 ),
+                        ),
+                        Comment(
+                            id = 6,
+                            author = "scanr",
+                            text =
+                                "Author here. This is the check:" +
+                                    "<p><pre><code>pc = new RTCPeerConnection()\n" +
+                                    "pc.onicecandidate = (e) =&gt; console.log(e.candidate?.address)\n</code></pre>",
+                            createdAtEpochSec = NOW - 600,
+                            children = emptyList(),
                         ),
                     ),
             ),
@@ -61,13 +51,27 @@ internal object CommentsPreviewData {
 
     val thread = CommentThread.of(comments)
 
-    val rows = thread.visible(setOf(3L))
+    val story =
+        Story(
+            id = "1",
+            title = "WebRTC leaks are a privacy problem again, now via browser extensions",
+            url = "https://www.example.com/webrtc",
+            author = "scanr",
+            points = 412,
+            numComments = thread.total,
+            createdAtEpochSec = NOW - 7_200,
+            storyText = null,
+        )
+
+    val folded = setOf(3L)
+
+    val rows = thread.visible(folded)
 
     val ready =
         CommentsUiState(
             storyId = story.id,
             story = story,
-            content = CommentsContent.Ready(rows, setOf(3L), thread.total),
+            content = CommentsContent.Ready(rows, folded, thread.total),
             nowEpochSec = NOW,
         )
 }
