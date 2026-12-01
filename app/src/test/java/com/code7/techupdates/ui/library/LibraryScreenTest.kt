@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -72,8 +73,8 @@ class LibraryScreenTest {
 
     private fun card(title: String) =
         compose.onNode(
-            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and
-                hasAnyDescendant(hasText(title)),
+            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasClickAction() and
+                hasContentDescription(title, substring = true),
         )
 
     private fun laterIds() = library.later.value.map { it.story.id }
