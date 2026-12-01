@@ -13,10 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -30,8 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +36,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.R
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.feed.PreviewData
+import com.code7.techupdates.ui.feed.UndoSnackbarHost
+import com.code7.techupdates.ui.feed.showUndo
 import com.code7.techupdates.ui.theme.Code7Theme
 import kotlinx.coroutines.launch
 
@@ -58,13 +55,13 @@ fun LibraryRoute(
         viewModel.uiEvents.collect { event ->
             snackbarHostState.currentSnackbarData?.dismiss()
             scope.launch {
-                val result =
-                    snackbarHostState.showSnackbar(
+                val undone =
+                    snackbarHostState.showUndo(
                         message = resources.getString(event.messageRes),
-                        actionLabel = resources.getString(R.string.library_undo),
-                        duration = SnackbarDuration.Short,
+                        undoLabel = resources.getString(R.string.library_undo),
+                        icon = event.icon,
                     )
-                if (result == SnackbarResult.ActionPerformed) viewModel.undo(event)
+                if (undone) viewModel.undo(event)
             }
         }
     }
@@ -115,6 +112,15 @@ private val LibraryEvent.messageRes: Int
             }
         }
 
+private val LibraryEvent.icon: Int
+    get() =
+        when (this) {
+            is LibraryEvent.MarkedRead -> R.drawable.ic_check
+            is LibraryEvent.LaterRemoved -> R.drawable.ic_bookmark
+            is LibraryEvent.ReadRemoved, is LibraryEvent.HistoryCleared -> R.drawable.ic_delete
+            is LibraryEvent.LaterToggled -> if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
+        }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
@@ -141,7 +147,7 @@ fun LibraryScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { UndoSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             LibraryTabs(state, actions.onSelectTab)
@@ -212,8 +218,6 @@ private fun LibraryList(
     state: LibraryUiState,
     actions: LibraryActions,
 ) {
-    val markReadLabel = stringResource(R.string.library_mark_read)
-    val removeLabel = stringResource(R.string.library_remove)
     val listState = rememberLazyListState()
     val isLater = state.tab == LibraryTab.LATER
     val hint = stringResource(if (isLater) R.string.library_hint_later else R.string.library_hint_read)
@@ -223,31 +227,13 @@ private fun LibraryList(
         state = listState,
     ) {
         itemsIndexed(state.cards, key = { _, card -> "${state.tab}-${card.story.id}" }) { index, card ->
-            val canMarkRead = isLater
-            val a11yActions =
-                buildList {
-                    if (canMarkRead) {
-                        add(
-                            CustomAccessibilityAction(markReadLabel) {
-                                actions.onMarkRead(card.story)
-                                true
-                            },
-                        )
-                    }
-                    add(
-                        CustomAccessibilityAction(removeLabel) {
-                            actions.onRemove(card.story)
-                            true
-                        },
-                    )
-                }
             SwipeableCard(
                 card = card,
                 index = index,
                 nowEpochSec = state.nowEpochSec,
-                canMarkRead = canMarkRead,
+                canMarkRead = isLater,
                 actions = actions,
-                modifier = Modifier.animateItem().semantics { customActions = a11yActions },
+                modifier = Modifier.animateItem(),
             )
         }
         item {

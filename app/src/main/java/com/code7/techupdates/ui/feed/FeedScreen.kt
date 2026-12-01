@@ -12,8 +12,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,7 +32,11 @@ import com.code7.techupdates.R
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.components.StoryRow
+import com.code7.techupdates.ui.components.SwipeActions
 import com.code7.techupdates.ui.components.TopicChips
+import com.code7.techupdates.ui.components.laterSwipeAction
+import com.code7.techupdates.ui.components.readSwipeAction
+import com.code7.techupdates.ui.components.rememberSwipeActionsState
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.theme.Code7Theme
 import kotlinx.coroutines.delay
@@ -45,7 +49,7 @@ fun FeedRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    FeedEventsEffect(viewModel, snackbarHostState)
+    FeedEventsEffect(viewModel.uiEvents, snackbarHostState, viewModel::undoToggleLater, viewModel::undoMarkRead)
     val actions =
         remember(viewModel) {
             FeedActions(
@@ -65,16 +69,19 @@ fun FeedRoute(
                     onOpenComments(story.id)
                 },
                 onToggleLater = viewModel::toggleLater,
+                onMarkRead = viewModel::markRead,
             )
         }
     FeedScreen(state, actions, snackbarHostState)
 }
 
+/** [swipeStates] holds the swipe positions of rows, by story id, that the caller wants to control. */
 @Composable
 fun FeedScreen(
     state: FeedUiState,
     actions: FeedActions,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    swipeStates: Map<String, SwipeToDismissBoxState> = emptyMap(),
 ) {
     var searching by rememberSaveable { mutableStateOf(state.searchText.isNotEmpty()) }
     val closeSearch = {
@@ -92,7 +99,7 @@ fun FeedScreen(
                 onCloseSearch = closeSearch,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { UndoSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (!searching) {
@@ -111,7 +118,7 @@ fun FeedScreen(
                 onRefresh = actions.onRefresh,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                FeedBody(state.content, state.query, actions)
+                FeedBody(state.content, state.query, actions, swipeStates)
             }
         }
     }
@@ -122,6 +129,7 @@ private fun FeedBody(
     content: FeedContent,
     query: String,
     actions: FeedActions,
+    swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
     when (content) {
         FeedContent.Loading -> {
@@ -138,7 +146,7 @@ private fun FeedBody(
         }
 
         is FeedContent.Stories -> {
-            StoryList(content, query, actions)
+            StoryList(content, query, actions, swipeStates)
         }
     }
 }
@@ -148,6 +156,7 @@ private fun StoryList(
     content: FeedContent.Stories,
     query: String,
     actions: FeedActions,
+    swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
     val colors = MaterialTheme.colorScheme
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -171,17 +180,28 @@ private fun StoryList(
                 delay(FeedViewModel.IMPRESSION_DELAY_MS)
                 actions.onCardShown(card.story)
             }
-            StoryRow(
-                card = card,
-                nowEpochSec = content.nowEpochSec,
-                onOpen = { actions.onOpen(card.story) },
-                onOpenComments = { actions.onOpenComments(card.story) },
-                onToggleLater = { actions.onToggleLater(card.story) },
-                modifier = Modifier.riseIn(index),
-                rank = index + 1,
-                maxPoints = content.maxPoints,
-                title = remember(card.story.title, query, colors) { highlightMatches(card.story.title, query, colors) },
-            )
+            SwipeActions(
+                onSwipeStart = { actions.onToggleLater(card.story) },
+                onSwipeEnd = { actions.onMarkRead(card.story) },
+                startAction = laterSwipeAction(card.isSaved),
+                endAction = readSwipeAction(),
+                state = swipeStates[card.story.id] ?: rememberSwipeActionsState(),
+            ) {
+                StoryRow(
+                    card = card,
+                    nowEpochSec = content.nowEpochSec,
+                    onOpen = { actions.onOpen(card.story) },
+                    onOpenComments = { actions.onOpenComments(card.story) },
+                    onToggleLater = { actions.onToggleLater(card.story) },
+                    modifier = Modifier.riseIn(index),
+                    rank = index + 1,
+                    maxPoints = content.maxPoints,
+                    title =
+                        remember(card.story.title, query, colors) {
+                            highlightMatches(card.story.title, query, colors)
+                        },
+                )
+            }
         }
         item(key = "footer") { ListFooter(content, actions.onLoadMore) }
     }

@@ -8,8 +8,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.TechUpdatesApp
-import com.code7.techupdates.data.LaterToggle
 import com.code7.techupdates.data.LearnerStore
+import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
@@ -39,7 +40,7 @@ data class ForYouBrowse(
  * themselves come from [ForYouViewModel]. The search and topic survive process death.
  */
 class ForYouBrowseViewModel(
-    private val library: LaterToggle,
+    private val library: ReaderLibrary,
     private val learner: LearnerStore,
     private val savedState: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
@@ -97,6 +98,17 @@ class ForYouBrowseViewModel(
 
     fun undoToggleLater(event: FeedEvent.LaterToggled) {
         viewModelScope.launch { library.toggleLater(event.story, !event.saved) }
+    }
+
+    /** "Mark read": the story leaves the list. */
+    fun markRead(story: Story) {
+        viewModelScope.launch {
+            library.markRead(story, ReadHow.MANUAL)?.let { events.send(FeedEvent.MarkedRead(it)) }
+        }
+    }
+
+    fun undoMarkRead(event: FeedEvent.MarkedRead) {
+        viewModelScope.launch { library.undoMarkRead(event.receipt) }
     }
 
     companion object {

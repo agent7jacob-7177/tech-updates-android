@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.R
 import com.code7.techupdates.ui.feed.FakeFeedSource
@@ -104,6 +105,33 @@ class LibraryScreenTest {
         compose.onNodeWithText(string(R.string.library_undo)).performClick()
         compose.awaitText("Saved one")
         assertEquals(setOf("1", "2"), laterIds().toSet())
+    }
+
+    @Test
+    fun swipeRight_marksRead_andUndoRestores() {
+        seed()
+        launch()
+        compose.onNodeWithText("Saved two").performTouchInput { swipeRight() }
+        compose.awaitText(string(R.string.library_marked_as_read))
+        assertEquals(listOf("1"), laterIds())
+
+        compose.onNodeWithText(string(R.string.library_undo)).performClick()
+        compose.awaitText("Saved two")
+        assertEquals(setOf("1", "2"), laterIds().toSet())
+        assertEquals(3, library.read.value.size)
+    }
+
+    @Test
+    fun swipeRight_inReadTab_doesNothing() {
+        seed()
+        launch()
+        tab(R.string.library_tab_read).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Finished two").performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Finished two").assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.library_undo)).assertDoesNotExist()
+        assertEquals(3, library.read.value.size)
     }
 
     @Test

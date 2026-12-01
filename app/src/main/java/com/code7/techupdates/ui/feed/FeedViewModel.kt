@@ -7,9 +7,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.TechUpdatesApp
 import com.code7.techupdates.data.FeedSource
-import com.code7.techupdates.data.LaterToggle
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.Page
+import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.local.FeedSettings
 import com.code7.techupdates.domain.FeedQuery
@@ -39,7 +40,7 @@ import kotlinx.coroutines.launch
 @Suppress("TooManyFunctions") // one entry point per user action
 class FeedViewModel(
     private val stories: FeedSource,
-    private val library: LaterToggle,
+    private val library: ReaderLibrary,
     private val learner: LearnerStore,
     private val settings: FeedSettings,
     private val nowEpochSec: () -> Long = { System.currentTimeMillis() / MILLIS_PER_SECOND },
@@ -177,6 +178,17 @@ class FeedViewModel(
 
     fun undoToggleLater(event: FeedEvent.LaterToggled) {
         viewModelScope.launch { library.toggleLater(event.story, !event.saved) }
+    }
+
+    /** "Mark read": the story leaves the list. */
+    fun markRead(story: Story) {
+        viewModelScope.launch {
+            library.markRead(story, ReadHow.MANUAL)?.let { events.send(FeedEvent.MarkedRead(it)) }
+        }
+    }
+
+    fun undoMarkRead(event: FeedEvent.MarkedRead) {
+        viewModelScope.launch { library.undoMarkRead(event.receipt) }
     }
 
     private fun load(

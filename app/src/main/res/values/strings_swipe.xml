@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Feed and For you rows: swipe backgrounds, which are also TalkBack actions -->
+    <string name="swipe_read_later">Read later</string>
+    <string name="swipe_remove_later">Remove from Read later</string>
+    <string name="swipe_mark_read">Mark read</string>
+    <!-- Snackbar after a story was marked read; has an Undo button -->
+    <string name="swipe_marked_read">Marked as read</string>
+</resources>

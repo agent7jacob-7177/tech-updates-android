@@ -27,6 +27,9 @@ import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.ui.common.MessageState
 import com.code7.techupdates.ui.components.CountLine
 import com.code7.techupdates.ui.components.StoryRow
+import com.code7.techupdates.ui.components.SwipeActions
+import com.code7.techupdates.ui.components.laterSwipeAction
+import com.code7.techupdates.ui.components.readSwipeAction
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedViewModel
@@ -105,16 +108,23 @@ private fun PickRow(
         delay(FeedViewModel.IMPRESSION_DELAY_MS)
         actions.onCardShown(card.story)
     }
-    StoryRow(
-        card = card,
-        nowEpochSec = picks.updatedAtEpochSec,
-        onOpen = { actions.onOpen(card.story) },
-        onOpenComments = { actions.onOpenComments(card.story) },
-        onToggleLater = { actions.onToggleLater(card.story) },
-        modifier = Modifier.riseIn(index),
-        rank = index + 1,
-        maxPoints = picks.maxPoints,
-    )
+    SwipeActions(
+        onSwipeStart = { actions.onToggleLater(card.story) },
+        onSwipeEnd = { actions.onMarkRead(card.story) },
+        startAction = laterSwipeAction(card.isSaved),
+        endAction = readSwipeAction(),
+    ) {
+        StoryRow(
+            card = card,
+            nowEpochSec = picks.updatedAtEpochSec,
+            onOpen = { actions.onOpen(card.story) },
+            onOpenComments = { actions.onOpenComments(card.story) },
+            onToggleLater = { actions.onToggleLater(card.story) },
+            modifier = Modifier.riseIn(index),
+            rank = index + 1,
+            maxPoints = picks.maxPoints,
+        )
+    }
 }
 
 @Composable

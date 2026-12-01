@@ -2,6 +2,7 @@ package com.code7.techupdates.ui.feed
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedType
@@ -342,6 +343,37 @@ class FeedViewModelTest {
                 assertEquals(FeedEvent.LaterToggled(s, saved = false), awaitItem())
             }
             vm.uiState.test { assertFalse(awaitStories().cards.first().isSaved) }
+        }
+
+    @Test
+    fun markRead_hidesTheStory_andUndoRestoresItAndItsBookmark() =
+        runTest {
+            library.later.value = setOf("1")
+            val vm = viewModel()
+            vm.uiEvents.test {
+                vm.markRead(story("1"))
+                val event = awaitItem() as FeedEvent.MarkedRead
+                assertEquals(story("1"), event.receipt.story)
+                assertEquals(listOf("1" to ReadHow.MANUAL), library.readHows)
+                assertEquals(emptySet<String>(), library.later.value)
+                vm.uiState.test { assertEquals(listOf("2"), awaitStories().ids) }
+
+                vm.undoMarkRead(event)
+                assertEquals(emptySet<String>(), library.read.value)
+                assertEquals(setOf("1"), library.later.value)
+                vm.uiState.test { assertEquals(listOf("1", "2"), awaitStories().ids) }
+            }
+        }
+
+    @Test
+    fun markRead_alreadyRead_saysNothing() =
+        runTest {
+            library.read.value = setOf("1")
+            val vm = viewModel()
+            vm.uiEvents.test {
+                vm.markRead(story("1"))
+                expectNoEvents()
+            }
         }
 
     @Test
