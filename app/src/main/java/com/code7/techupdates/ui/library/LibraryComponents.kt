@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.code7.techupdates.R
@@ -14,6 +15,7 @@ import com.code7.techupdates.ui.components.SwipeAction
 import com.code7.techupdates.ui.components.SwipeActions
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.feed.StoryCardUi
+import com.code7.techupdates.ui.theme.readAction
 
 /** Swipe left to remove; in "Read later", swipe right to mark as read. */
 @Composable
@@ -48,8 +50,9 @@ private fun markReadAction() =
     SwipeAction(
         label = stringResource(R.string.library_mark_read),
         icon = R.drawable.ic_check,
-        container = MaterialTheme.colorScheme.primaryContainer,
-        content = MaterialTheme.colorScheme.onPrimaryContainer,
+        // Same teal as "Mark read" in the feed.
+        container = MaterialTheme.colorScheme.readAction,
+        content = Color.White,
     )
 
 @Composable
