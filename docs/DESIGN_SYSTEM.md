@@ -1,0 +1,121 @@
+# Design system (2026 redesign)
+
+The visual spec is `docs/design/redesign/main.html` (open it in a browser; `?only=N` shows screen N, 0-based).
+`tech_updates_board.jpg` is the same thing as one image and `tech_updates_flow.mp4` shows the motion.
+The markup and CSS in `main.html` are the source for layout, sizes, colours and timings. This file maps them to code.
+
+Direction: dark-first, monospace metadata so numbers line up, one story row used on every list.
+
+## Decisions (approved by Jacob)
+
+1. **For you is its own bottom tab** (News / For you / Library / Settings). Settings is a top-level tab too.
+2. **The feed has swipe actions**: right = Read later, left = Mark read, each with Undo.
+3. **Density setting**: Comfortable (default) / Compact.
+4. **Brand colours by default**: dynamic colour is off by default; the switch stays in Settings.
+5. **Bundled fonts**: Inter (UI) and JetBrains Mono (metadata, code), both OFL, as variable fonts in `res/font`.
+
+## Tokens
+
+### Colour
+
+All colours live in `ui/theme/Color.kt`, `Theme.kt` and `ExtraColors.kt`. **Screens never use hex values**; they read
+`MaterialTheme.colorScheme` or the `ColorScheme` extensions below. Every Material role is set explicitly so nothing
+falls back to baseline purple.
+
+| CSS var | Dark | Light | Material role |
+|---|---|---|---|
+| `--bg` | `#0B0D12` | `#F8FAFC` | `background`, `surface` |
+| `--sf` | `#12151C` | `#FFFFFF` | `surfaceContainerLow` (cards, bottom bar) |
+| `--sf2` | `#191D27` | `#F1F5F9` | `surfaceContainer`, `surfaceContainerHigh` (segmented track, chips, code) |
+| `--ln` | `#232836` | `#E2E8F0` | `outlineVariant` (dividers, borders) |
+| `--tx` | `#E8EAF0` | `#0F172A` | `onSurface`, `onBackground` |
+| `--mu` | `#9BA3B7` | `#55627A` | `onSurfaceVariant` (metadata) |
+| `--ft` | `#737B91` | `#7A879C` | `outline` (rank, author; decorative or large only) |
+| `--br` | `#8B85FF` | `#4F46E5` | `primary` |
+| `--brc` | `#1E1A6B` | `#E0E7FF` | `primaryContainer` |
+| `--onbr` | `#020617` | `#F8FAFC` | `onPrimary` |
+| `--hot` | `#FB923C` | `#C2410C` | `ColorScheme.hot` (exists) |
+| `--r1..r6` | existing `RailsDark` | existing `RailsLight` | `ColorScheme.commentRail(level)` (exists) |
+
+New extensions in `ExtraColors.kt`:
+
+- `ColorScheme.topicColor(topic: Topic): Color` - AI = rail 1, ML = rail 5, Security = rail 4, Programming = rail 2,
+  Hardware = rail 3, Space = rail 6, Startups = `hot`; any other topic = `primary`.
+- `ColorScheme.saveAction` (indigo `#4F46E5` in both themes) and `ColorScheme.readAction` (teal `#0F766E`) for swipe
+  backgrounds; their content colour is white.
+
+Text contrast must stay at or above 4.5:1 (the accessibility checks in the emulator tests enforce it).
+
+### Type
+
+`ui/theme/Type.kt` defines two families from the bundled variable fonts (`R.font.inter`, `R.font.jetbrains_mono`,
+weights via `FontVariation.Settings(FontVariation.weight(n))`):
+
+- `InterFamily` - every Material text style.
+- `MonoFamily` - exposed as `Typography.meta` (11sp/500), `Typography.metaStrong` (11sp/600) and
+  `Typography.code` (12.5sp/500) extension properties.
+
+Key sizes: story title 15sp/600 (line height 1.32), reader title 24sp/800, reader body 15.5sp/400 (line height 1.62),
+comment body 13.5sp, section label 10.5sp mono uppercase with 1sp letter spacing.
+
+### Shape and spacing
+
+Screen edge padding 16dp. Rows are flat (no card), separated by 1dp `outlineVariant` dividers. Cards and panels use
+16dp corners, chips 9dp, the segmented track 12dp with a 9dp thumb.
+
+### Density
+
+`domain/Density.kt`: `enum class Density { COMFORTABLE, COMPACT }`. Stored in `SettingsStore` (`density` flow,
+`setDensity`). `ui/theme` provides `LocalDensityMode` (set in `MainActivity` next to the theme). Compact changes the
+story row only: vertical padding 11dp -> 7dp, the title drops to one line, and the source line and meta line stay.
+
+### Motion
+
+List rows fade and rise 14dp on first load, staggered 70ms, 500ms. The segmented thumb slides with a slight
+overshoot. Heat bars grow from the bottom. **Every animation jumps to its end state when the system "remove
+animations" setting is on** (`ui/components/Motion.kt`: `rememberReduceMotion()`).
+
+## Shared components (`ui/components/`)
+
+Every screen uses these. Do not restyle them inside a screen.
+
+| File | Composable | Notes |
+|---|---|---|
+| `StoryRow.kt` | `StoryRow(card, nowEpochSec, onOpen, onOpenComments, onToggleLater, modifier, rank: Int? = null)` | Replaces `StoryCard`. Rank column (2-digit mono number + heat bar) only when `rank != null`. Source line: favicon, domain (ellipsis), topic tag at the end. Title. Optional why-line. Meta line: points (hot colour at 300+), comments, age, author at the end. Bookmark at the far end. Keeps the merged content description and the click labels the tests and TalkBack use. |
+| `HeatBar.kt` | `HeatBar(fraction, hot)` | 3x34dp track; `fraction = points / maxPointsInList`, capped at 1. |
+| `TopicTag.kt` | `TopicTag(topic)` | Outlined, mono 10sp, in `topicColor`. |
+| `SegmentedControl.kt` | `SegmentedControl(items: List<String>, selected: Int, onSelect, modifier, badges: List<String?> = emptyList())` | Tabs for the feed, the library and the settings choices. Each segment has role Tab and a selected state. |
+| `TopicChips.kt` | `TopicChips(selectedId, onSelect)` | One scrolling row; selected chip is inverted (`onSurface` fill). Topic dot in `topicColor`. |
+| `CountLine.kt` | `CountLine(text: AnnotatedString)` | The mono status line under the chips ("2 results - last 7 days - sorted by points"). |
+| `AppBottomBar.kt` | `AppBottomBar(items, selectedRoute, onSelect)` | 4 items; the selected one has a 28x3dp indicator on the top edge and a `primary` icon. No pill. |
+| `Motion.kt` | `rememberReduceMotion()`, `Modifier.riseIn(index)` | |
+
+## Screens
+
+| # in `main.html` | Screen | Files | Issue |
+|---|---|---|---|
+| 0 | Feed | `ui/feed/*` | Feed |
+| 1 | Search | `ui/feed/*` (search field replaces the top bar) | Feed |
+| 2 | Swipe actions | `ui/feed/*`, `ui/components/SwipeActions.kt` (shared with the library) | Swipe |
+| 3 | Reader | `ui/reader/*` | Reader |
+| 4 | Discussion | `ui/comments/*` | Discussion |
+| 5 | For you | `ui/foryou/*`, `ui/AppRoot.kt`, `ui/Routes.kt` | For you |
+| 6 | Library | `ui/library/*` | Library |
+| 7 | Settings | `ui/settings/*` | Settings |
+
+## Rules for every redesign task
+
+- Behaviour stays the same unless a decision above changes it. View models, repositories and the recommender are
+  not rewritten for looks.
+- New strings go in a per-feature file `res/values/strings_<feature>.xml`. Do not append to `strings.xml`.
+- No new dependencies. No new hex colours outside `ui/theme`.
+- Every changed screen keeps a light and a dark Roborazzi golden; re-record with `recordRoborazziDebug` and look at
+  the PNGs before committing. Never edit a golden by hand.
+- No `@Ignore`, `Thread.sleep`, blanket `@Suppress`, or weakened assertions to get a pass.
+- The gate: `./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest koverVerifyDebug verifyRoborazziDebug compileDebugAndroidTestKotlin`.
+
+## Fonts
+
+`app/src/main/res/font/inter.ttf` and `jetbrains_mono.ttf` are subsets (Latin, Latin Extended, Greek, Cyrillic,
+punctuation, arrows) of the upstream variable fonts, with Inter's optical size pinned to 14. Other scripts fall back
+to the system font. Licences: `docs/licenses/OFL-Inter.txt`, `docs/licenses/OFL-JetBrainsMono.txt`.
