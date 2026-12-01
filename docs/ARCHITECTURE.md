@@ -20,32 +20,65 @@ data/local/      Room DB, entities, DAOs; DataStore settings
 data/            repositories (StoryRepository, LibraryRepository, ArticleRepository)
 domain/          pure Kotlin models + logic (Story, Comment, Topic, FeedQuery, timeAgo, domainOf)
 recommender/     "For you" model — pure Kotlin, no Android deps (port of the JS Learner)
-ui/theme/        theme
-ui/feed/  ui/library/  ui/reader/  ui/comments/  ui/foryou/  ui/common/
+ui/theme/        colours, type, extra colour tokens, density mode (see DESIGN_SYSTEM.md)
+ui/components/   shared building blocks: StoryRow, SwipeActions, SegmentedControl, TopicChips, TopicTag,
+                 Favicon, HeatBar, CountLine, AppBottomBar, Motion (riseIn, reduce-motion)
+ui/feed/  ui/foryou/  ui/library/  ui/settings/   the four tabs
+ui/reader/  ui/comments/                            full-screen, opened from a story
+ui/common/       message states, browser helper
+ui/AppRoot.kt, ui/Routes.kt                         navigation
 ```
 
-## Testing Strategy
+## Navigation
+- One `NavHost` in `AppRoot.kt`; routes are constants in `Routes.kt`.
+- Four bottom tabs: `news`, `foryou`, `library`, `settings`. Each keeps its own state when you switch.
+- `story/{id}` (reader) and `comments/{id}` (discussion) are full screen, without the bottom bar. They
+  also open from deep links, so Back falls back to News when nothing is below them.
+- The discussion's story header goes back to the reader it came from, or opens a reader when it was
+  opened from a list (`openReaderFromComments`).
 
-**Unit Tests**
-- Framework: JUnit 5 + Kotlin Test
-- Coverage target: ≥70% line coverage (enforced by Kover)
-- Coverage tool: [Kover](https://github.com/Kotlin/kover) (v0.9.11)
-- Scope: `data`, `domain`, `recommender` packages only
-- Exclusions: Room-generated DAOs (`data.local`), `ui` package, `*_Impl` classes
-- Command: `./gradlew koverHtmlReportDebug` (HTML report at `app/build/reports/kover/htmlDebug/index.html`)
-- Verification: `./gradlew koverVerify` (fails CI if coverage < 70%)
+## UI conventions
+- `docs/DESIGN_SYSTEM.md` is the contract for tokens, shared components and rules. Screens use
+  `MaterialTheme.colorScheme`, its extensions in `ui/theme/ExtraColors.kt` and the shared components;
+  no hex colours outside `ui/theme`.
+- Density: `domain/Density.kt` (Comfortable, Compact), stored in `SettingsStore`, provided as
+  `LocalDensityMode` next to the theme in `MainActivity`. Rows read it; screens do not pass it down.
+- Story lists use `StoryRow` inside `SwipeActions`. The swipe actions are also custom accessibility
+  actions, placed on the row's own clickable node (`LocalRowActions`), because TalkBack only offers the
+  actions of the node it focuses.
+- Touch targets are at least 48dp; the on-device accessibility checks fail anything smaller.
+- Every animation jumps to its end state when `rememberReduceMotion()` is true.
 
-**CI/CD**
-- GitHub Actions workflow: `.github/workflows/ci-coverage.yml`
-- Runs on: push to `main`, `develop`, `feat/**`; pull requests to `main`
-- Steps: build → unit tests with Kover instrumentation → HTML report upload → XML report for validation
+## Testing strategy
+
+**JVM tests** (`./gradlew testDebugUnitTest`)
+- JUnit 4, kotlinx-coroutines-test, Turbine, Ktor `MockEngine`, Room in-memory via Robolectric.
+- Compose UI tests and Roborazzi screenshot tests also run here, on Robolectric. Goldens are in
+  `app/src/test/screenshots`, light and dark for each screen state. Shared captures are in
+  `uitest/ScreenshotTest.kt`; a screen with its own states has its own `<Feature>ScreenshotTest.kt`.
+- `./gradlew verifyRoborazziDebug` compares, `recordRoborazziDebug` re-records after an intended change.
+
+**Coverage** ([Kover](https://github.com/Kotlin/kover))
+- At least 70% line coverage, checked by `./gradlew koverVerifyDebug`.
+- Scope: `data`, `domain`, `recommender`. Excluded: Room-generated DAOs (`data.local`), `ui`, `*_Impl`.
+- HTML report: `./gradlew koverHtmlReportDebug` (`app/build/reports/kover/htmlDebug/index.html`).
+
+**On-device tests** (`./gradlew connectedDebugAndroidTest`)
+- Smoke tests of the main flows with the accessibility checks enabled (`app/src/androidTest`).
+
+**CI** (`.github/workflows`)
+- `ci.yml`: build, lint, ktlint, detekt, JVM tests and screenshot comparison; uploads the debug APK and,
+  on a mismatch, the screenshot diffs.
+- `ci-coverage.yml`: Kover reports and the coverage check.
+- `emulator.yml`: the on-device tests on API 26, 30 and 35 emulators.
 
 ## Rules
 - `domain/` and `recommender/` must not import Android or data-layer classes (pure JVM, fast tests).
 - Every public function with logic gets a unit test. Fixtures live in `app/src/test/resources/`.
 - No API keys in the app. All endpoints are public: `https://hn.algolia.com/api/v1/`,
   `https://r.jina.ai/<url>`, favicons `https://icons.duckduckgo.com/ip3/<domain>.ico`.
-- Strings in `res/values/strings.xml`; no hard-coded user-visible text in composables.
+- Strings in `res/values/strings*.xml` (one file per area, e.g. `strings_reader.xml`); no hard-coded
+  user-visible text in composables.
 - Acceptance command before every commit (must pass):
-  `./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest`
+  `./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest koverVerifyDebug verifyRoborazziDebug compileDebugAndroidTestKotlin`
 - Commit messages: Conventional Commits with issue number, e.g. `feat: feed screen (#11)`.
