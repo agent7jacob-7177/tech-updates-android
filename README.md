@@ -5,6 +5,27 @@
 Code7 Tech Updates — a native Android (Kotlin + Jetpack Compose, Material 3) Hacker News reader.
 It is a port of the [Code7 Tech Updates web app](https://agent7jacob-7177.github.io/code7/).
 
+| Feed | Reader | Discussion | For you | Settings |
+|---|---|---|---|---|
+| ![Feed](docs/screenshots/feed.png) | ![Reader](docs/screenshots/reader.png) | ![Discussion](docs/screenshots/discussion.png) | ![For you](docs/screenshots/for_you.png) | ![Settings](docs/screenshots/settings.png) |
+
+Screenshots are from the Android 15 emulator. The app follows the system theme by default and has a
+light and a dark theme, and a Comfortable and a Compact density.
+
+## What it does
+
+- **News:** Top, Latest and This week, filtered by topic, with search. Swipe a story right to save it
+  for later, left to mark it read; both can be undone.
+- **For you:** stories ranked by a model that learns on the device from what you read. Nothing leaves
+  the phone.
+- **Reader and discussion:** a reader copy of the article with a progress bar, and the Hacker News
+  thread with foldable replies.
+- **Library:** Read later and reading history.
+- **Settings:** theme, dynamic colour, density, and a reset for the For you model.
+
+Design contract: [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md). Architecture and conventions:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ## Requirements
 
 - JDK 21 (used to run Gradle; the app targets JVM 17 bytecode)
@@ -26,7 +47,13 @@ Point Gradle at the SDK via `ANDROID_HOME` or a `local.properties` file containi
 All checks at once:
 
 ```sh
-./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest
+./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest koverVerifyDebug verifyRoborazziDebug compileDebugAndroidTestKotlin
+```
+
+On-device tests (smoke and accessibility checks) need a running emulator or device:
+
+```sh
+./gradlew connectedDebugAndroidTest
 ```
 
 ### UI and screenshot tests
