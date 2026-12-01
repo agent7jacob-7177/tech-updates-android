@@ -1,9 +1,11 @@
 package com.code7.techupdates.uitest
 
+import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.ui.feed.FeedContent
 import com.code7.techupdates.ui.feed.FeedTab
 import com.code7.techupdates.ui.feed.FeedUiState
 import com.code7.techupdates.ui.feed.PreviewData
+import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.foryou.ForYouContent
 import com.code7.techupdates.ui.foryou.ForYouUiState
 import com.code7.techupdates.ui.foryou.Insights
@@ -23,6 +25,55 @@ object UiFixtures {
                     offlineSinceEpochSec = null,
                     nowEpochSec = PreviewData.NOW,
                 ),
+        )
+
+    private fun hit(
+        card: StoryCardUi,
+        title: String,
+        domain: String,
+        points: Int,
+        topic: Topic,
+    ) = card.copy(
+        story = card.story.copy(title = title, points = points),
+        domain = domain,
+        topic = topic,
+        isSaved = false,
+    )
+
+    private val searchHits =
+        FeedContent.Stories(
+            cards =
+                listOf(
+                    hit(
+                        PreviewData.cards[0],
+                        "Nvdriver is a clean-room, open-source Rust Linux kernel driver for Nvidia GPUs",
+                        "github.com",
+                        828,
+                        Topic.HARDWARE,
+                    ),
+                    hit(
+                        PreviewData.cards[1],
+                        "Uncovering Hidden TCP Throttling in the Linux Kernel",
+                        "cdn77.com",
+                        331,
+                        Topic.PROGRAMMING,
+                    ),
+                ),
+            hiddenCount = 0,
+            showFeatured = false,
+            canLoadMore = false,
+            isAppending = false,
+            appendFailed = false,
+            offlineSinceEpochSec = null,
+            nowEpochSec = PreviewData.NOW,
+        )
+
+    val search = FeedUiState(searchText = "linux", query = "linux", content = searchHits)
+
+    val emptyOffline =
+        FeedUiState(
+            topicId = Topic.SECURITY.id,
+            content = searchHits.copy(cards = emptyList(), offlineSinceEpochSec = PreviewData.NOW - 1_800),
         )
 
     val forYouTab = FeedUiState(tab = FeedTab.FOR_YOU, content = FeedContent.ForYou)

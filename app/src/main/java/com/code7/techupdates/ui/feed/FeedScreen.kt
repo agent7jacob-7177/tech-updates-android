@@ -2,32 +2,18 @@ package com.code7.techupdates.ui.feed
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,25 +23,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.R
-import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.timeAgo
-import com.code7.techupdates.ui.common.MessageState
+import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.components.StoryRow
+import com.code7.techupdates.ui.components.TopicChips
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.foryou.ForYouActions
 import com.code7.techupdates.ui.foryou.ForYouFilter
@@ -128,151 +105,76 @@ fun FeedScreen(
         val filter = ForYouFilter(state.query, state.topicId)
         LaunchedEffect(filter) { forYouActions.onShow(filter) }
     }
+    var searching by rememberSaveable { mutableStateOf(state.searchText.isNotEmpty()) }
+    val closeSearch = {
+        searching = false
+        actions.onSearchTextChange("")
+    }
+    BackHandler(enabled = searching, onBack = closeSearch)
     Scaffold(
-        topBar = { FeedTopBar(state.searchText, actions.onSearchTextChange, onOpenSettings) },
+        topBar = {
+            FeedTopBar(
+                searching = searching,
+                searchText = state.searchText,
+                onSearchTextChange = actions.onSearchTextChange,
+                onOpenSearch = { searching = true },
+                onCloseSearch = closeSearch,
+                onOpenSettings = onOpenSettings,
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            PrimaryTabRow(selectedTabIndex = state.tab.ordinal) {
-                FeedTab.entries.forEach { tab ->
-                    Tab(
-                        selected = tab == state.tab,
-                        onClick = { actions.onSelectTab(tab) },
-                        // Four tabs are a tight fit: a label may use its tab's padding, but not a second line.
-                        text = {
-                            Text(
-                                stringResource(tab.labelRes),
-                                softWrap = false,
-                                overflow = TextOverflow.Visible,
-                            )
-                        },
-                    )
-                }
+            if (!searching) {
+                SegmentedControl(
+                    items = FeedTab.entries.map { stringResource(it.labelRes) },
+                    selected = state.tab.ordinal,
+                    onSelect = { actions.onSelectTab(FeedTab.entries[it]) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
             }
             TopicChips(state.topicId, actions.onSelectTopic)
+            FeedCountLine(state)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             PullToRefreshBox(
                 isRefreshing = if (isForYou) forYouState.isRefreshing else state.isRefreshing,
                 onRefresh = if (isForYou) forYouActions.onRefresh else actions.onRefresh,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                when (val content = state.content) {
-                    FeedContent.Loading -> {
-                        SkeletonList()
-                    }
-
-                    FeedContent.Error -> {
-                        ScrollableMessage(
-                            title = stringResource(R.string.feed_error_title),
-                            message = stringResource(R.string.feed_error_subtitle),
-                            actionLabel = stringResource(R.string.feed_retry),
-                            onAction = actions.onRetry,
-                        )
-                    }
-
-                    FeedContent.ForYou -> {
-                        ForYouList(forYouState, forYouActions, actions)
-                    }
-
-                    is FeedContent.Stories -> {
-                        StoryList(content, actions)
-                    }
-                }
+                FeedBody(state.content, state.query, actions, forYouState, forYouActions)
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeedTopBar(
-    searchText: String,
-    onSearchTextChange: (String) -> Unit,
-    onOpenSettings: () -> Unit,
+private fun FeedBody(
+    content: FeedContent,
+    query: String,
+    actions: FeedActions,
+    forYouState: ForYouUiState,
+    forYouActions: ForYouActions,
 ) {
-    var searching by rememberSaveable { mutableStateOf(searchText.isNotEmpty()) }
-    val close = {
-        searching = false
-        onSearchTextChange("")
-    }
-    BackHandler(enabled = searching, onBack = close)
-    TopAppBar(
-        title = {
-            if (searching) {
-                SearchField(searchText, onSearchTextChange)
-            } else {
-                Text(
-                    stringResource(R.string.app_name),
-                    modifier = Modifier.semantics { heading() },
-                )
-            }
-        },
-        navigationIcon = {
-            if (searching) {
-                IconButton(onClick = close) {
-                    Icon(painterResource(R.drawable.ic_back), stringResource(R.string.feed_search_close))
-                }
-            }
-        },
-        actions = {
-            when {
-                !searching -> {
-                    IconButton(onClick = { searching = true }) {
-                        Icon(painterResource(R.drawable.ic_search), stringResource(R.string.feed_search_open))
-                    }
-                    OverflowMenu(onOpenSettings)
-                }
+    when (content) {
+        FeedContent.Loading -> {
+            SkeletonList()
+        }
 
-                searchText.isNotEmpty() -> {
-                    IconButton(onClick = { onSearchTextChange("") }) {
-                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.feed_search_clear))
-                    }
-                }
-            }
-        },
-    )
-}
-
-@Composable
-private fun SearchField(
-    text: String,
-    onTextChange: (String) -> Unit,
-) {
-    val focusRequester = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    TextField(
-        value = text,
-        onValueChange = onTextChange,
-        placeholder = { Text(stringResource(R.string.feed_search_hint)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-    )
-}
-
-@Composable
-private fun TopicChips(
-    selectedId: String,
-    onSelect: (String) -> Unit,
-) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(Topic.entries, key = { it.name }) { topic ->
-            FilterChip(
-                selected = topic.id == selectedId,
-                onClick = { onSelect(topic.id) },
-                label = { Text(stringResource(topic.labelRes)) },
+        FeedContent.Error -> {
+            ScrollableMessage(
+                title = stringResource(R.string.feed_error_title),
+                message = stringResource(R.string.feed_error_subtitle),
+                actionLabel = stringResource(R.string.feed_retry),
+                onAction = actions.onRetry,
             )
+        }
+
+        FeedContent.ForYou -> {
+            ForYouList(forYouState, forYouActions, actions)
+        }
+
+        is FeedContent.Stories -> {
+            StoryList(content, query, actions)
         }
     }
 }
@@ -280,20 +182,20 @@ private fun TopicChips(
 @Composable
 private fun StoryList(
     content: FeedContent.Stories,
+    query: String,
     actions: FeedActions,
 ) {
+    val colors = MaterialTheme.colorScheme
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         content.offlineSinceEpochSec?.let { since ->
             item(key = "offline") {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    OfflineBanner(timeAgo(since, content.nowEpochSec))
-                }
+                OfflineBanner(timeAgo(since, content.nowEpochSec))
             }
         }
         if (content.isEmpty) {
             item(key = "empty") {
                 val allRead = content.hiddenCount > 0
-                MessageState(
+                FeedMessage(
                     title = stringResource(if (allRead) R.string.feed_all_read_title else R.string.feed_empty_title),
                     message =
                         stringResource(if (allRead) R.string.feed_all_read_subtitle else R.string.feed_empty_subtitle),
@@ -314,6 +216,7 @@ private fun StoryList(
                 modifier = Modifier.riseIn(index),
                 rank = index + 1,
                 maxPoints = content.maxPoints,
+                title = remember(card.story.title, query, colors) { highlightMatches(card.story.title, query, colors) },
             )
         }
         item(key = "footer") { ListFooter(content, actions.onLoadMore) }
