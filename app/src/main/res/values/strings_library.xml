@@ -1,0 +1,5 @@
+<resources>
+    <!-- Library screen -->
+    <string name="library_hint_later">Swipe right to mark read · left to remove</string>
+    <string name="library_hint_read">Swipe left to remove</string>
+</resources>

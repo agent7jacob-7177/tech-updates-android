@@ -2,23 +2,21 @@ package com.code7.techupdates.ui.library
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Badge
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -30,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -40,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.R
-import com.code7.techupdates.ui.common.MessageState
+import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.theme.Code7Theme
 import kotlinx.coroutines.launch
@@ -129,6 +128,7 @@ fun LibraryScreen(
                 title = {
                     Text(
                         stringResource(R.string.nav_library),
+                        style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { heading() },
                     )
                 },
@@ -162,37 +162,49 @@ private fun LibraryTabs(
     state: LibraryUiState,
     onSelect: (LibraryTab) -> Unit,
 ) {
-    PrimaryTabRow(selectedTabIndex = state.tab.ordinal) {
-        LibraryTab.entries.forEach { tab ->
-            val count = if (tab == LibraryTab.LATER) state.laterCount else state.readCount
-            Tab(
-                selected = tab == state.tab,
-                onClick = { onSelect(tab) },
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(tab.labelRes))
-                        if (count > 0) {
-                            Spacer(Modifier.width(6.dp))
-                            Badge(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            ) { Text(count.toString()) }
-                        }
-                    }
-                },
-            )
-        }
-    }
+    val tabTitles = listOf(stringResource(R.string.library_tab_later), stringResource(R.string.library_tab_read))
+    val badgeLabels =
+        listOf(
+            if (state.laterCount > 0) state.laterCount.toString() else null,
+            if (state.readCount > 0) state.readCount.toString() else null,
+        )
+    val selectedIndex = state.tab.ordinal
+    SegmentedControl(
+        items = tabTitles,
+        selected = selectedIndex,
+        onSelect = { onSelect(LibraryTab.entries[it]) },
+        badges = badgeLabels,
+    )
 }
 
 @Composable
 private fun EmptyLibrary(tab: LibraryTab) {
     val later = tab == LibraryTab.LATER
-    MessageState(
-        title = stringResource(if (later) R.string.library_later_empty_title else R.string.library_read_empty_title),
-        message =
-            stringResource(if (later) R.string.library_later_empty_subtitle else R.string.library_read_empty_subtitle),
-    )
+    val title = stringResource(if (later) R.string.library_later_empty_title else R.string.library_read_empty_title)
+    val message =
+        stringResource(if (later) R.string.library_later_empty_subtitle else R.string.library_read_empty_subtitle)
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(80.dp))
+        Icon(
+            painter = painterResource(if (later) R.drawable.ic_bookmark else R.drawable.ic_bookmark_filled),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.height(48.dp),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -202,9 +214,16 @@ private fun LibraryList(
 ) {
     val markReadLabel = stringResource(R.string.library_mark_read)
     val removeLabel = stringResource(R.string.library_remove)
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    val listState = rememberLazyListState()
+    val isLater = state.tab == LibraryTab.LATER
+    val hint = stringResource(if (isLater) R.string.library_hint_later else R.string.library_hint_read)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = listState,
+    ) {
         itemsIndexed(state.cards, key = { _, card -> "${state.tab}-${card.story.id}" }) { index, card ->
-            val canMarkRead = state.tab == LibraryTab.LATER
+            val canMarkRead = isLater
             val a11yActions =
                 buildList {
                     if (canMarkRead) {
@@ -231,15 +250,18 @@ private fun LibraryList(
                 modifier = Modifier.animateItem().semantics { customActions = a11yActions },
             )
         }
+        item {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+        }
     }
 }
-
-private val LibraryTab.labelRes: Int
-    get() =
-        when (this) {
-            LibraryTab.LATER -> R.string.library_tab_later
-            LibraryTab.READ -> R.string.library_tab_read
-        }
 
 private fun previewState(
     tab: LibraryTab = LibraryTab.LATER,
