@@ -1,7 +1,9 @@
 package com.code7.techupdates.ui.feed
 
 import android.os.Looper
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
@@ -35,12 +37,14 @@ import com.code7.techupdates.ui.foryou.FakeLearnerData
 import com.code7.techupdates.ui.foryou.ForYouViewModel
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
+import com.code7.techupdates.uitest.UiFixtures
 import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitCondition
 import com.code7.techupdates.uitest.awaitText
 import com.code7.techupdates.uitest.string
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -248,6 +252,26 @@ class FeedScreenTest {
         openSearch()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNode(hasSetTextAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun search_highlightsMatchesInTitles() {
+        compose.setContent {
+            Code7Theme(dynamicColor = false) { FeedScreen(UiFixtures.search, FeedActions()) }
+        }
+        val titles =
+            compose
+                .onAllNodes(hasText("Linux", substring = true), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .flatMap { it.config.getOrElse(SemanticsProperties.Text) { emptyList() } }
+        val highlighted =
+            titles.flatMap { title ->
+                title.spanStyles
+                    .filter { it.item.background != Color.Unspecified }
+                    .map { title.text.substring(it.start, it.end) }
+            }
+        assertTrue("no highlighted match in $titles", highlighted.isNotEmpty())
+        assertTrue(highlighted.all { it.equals("linux", ignoreCase = true) })
     }
 
     private companion object {

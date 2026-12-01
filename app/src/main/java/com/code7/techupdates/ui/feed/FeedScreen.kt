@@ -141,7 +141,7 @@ fun FeedScreen(
                 onRefresh = if (isForYou) forYouActions.onRefresh else actions.onRefresh,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                FeedBody(state.content, actions, forYouState, forYouActions)
+                FeedBody(state.content, state.query, actions, forYouState, forYouActions)
             }
         }
     }
@@ -150,6 +150,7 @@ fun FeedScreen(
 @Composable
 private fun FeedBody(
     content: FeedContent,
+    query: String,
     actions: FeedActions,
     forYouState: ForYouUiState,
     forYouActions: ForYouActions,
@@ -173,7 +174,7 @@ private fun FeedBody(
         }
 
         is FeedContent.Stories -> {
-            StoryList(content, actions)
+            StoryList(content, query, actions)
         }
     }
 }
@@ -181,8 +182,10 @@ private fun FeedBody(
 @Composable
 private fun StoryList(
     content: FeedContent.Stories,
+    query: String,
     actions: FeedActions,
 ) {
+    val colors = MaterialTheme.colorScheme
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         content.offlineSinceEpochSec?.let { since ->
             item(key = "offline") {
@@ -213,6 +216,7 @@ private fun StoryList(
                 modifier = Modifier.riseIn(index),
                 rank = index + 1,
                 maxPoints = content.maxPoints,
+                title = remember(card.story.title, query, colors) { highlightMatches(card.story.title, query, colors) },
             )
         }
         item(key = "footer") { ListFooter(content, actions.onLoadMore) }
