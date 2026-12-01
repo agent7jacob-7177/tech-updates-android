@@ -10,6 +10,7 @@ import com.code7.techupdates.BuildConfig
 import com.code7.techupdates.TechUpdatesApp
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.local.AppearanceSettings
+import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.versionLabel
 import kotlinx.coroutines.channels.Channel
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Settings / About: theme, dynamic colour, and resetting the "For you" learner (JS `Learner.reset`). */
+/** Settings / About: theme, dynamic colour, density, and resetting the "For you" learner (JS `Learner.reset`). */
 class SettingsViewModel(
     private val settings: AppearanceSettings,
     private val learner: LearnerStore,
@@ -35,12 +36,18 @@ class SettingsViewModel(
     val uiEvents: Flow<SettingsEvent> = events.receiveAsFlow()
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(settings.themeMode, settings.dynamicColor, confirmingReset) { theme, dynamic, confirming ->
+        combine(
+            settings.themeMode,
+            settings.dynamicColor,
+            settings.density,
+            confirmingReset,
+        ) { theme, dynamic, density, confirming ->
             SettingsUiState(
                 isLoading = false,
                 themeMode = theme,
                 dynamicColor = dynamic,
                 dynamicColorSupported = dynamicColorSupported,
+                density = density,
                 confirmingReset = confirming,
                 versionLabel = versionLabel,
             )
@@ -57,6 +64,10 @@ class SettingsViewModel(
     fun setDynamicColor(enabled: Boolean) {
         if (!dynamicColorSupported) return
         viewModelScope.launch { settings.setDynamicColor(enabled) }
+    }
+
+    fun selectDensity(density: Density) {
+        viewModelScope.launch { settings.setDensity(density) }
     }
 
     /** "Reset For-you learning": asks for confirmation first. */

@@ -1,16 +1,30 @@
 package com.code7.techupdates.ui.settings
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.code7.techupdates.AppLinks
 import com.code7.techupdates.R
+import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.foryou.FakeLearnerData
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -38,11 +52,11 @@ class SettingsScreenTest {
     private val appearance = FakeAppearance()
     private val learner = FakeLearnerData()
 
-    private fun viewModel() =
-        SettingsViewModel(appearance, learner, dynamicColorSupported = true, versionLabel = "v1.2.3 (4)")
+    private fun viewModel(dynamicColorSupported: Boolean) =
+        SettingsViewModel(appearance, learner, dynamicColorSupported, versionLabel = "v1.2.3 (4)")
 
-    private fun launch() {
-        val viewModel = viewModel()
+    private fun launch(dynamicColorSupported: Boolean = true) {
+        val viewModel = viewModel(dynamicColorSupported)
         compose.setContent {
             Code7Theme(dynamicColor = false) { SettingsRoute(viewModel) }
         }
@@ -54,14 +68,14 @@ class SettingsScreenTest {
     @Test
     fun topLevelScreen_hasNoBackArrow() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.nav_settings)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.icon_back)).assertDoesNotExist()
     }
 
     @Test
     fun themeSelection_persistsInStore() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_theme_system)).assertIsSelected()
+        compose.onNodeWithText(string(R.string.settings_theme_system_short)).assertIsSelected()
         compose.onNodeWithText(string(R.string.settings_theme_dark)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(string(R.string.settings_theme_dark)).assertIsSelected()
@@ -73,13 +87,100 @@ class SettingsScreenTest {
         appearance.themeMode.value = ThemeMode.LIGHT
         launch()
         compose.onNodeWithText(string(R.string.settings_theme_light)).assertIsSelected()
-        compose.onNodeWithText("v1.2.3 (4)").assertExists()
+        compose.onNodeWithText(string(R.string.settings_version_footer, "v1.2.3 (4)")).assertExists()
+    }
+
+    @Test
+    fun densitySelection_persistsInStore() {
+        launch()
+        compose.onNodeWithText(string(R.string.settings_density_comfortable)).assertIsSelected()
+        compose.onNodeWithText(string(R.string.settings_density_compact)).assertIsNotSelected().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(string(R.string.settings_density_compact)).assertIsSelected()
+        compose.onNodeWithText(string(R.string.settings_density_comfortable)).assertIsNotSelected()
+        assertEquals(Density.COMPACT, appearance.density.value)
+        // The other segmented control is untouched.
+        compose.onNodeWithText(string(R.string.settings_theme_system_short)).assertIsSelected()
+        assertEquals(ThemeMode.SYSTEM, appearance.themeMode.value)
+    }
+
+    @Test
+    fun storedDensity_isSelectedOnOpen() {
+        appearance.density.value = Density.COMPACT
+        launch()
+        compose.onNodeWithText(string(R.string.settings_density_compact)).assertIsSelected()
+    }
+
+    @Test
+    fun choices_areTouchSizedTabs() {
+        launch()
+        listOf(
+            R.string.settings_theme_system_short,
+            R.string.settings_theme_light,
+            R.string.settings_theme_dark,
+            R.string.settings_density_comfortable,
+            R.string.settings_density_compact,
+        ).forEach {
+            compose
+                .onNodeWithText(string(it))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+                .assertHeightIsAtLeast(48.dp)
+        }
+    }
+
+    @Test
+    fun rows_areTouchSized() {
+        launch()
+        listOf(
+            R.string.settings_dynamic_color,
+            R.string.settings_reset_row,
+            R.string.settings_source,
+            R.string.settings_privacy,
+        ).forEach { compose.onNodeWithText(string(it)).assertHeightIsAtLeast(48.dp) }
+    }
+
+    @Test
+    fun sectionLabels_areHeadingsReadAsWritten() {
+        launch()
+        listOf(
+            R.string.settings_section_appearance,
+            R.string.settings_section_for_you,
+            R.string.settings_section_about,
+        ).forEach { compose.onNode(hasText(string(it)) and isHeading()).assertExists() }
+    }
+
+    @Test
+    fun dynamicColor_togglesTheStore() {
+        launch()
+        compose.onNodeWithText(string(R.string.settings_dynamic_color)).assertIsOff().performClick()
+        compose.onNodeWithText(string(R.string.settings_dynamic_color)).assertIsOn()
+        assertEquals(true, appearance.dynamicColor.value)
+    }
+
+    @Test
+    fun dynamicColor_isDisabledWhenUnsupported() {
+        launch(dynamicColorSupported = false)
+        compose.onNodeWithText(string(R.string.settings_dynamic_color)).assertIsNotEnabled().assertIsOff()
+        compose.onNodeWithText(string(R.string.settings_dynamic_color_unsupported)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aboutRows_openTheExistingLinks() {
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            Code7Theme(dynamicColor = false) {
+                SettingsScreen(SettingsUiState(isLoading = false), SettingsActions(onOpenLink = { opened += it }))
+            }
+        }
+        compose.onNodeWithText(string(R.string.settings_source)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.settings_privacy)).performScrollTo().performClick()
+        assertEquals(listOf(AppLinks.SOURCE_REPO, AppLinks.PRIVACY_POLICY), opened)
     }
 
     @Test
     fun resetLearning_cancelKeepsModel() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_reset_learning)).performClick()
+        compose.onNodeWithText(string(R.string.settings_reset_row)).performClick()
         compose.onNodeWithText(string(R.string.settings_reset_message)).assertIsDisplayed()
         dialogButton(R.string.settings_cancel).performClick()
         compose.onNodeWithText(string(R.string.settings_reset_message)).assertDoesNotExist()
@@ -89,7 +190,7 @@ class SettingsScreenTest {
     @Test
     fun resetLearning_confirmResetsAndShowsSnackbar() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_reset_learning)).performClick()
+        compose.onNodeWithText(string(R.string.settings_reset_row)).performClick()
         dialogButton(R.string.settings_reset_confirm).performClick()
         compose.awaitText(string(R.string.settings_reset_done))
         assertEquals(1, learner.resets)

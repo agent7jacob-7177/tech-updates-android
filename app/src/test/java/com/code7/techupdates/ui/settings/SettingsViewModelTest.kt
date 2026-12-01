@@ -3,6 +3,7 @@ package com.code7.techupdates.ui.settings
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.code7.techupdates.data.LearnerStore
+import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.MainDispatcherRule
@@ -99,6 +100,36 @@ class SettingsViewModelTest {
                 vm.setDynamicColor(true)
                 expectNoEvents()
                 assertFalse(appearance.dynamicColor.value)
+            }
+        }
+
+    @Test
+    fun density_startsComfortable() =
+        runTest {
+            val vm = viewModel()
+            assertEquals(Density.COMFORTABLE, vm.uiState.value.density)
+            vm.uiState.test { assertEquals(Density.COMFORTABLE, awaitUntil { !it.isLoading }.density) }
+        }
+
+    @Test
+    fun density_showsStoredValue() =
+        runTest {
+            appearance.density.value = Density.COMPACT
+            viewModel().uiState.test { assertEquals(Density.COMPACT, awaitUntil { !it.isLoading }.density) }
+        }
+
+    @Test
+    fun selectDensity_persistsAndUpdatesState() =
+        runTest {
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitUntil { !it.isLoading }
+                vm.selectDensity(Density.COMPACT)
+                assertEquals(Density.COMPACT, awaitItem().density)
+                assertEquals(Density.COMPACT, appearance.density.value)
+                vm.selectDensity(Density.COMFORTABLE)
+                assertEquals(Density.COMFORTABLE, awaitItem().density)
+                assertEquals(Density.COMFORTABLE, appearance.density.value)
             }
         }
 
