@@ -139,7 +139,10 @@ private fun AppNavHost(
             route = Routes.COMMENTS,
             arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.StringType }),
         ) {
-            CommentsRoute(onBack = { navController.navigateUpOrNews() })
+            CommentsRoute(
+                onBack = { navController.navigateUpOrNews() },
+                onOpenStory = { navController.openReaderFromComments(it) },
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsRoute()
@@ -153,6 +156,16 @@ private fun NavHostController.navigateTopLevel(route: String) =
         launchSingleTop = true
         restoreState = true
     }
+
+/** The discussion's story header: back to the reader it came from, or a new reader for that story. */
+internal fun NavHostController.openReaderFromComments(storyId: String) {
+    val below = previousBackStackEntry
+    if (below?.destination?.route == Routes.STORY && below.arguments?.getString(Routes.ARG_ID) == storyId) {
+        popBackStack()
+    } else {
+        navigate(Routes.story(storyId))
+    }
+}
 
 /** Deep-linked screens may have nothing below them: fall back to News. */
 private fun NavHostController.navigateUpOrNews() {

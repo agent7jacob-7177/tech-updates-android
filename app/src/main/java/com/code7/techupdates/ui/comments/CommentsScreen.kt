@@ -42,6 +42,7 @@ import com.code7.techupdates.ui.theme.Code7Theme
 @Composable
 fun CommentsRoute(
     onBack: () -> Unit,
+    onOpenStory: (String) -> Unit,
     viewModel: CommentsViewModel = viewModel(factory = CommentsViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -60,7 +61,7 @@ fun CommentsRoute(
                         chooserTitle = resources.getString(R.string.comments_share),
                     )
                 },
-                onOpenStory = { context.openInBrowser(safeUrl(current.story?.url) ?: current.hnUrl) },
+                onOpenStory = { onOpenStory(current.storyId) },
                 onOpenOnHn = { context.openInBrowser(current.hnUrl) },
                 onRetry = viewModel::retry,
                 onToggle = viewModel::toggle,

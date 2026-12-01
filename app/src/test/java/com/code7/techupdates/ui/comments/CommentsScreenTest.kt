@@ -74,10 +74,14 @@ class CommentsScreenTest {
         source.result = Result.success(Discussion(story("1", "Discussed story"), comments))
     }
 
+    private val openedStories = mutableListOf<String>()
+
     private fun launch() {
         val viewModel = CommentsViewModel("1", source, nowMillis = { 2_000_000L })
         compose.setContent {
-            Code7Theme(dynamicColor = false) { CommentsRoute(onBack = {}, viewModel = viewModel) }
+            Code7Theme(dynamicColor = false) {
+                CommentsRoute(onBack = {}, onOpenStory = { openedStories += it }, viewModel = viewModel)
+            }
         }
         compose.waitForIdle()
     }
@@ -193,8 +197,7 @@ class CommentsScreenTest {
             .assert(hasClickLabel(R.string.comments_open_story))
             .assertHeightIsAtLeast(48.dp)
             .performClick()
-        val intent = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
-        assertEquals("https://www.example.com/1", intent.dataString)
+        assertEquals(listOf("1"), openedStories)
     }
 
     @Test
