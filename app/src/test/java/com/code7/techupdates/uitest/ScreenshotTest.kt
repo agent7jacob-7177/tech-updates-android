@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.comments.CommentsActions
 import com.code7.techupdates.ui.comments.CommentsPreviewData
@@ -12,12 +13,16 @@ import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedContent
 import com.code7.techupdates.ui.feed.FeedScreen
 import com.code7.techupdates.ui.feed.FeedUiState
+import com.code7.techupdates.ui.feed.PreviewData
+import com.code7.techupdates.ui.feed.StoryCardUi
+import com.code7.techupdates.ui.feed.story
 import com.code7.techupdates.ui.foryou.ForYouActions
 import com.code7.techupdates.ui.foryou.ForYouBrowse
 import com.code7.techupdates.ui.foryou.ForYouScreen
 import com.code7.techupdates.ui.foryou.ForYouUiState
 import com.code7.techupdates.ui.library.LibraryActions
 import com.code7.techupdates.ui.library.LibraryScreen
+import com.code7.techupdates.ui.library.LibraryTab
 import com.code7.techupdates.ui.library.LibraryUiState
 import com.code7.techupdates.ui.reader.ReaderActions
 import com.code7.techupdates.ui.reader.ReaderPreviewData
@@ -91,6 +96,100 @@ class ScreenshotTest {
     private fun libraryEmpty(theme: ThemeMode) =
         capture("library_empty", theme) { LibraryScreen(LibraryUiState(isLoading = false), LibraryActions()) }
 
+    private fun card1(now: Long) =
+        StoryCardUi(
+            story =
+                Story(
+                    "1",
+                    "Uncovering Hidden TCP Throttling in the Linux Kernel",
+                    "https://cdn77.com/tcp",
+                    "josefinaspidlen",
+                    331,
+                    37,
+                    now - 50_400L,
+                    null,
+                ),
+            domain = "cdn77.com",
+            topic = com.code7.techupdates.domain.Topic.PROGRAMMING,
+            excerpt = "",
+            isSaved = true,
+        )
+
+    private fun card2(now: Long) =
+        StoryCardUi(
+            story =
+                Story(
+                    "2",
+                    "Roc version 0.1.0, eight years in the making",
+                    "https://rtfeldman.com/roc",
+                    "DrDeadCrash",
+                    449,
+                    119,
+                    now - 54_000L,
+                    null,
+                ),
+            domain = "rtfeldman.com",
+            topic = com.code7.techupdates.domain.Topic.PROGRAMMING,
+            excerpt = "",
+            isSaved = true,
+        )
+
+    private fun card3(now: Long) =
+        StoryCardUi(
+            story =
+                Story(
+                    "3",
+                    "Nvdriver is a clean-room, open-source Rust Linux kernel driver for Nvidia GPUs",
+                    "https://github.com/nvdriver",
+                    "rreyes1979",
+                    828,
+                    415,
+                    now - 54_000L,
+                    null,
+                ),
+            domain = "github.com",
+            topic = com.code7.techupdates.domain.Topic.HARDWARE,
+            excerpt = "",
+            isSaved = true,
+        )
+
+    private fun card4(now: Long) =
+        StoryCardUi(
+            story =
+                Story(
+                    "4",
+                    "A Visual Guide to Agent Harnesses",
+                    "https://newsletter.maartengrootendorst.com/harnesses",
+                    "mariuz",
+                    201,
+                    34,
+                    now - 39_600L,
+                    null,
+                ),
+            domain = "newsletter.maartengrootendorst.com",
+            topic = com.code7.techupdates.domain.Topic.AI,
+            excerpt = "",
+            isSaved = true,
+        )
+
+    private fun fourLibraryCards() =
+        with(PreviewData.NOW) { listOf(card1(this), card2(this), card3(this), card4(this)) }
+
+    private fun libraryList(theme: ThemeMode) =
+        capture("library_list", theme) {
+            LibraryScreen(
+                LibraryUiState(
+                    tab = LibraryTab.LATER,
+                    laterCount = 4,
+                    readCount = 14,
+                    isLoading = false,
+                    cards = fourLibraryCards(),
+                    nowEpochSec = PreviewData.NOW,
+                ),
+                LibraryActions(),
+            )
+        }
+
     private fun reader(theme: ThemeMode) =
         // The Markdown is parsed off the main thread: wait for its last paragraph.
         capture("reader_article", theme, readyText = "announcement") {
@@ -144,6 +243,10 @@ class ScreenshotTest {
     @Test fun libraryEmpty_light() = libraryEmpty(ThemeMode.LIGHT)
 
     @Test fun libraryEmpty_dark() = libraryEmpty(ThemeMode.DARK)
+
+    @Test fun libraryList_light() = libraryList(ThemeMode.LIGHT)
+
+    @Test fun libraryList_dark() = libraryList(ThemeMode.DARK)
 
     @Test fun readerArticle_light() = reader(ThemeMode.LIGHT)
 

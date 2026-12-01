@@ -1,6 +1,7 @@
 package com.code7.techupdates.ui.library
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -61,7 +62,12 @@ class LibraryScreenTest {
         library.addRead(story("3", "Finished one"), story("4", "Finished two"), story("5", "Finished three"))
     }
 
-    private fun tab(label: Int) = compose.onNode(hasText(string(label)) and hasClickAction())
+    private fun tab(label: Int) =
+        compose.onNode(
+            hasText(string(label)) and
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab) and
+                hasClickAction(),
+        )
 
     private fun card(title: String) =
         compose.onNode(
@@ -151,5 +157,20 @@ class LibraryScreenTest {
         compose.awaitText(string(R.string.library_history_cleared))
         compose.onNodeWithText(string(R.string.library_read_empty_title)).assertIsDisplayed()
         assertEquals(0, library.read.value.size)
+    }
+
+    @Test
+    fun hintLine_showsSwipeInstructions() {
+        seed()
+        launch()
+        // Read later tab: hint says "Swipe right to mark read · left to remove"
+        compose.onNodeWithText(string(R.string.library_hint_later)).assertIsDisplayed()
+
+        // Switch to Read tab
+        tab(R.string.library_tab_read).performClick()
+        compose.waitForIdle()
+
+        // Read tab: hint says "Swipe left to remove"
+        compose.onNodeWithText(string(R.string.library_hint_read)).assertIsDisplayed()
     }
 }
