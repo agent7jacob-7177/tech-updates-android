@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.feed
 
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.domain.FeedType
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
@@ -103,5 +104,10 @@ sealed interface FeedEvent {
     data class LaterToggled(
         val story: Story,
         val saved: Boolean,
+    ) : FeedEvent
+
+    /** A story was marked read; show a snackbar with Undo. */
+    data class MarkedRead(
+        val receipt: ReadReceipt,
     ) : FeedEvent
 }

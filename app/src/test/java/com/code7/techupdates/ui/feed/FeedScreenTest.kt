@@ -2,6 +2,7 @@ package com.code7.techupdates.ui.feed
 
 import android.os.Looper
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,8 +11,10 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -26,6 +29,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -37,7 +43,9 @@ import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiFixtures
 import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitCondition
+import com.code7.techupdates.uitest.awaitNoText
 import com.code7.techupdates.uitest.awaitText
+import com.code7.techupdates.uitest.performCustomAction
 import com.code7.techupdates.uitest.string
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -129,6 +137,67 @@ class FeedScreenTest {
         compose.awaitCondition { library.later.value.isEmpty() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription(string(R.string.card_remove_later)).assertDoesNotExist()
+    }
+
+    @Test
+    fun swipeRight_saves_andUndoReverts() {
+        launch()
+        compose.onNodeWithText("Story 1").performTouchInput { swipeRight() }
+        compose.awaitText(string(R.string.feed_saved_later))
+        assertEquals(setOf("1"), library.later.value)
+        // The row is back in its place.
+        compose.onNodeWithText("Story 1").assertIsDisplayed().assertLeftPositionInRootIsEqualTo(0.dp)
+
+        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.awaitCondition { library.later.value.isEmpty() }
+    }
+
+    @Test
+    fun swipeRight_onASavedStory_removesIt_andUndoReverts() {
+        library.later.value = setOf("1")
+        launch()
+        compose.onNodeWithText("Story 1").performTouchInput { swipeRight() }
+        compose.awaitText(string(R.string.feed_removed_later))
+        assertEquals(emptySet<String>(), library.later.value)
+
+        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.awaitCondition { library.later.value == setOf("1") }
+    }
+
+    @Test
+    fun swipeLeft_marksRead_andUndoBringsTheRowBackInPlace() {
+        launch()
+        compose.onNodeWithText("Story 1").performTouchInput { swipeLeft() }
+        compose.awaitText(string(R.string.swipe_marked_read))
+        compose.awaitNoText("Story 1")
+        assertEquals(setOf("1"), library.read.value)
+
+        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.awaitText("Story 1")
+        compose.onNodeWithText("Story 1").assertIsDisplayed().assertLeftPositionInRootIsEqualTo(0.dp)
+        assertEquals(emptySet<String>(), library.read.value)
+    }
+
+    private fun row(title: String) =
+        compose.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasAnyDescendant(hasText(title)),
+        )
+
+    @Test
+    fun swipes_areAccessibilityActions_withUndo() {
+        launch()
+        compose.performCustomAction(row("Story 2"), string(R.string.swipe_read_later))
+        compose.awaitText(string(R.string.feed_saved_later))
+        assertEquals(setOf("2"), library.later.value)
+        compose.performCustomAction(row("Story 2"), string(R.string.swipe_remove_later))
+        compose.awaitText(string(R.string.feed_removed_later))
+        assertEquals(emptySet<String>(), library.later.value)
+
+        compose.performCustomAction(row("Story 2"), string(R.string.swipe_mark_read))
+        compose.awaitText(string(R.string.swipe_marked_read))
+        compose.awaitNoText("Story 2")
+        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.awaitText("Story 2")
     }
 
     @Test

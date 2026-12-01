@@ -2,10 +2,12 @@ package com.code7.techupdates.ui.feed
 
 import com.code7.techupdates.data.FeedSource
 import com.code7.techupdates.data.Impression
-import com.code7.techupdates.data.LaterToggle
 import com.code7.techupdates.data.LearnerEvent
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.Page
+import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadReceipt
+import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.local.FeedSettings
 import com.code7.techupdates.domain.FeedQuery
@@ -16,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -77,7 +80,7 @@ class FakeFeedSource : FeedSource {
     override fun story(id: String): Story? = remembered[id]
 }
 
-class FakeLibrary : LaterToggle {
+class FakeLibrary : ReaderLibrary {
     val later = MutableStateFlow<Set<String>>(emptySet())
     val read = MutableStateFlow<Set<String>>(emptySet())
 
@@ -92,6 +95,32 @@ class FakeLibrary : LaterToggle {
         val target = on ?: (story.id !in later.value)
         later.update { if (target) it + story.id else it - story.id }
         return target
+    }
+
+    override fun isLater(storyId: String): Flow<Boolean> = later.map { storyId in it }
+
+    override fun isRead(storyId: String): Flow<Boolean> = read.map { storyId in it }
+
+    override suspend fun savedStory(storyId: String): Story? = null
+
+    /** How each story was marked read, in call order. */
+    val readHows = mutableListOf<Pair<String, ReadHow>>()
+
+    override suspend fun markRead(
+        story: Story,
+        how: ReadHow,
+    ): ReadReceipt? {
+        if (story.id in read.value) return null
+        readHows += story.id to how
+        val wasLater = story.id in later.value
+        later.update { it - story.id }
+        read.update { it + story.id }
+        return ReadReceipt(story, wasLater)
+    }
+
+    override suspend fun undoMarkRead(receipt: ReadReceipt) {
+        read.update { it - receipt.story.id }
+        if (receipt.wasLater) later.update { it + receipt.story.id }
     }
 }
 

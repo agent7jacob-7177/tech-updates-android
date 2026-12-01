@@ -1,8 +1,11 @@
 package com.code7.techupdates.ui.foryou
 
 import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -15,6 +18,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.R
 import com.code7.techupdates.ui.feed.FakeLibrary
@@ -26,6 +32,7 @@ import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitCondition
 import com.code7.techupdates.uitest.awaitNoText
 import com.code7.techupdates.uitest.awaitText
+import com.code7.techupdates.uitest.performCustomAction
 import com.code7.techupdates.uitest.string
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -123,6 +130,41 @@ class ForYouScreenTest {
         assertEquals(1, library.later.value.size)
         compose.onNodeWithText(string(R.string.feed_undo)).performClick()
         compose.awaitCondition { library.later.value.isEmpty() }
+    }
+
+    @Test
+    fun swipeRight_saves_andUndoReverts() {
+        launch()
+        compose.onNodeWithText(RUST).performTouchInput { swipeRight() }
+        compose.awaitText(string(R.string.feed_saved_later))
+        assertEquals(setOf("1"), library.later.value)
+        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.awaitCondition { library.later.value.isEmpty() }
+    }
+
+    @Test
+    fun swipeLeft_marksRead_andUndoBringsThePickBack() {
+        launch()
+        compose.onNodeWithText(RUST).performTouchInput { swipeLeft() }
+        compose.awaitText(string(R.string.swipe_marked_read))
+        compose.awaitNoText(RUST)
+        assertEquals(setOf("1"), library.read.value)
+        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.awaitText(RUST)
+        assertEquals(emptySet<String>(), library.read.value)
+    }
+
+    @Test
+    fun swipes_areAccessibilityActions() {
+        launch()
+        val row =
+            compose.onNode(
+                SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasAnyDescendant(hasText(RUST)),
+            )
+        compose.performCustomAction(row, string(R.string.swipe_read_later))
+        assertEquals(setOf("1"), library.later.value)
+        compose.performCustomAction(row, string(R.string.swipe_mark_read))
+        assertEquals(setOf("1"), library.read.value)
     }
 
     private companion object {

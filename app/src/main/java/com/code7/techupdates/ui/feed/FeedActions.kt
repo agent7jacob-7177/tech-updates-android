@@ -94,4 +94,5 @@ data class FeedActions(
     val onOpen: (Story) -> Unit = {},
     val onOpenComments: (Story) -> Unit = {},
     val onToggleLater: (Story) -> Unit = {},
+    val onMarkRead: (Story) -> Unit = {},
 )
