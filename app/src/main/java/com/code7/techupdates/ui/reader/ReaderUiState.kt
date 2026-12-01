@@ -2,7 +2,6 @@ package com.code7.techupdates.ui.reader
 
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.domain.Story
-import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.domainOf
 import com.code7.techupdates.domain.safeUrl
 import com.code7.techupdates.ui.feed.StoryCardUi
@@ -44,7 +43,8 @@ data class ReaderStory(
     val story: Story,
 ) {
     val domain: String = domainOf(story.url).ifEmpty { StoryCardUi.FALLBACK_DOMAIN }
-    val topic: Topic? = Topic.forTitle(story.title)
+    val faviconUrl: String = "https://icons.duckduckgo.com/ip3/$domain.ico"
+    val isHot: Boolean = story.points >= StoryCardUi.HOT_POINTS
 
     /** The article URL if it is http(s), else null (self posts). */
     val originalUrl: String? = safeUrl(story.url)
