@@ -15,22 +15,65 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.code7.techupdates.R
+import com.code7.techupdates.ui.components.rememberReduceMotion
 import com.code7.techupdates.ui.theme.Code7Theme
 
-private val SkeletonWidths = listOf(0.96f, 1f, 0.88f, 1f, 0.72f, 0f, 1f, 0.94f, 1f, 0.6f)
+private val HeadlineWidths = listOf(0.92f, 0.6f)
+private val LineWidths = listOf(0.96f, 1f, 0.88f, 1f, 0.72f, 0f, 1f, 0.94f, 1f, 0.6f)
 
-/** JS `.skel-lines` while the article loads. */
+/** Title and byline while the story itself is loading. */
+@Composable
+internal fun HeaderSkeleton() {
+    val label = stringResource(R.string.reader_loading)
+    Column(
+        Modifier.semantics { contentDescription = label }.alpha(skeletonAlpha()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HeadlineWidths.forEach { SkeletonBar(it, height = 20.dp) }
+        SkeletonBar(width = 0.55f, height = 10.dp)
+    }
+    HorizontalDivider(Modifier.padding(vertical = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+/** JS `.skel-lines` while the article loads: bars on the body's line grid. */
 @Composable
 internal fun ArticleSkeleton() {
+    Column(Modifier.alpha(skeletonAlpha()), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        LineWidths.forEach { if (it == 0f) Spacer(Modifier.height(2.dp)) else SkeletonBar(it, height = 12.dp) }
+    }
+}
+
+@Composable
+private fun SkeletonBar(
+    width: Float,
+    height: Dp,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth(width)
+            .height(height)
+            .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp)),
+    )
+}
+
+/** Pulses, or stays still under reduce-motion. */
+@Composable
+private fun skeletonAlpha(): Float {
+    if (rememberReduceMotion()) return 1f
     val transition = rememberInfiniteTransition(label = "readerSkeleton")
     val alpha by transition.animateFloat(
         initialValue = 0.4f,
@@ -38,21 +81,7 @@ internal fun ArticleSkeleton() {
         animationSpec = infiniteRepeatable(tween(durationMillis = 900), RepeatMode.Reverse),
         label = "readerSkeletonAlpha",
     )
-    Column(Modifier.alpha(alpha), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SkeletonWidths.forEach { w ->
-            if (w == 0f) {
-                Spacer(Modifier.height(8.dp))
-            } else {
-                Box(
-                    Modifier
-                        .fillMaxWidth(w)
-                        .height(14.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                )
-            }
-        }
-    }
+    return alpha
 }
 
 @Preview(name = "Light", showBackground = true)
@@ -60,6 +89,11 @@ internal fun ArticleSkeleton() {
 @Composable
 private fun ArticleSkeletonPreview() {
     Code7Theme(dynamicColor = false) {
-        Surface { Column(Modifier.padding(16.dp)) { ArticleSkeleton() } }
+        Surface {
+            Column(Modifier.padding(16.dp)) {
+                HeaderSkeleton()
+                ArticleSkeleton()
+            }
+        }
     }
 }
