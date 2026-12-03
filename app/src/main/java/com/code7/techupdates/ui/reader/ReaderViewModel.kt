@@ -38,7 +38,8 @@ import kotlinx.coroutines.launch
 /**
  * Reader for one story (port of JS `showReader`, `getArticle`, `tidyArticle`, `updateReadingTime`
  * and the reader's `markRead` triggers). The story comes from the feed cache, the library, or the
- * network (deep links); article text comes from the Jina reader, self posts show their own text.
+ * network (deep links); article text comes from the persistent article cache or the Jina reader, self
+ * posts show their own text. A cached article is shown at once, without a Loading state.
  * [nowMillis] is the clock for the mark-as-read delay and `timeAgo`.
  */
 @Suppress("TooManyFunctions") // one entry point per user action
@@ -144,45 +145,66 @@ class ReaderViewModel(
                 stories.remember(story)
                 val reader = ReaderStory(story)
                 openedAt = nowMillis()
-                content.update { it.copy(story = reader, storyFailed = false, nowEpochSec = nowEpochSec()) }
+                // A self post or a cached article is shown together with the story: no Loading state.
+                val instant = instantBody(reader)?.let(::readyBody)
+                content.update {
+                    it.copy(
+                        story = reader,
+                        storyFailed = false,
+                        nowEpochSec = nowEpochSec(),
+                        body = instant ?: ReaderBody.Loading,
+                    )
+                }
                 learner.record(SignalKind.OPEN, story)
-                loadBody(reader)
+                if (instant == null) loadBody(reader)
             }
+    }
+
+    /** The body when it needs no network: a self post's text, or an article from the cache. */
+    private suspend fun instantBody(reader: ReaderStory): Pair<ReaderBody.Ready, Int>? {
+        val story = reader.story
+        val textWords = Reading.wordCount(stripHtml(story.storyText))
+        val url = reader.originalUrl ?: return ReaderBody.Ready(storyHtml = story.storyText) to textWords
+        return articles.cached(url)?.let { articleBody(story, url, it, textWords) }
     }
 
     private suspend fun loadBody(reader: ReaderStory) {
         val story = reader.story
-        val textWords = Reading.wordCount(stripHtml(story.storyText))
         val url = reader.originalUrl
         if (url == null) {
-            showBody(ReaderBody.Ready(storyHtml = story.storyText), textWords)
+            showBody(checkNotNull(instantBody(reader)))
             return
         }
+        val textWords = Reading.wordCount(stripHtml(story.storyText))
         content.update { it.copy(body = ReaderBody.Loading) }
         articles.article(url).fold(
-            onSuccess = { md -> showArticle(story, url, md, textWords) },
-            onFailure = { e -> showBody(ReaderBody.Ready(story.storyText, note = noteFor(e)), textWords) },
+            onSuccess = { md -> showBody(articleBody(story, url, md, textWords)) },
+            onFailure = { e -> showBody(ReaderBody.Ready(story.storyText, note = noteFor(e)) to textWords) },
         )
     }
 
-    private fun showArticle(
+    private fun articleBody(
         story: Story,
         url: String,
         md: String,
         textWords: Int,
-    ) {
+    ): Pair<ReaderBody.Ready, Int> {
         val tidy = tidyMarkdown(resolveMarkdownUrls(md, url), story.title)
         val words = Reading.wordCount(markdownPlainText(tidy))
         val note = if (words < Reading.SHORT_PREVIEW_WORDS) ReaderNote.SHORT_PREVIEW else null
-        showBody(ReaderBody.Ready(story.storyText, tidy.ifEmpty { null }, note), textWords + words)
+        return ReaderBody.Ready(story.storyText, tidy.ifEmpty { null }, note) to textWords + words
     }
 
-    private fun showBody(
-        body: ReaderBody.Ready,
-        words: Int,
-    ) {
+    private fun showBody(body: Pair<ReaderBody.Ready, Int>) {
+        val ready = readyBody(body)
+        content.update { it.copy(body = ready) }
+    }
+
+    /** Remembers the word count (for the mark-as-read delay) and adds the reading time. */
+    private fun readyBody(body: Pair<ReaderBody.Ready, Int>): ReaderBody.Ready {
+        val (ready, words) = body
         contentWords = words
-        content.update { it.copy(body = body.copy(readingMinutes = Reading.readingMinutes(words))) }
+        return ready.copy(readingMinutes = Reading.readingMinutes(words))
     }
 
     private fun noteFor(e: Throwable): ReaderNote =

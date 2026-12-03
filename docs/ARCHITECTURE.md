@@ -16,8 +16,8 @@ bottom). When in doubt, match what it does.
 ## Packages (`com.code7.techupdates`)
 ```
 data/remote/     HnApi (Algolia), ReaderApi (Jina), DTOs
-data/local/      Room DB, entities, DAOs; DataStore settings
-data/            repositories (StoryRepository, LibraryRepository, ArticleRepository)
+data/local/      Room DB, entities, DAOs (incl. the article cache); DataStore settings
+data/            repositories (StoryRepository, LibraryRepository, ArticleRepository + ArticleCache)
 domain/          pure Kotlin models + logic (Story, Comment, Topic, FeedQuery, timeAgo, domainOf)
 recommender/     "For you" model — pure Kotlin, no Android deps (port of the JS Learner)
 ui/theme/        colours, type, extra colour tokens, density mode (see DESIGN_SYSTEM.md)
@@ -28,6 +28,25 @@ ui/reader/  ui/comments/                            full-screen, opened from a s
 ui/common/       message states, browser helper
 ui/AppRoot.kt, ui/Routes.kt                         navigation
 ```
+
+## Data layer
+- Repositories in `data/` wrap the remote APIs and the Room DAOs; ViewModels see them through small
+  interfaces (`StoryLookup`, `ReaderLibrary`, `ArticleSource`, `LearnerStore`) so tests can use fakes.
+- Room database `AppDatabase` (`tech-updates.db`): library (`read_later`, `read_history`), the For you
+  model's data (`learner_events`, `impressions`) and the article cache (`article_cache`). Schemas are
+  exported to `app/schemas`; each version bump adds a migration (version 2 adds `article_cache` with an
+  auto-migration) and a case in `data/local/MigrationTest.kt`, which builds the old version from its
+  exported JSON and opens it with the current database.
+- **Article cache** (`ArticleCache`, `ArticleRepository`): reader copies from the Jina reader are kept in
+  `article_cache` (URL, Markdown, fetch time, size), so a story opens without waiting for the network.
+  - `ArticleRepository.article(url)` reads the cache first and serves an entry younger than 7 days;
+    otherwise it fetches (through `ReaderApi`, which keeps its own 20-article in-memory LRU) and stores
+    a successful result. Failures are never cached.
+  - Limits are in `ArticleCachePolicy`: 7 days, 300 articles, 20 MB of Markdown. Every write deletes
+    expired entries and then the oldest ones beyond either cap.
+  - Database errors count as a cache miss; the cache never breaks the reader.
+  - `cached(url)` (no network) lets `ReaderViewModel` show a cached article together with the story, with
+    no Loading state. `isCached(url)` and `prefetch(url)` are the hooks for background prefetch (#332).
 
 ## Navigation
 - One `NavHost` in `AppRoot.kt`; routes are constants in `Routes.kt`.

@@ -27,6 +27,9 @@ class FakeArticles : ArticleSource {
     val requests = mutableListOf<String>()
     var result: Result<String> = Result.success("")
 
+    /** The persistent cache: URLs in here are shown without a call to [article]. */
+    val cache = mutableMapOf<String, String>()
+
     /** When set, the next call suspends until completed. */
     var gate: CompletableDeferred<Unit>? = null
 
@@ -38,4 +41,6 @@ class FakeArticles : ArticleSource {
         }
         return result
     }
+
+    override suspend fun cached(url: String): String? = cache[url]
 }
