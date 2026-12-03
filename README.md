@@ -21,7 +21,9 @@ light and a dark theme, and a Comfortable and a Compact density.
 - **Reader and discussion:** a reader copy of the article with a progress bar, and the Hacker News
   thread with foldable replies.
 - **Library:** Read later and reading history.
-- **Settings:** theme, dynamic colour, density, and a reset for the For you model.
+- **Offline:** the top stories' articles are downloaded in the background every few hours (on Wi-Fi by
+  default), and the feed opens from its last saved copy without a network.
+- **Settings:** theme, dynamic colour, density, background downloads, and a reset for the For you model.
 
 Design contract: [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md). Architecture and conventions:
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
