@@ -21,19 +21,20 @@ fun interface ArticleSource {
 class ArticleRepository(
     private val api: ReaderApi,
     private val cache: ArticleCache,
-) : ArticleSource {
+) : ArticleSource,
+    ArticlePrefetch {
     override suspend fun article(url: String): Result<String> = cache.get(url)?.let { Result.success(it) } ?: fetch(url)
 
     override suspend fun cached(url: String): String? = cache.get(url)
 
-    /** True if the article at [url] is in the persistent cache and still fresh. */
-    suspend fun isCached(url: String): Boolean = cache.contains(url)
+    override suspend fun isCached(url: String): Boolean = cache.contains(url)
 
     /**
      * Makes sure the article at [url] is in the cache (for background prefetch, #332). Does nothing
      * when it already is; otherwise fetches and stores it. The failure is returned, not thrown.
      */
-    suspend fun prefetch(url: String): Result<Unit> = if (isCached(url)) Result.success(Unit) else fetch(url).map { }
+    override suspend fun prefetch(url: String): Result<Unit> =
+        if (isCached(url)) Result.success(Unit) else fetch(url).map { }
 
     private suspend fun fetch(url: String): Result<String> =
         try {

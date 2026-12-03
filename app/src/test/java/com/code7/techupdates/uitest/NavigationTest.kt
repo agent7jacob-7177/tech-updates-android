@@ -32,12 +32,14 @@ import com.code7.techupdates.AppContainer
 import com.code7.techupdates.MainActivity
 import com.code7.techupdates.R
 import com.code7.techupdates.TechUpdatesApp
+import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.remote.Fixtures
 import com.code7.techupdates.data.remote.Fixtures.json
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.recommender.Ranking
+import com.code7.techupdates.work.PrefetchScheduler
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -100,6 +102,8 @@ class NavigationTest {
                 createReaderApi = { ReaderApi(reader) },
                 createDatabase = { database },
                 createSettingsDataStore = { InMemoryPreferences() },
+                createPageSnapshots = { PageSnapshots.None },
+                createPrefetchScheduler = { PrefetchScheduler {} },
             )
     }
 

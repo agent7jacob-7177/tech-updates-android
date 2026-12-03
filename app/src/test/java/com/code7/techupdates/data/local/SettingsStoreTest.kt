@@ -31,6 +31,20 @@ class SettingsStoreTest {
             assertEquals(ThemeMode.SYSTEM, settings.themeMode.first())
             assertFalse(settings.dynamicColor.first())
             assertEquals(Density.COMFORTABLE, settings.density.first())
+            assertEquals(BackgroundFetchPrefs(enabled = true, onMobileData = false), settings.backgroundFetch.first())
+        }
+
+    @Test
+    fun persistsBackgroundFetch() =
+        runTest(UnconfinedTestDispatcher()) {
+            val settings = SettingsStore(newStore())
+            settings.setDownloadOnMobileData(true)
+            assertEquals(BackgroundFetchPrefs(enabled = true, onMobileData = true), settings.backgroundFetch.first())
+            settings.setBackgroundDownload(false)
+            assertEquals(BackgroundFetchPrefs(enabled = false, onMobileData = true), settings.backgroundFetch.first())
+            settings.setBackgroundDownload(true)
+            settings.setDownloadOnMobileData(false)
+            assertEquals(BackgroundFetchPrefs(), settings.backgroundFetch.first())
         }
 
     @Test

@@ -11,6 +11,10 @@ data class SettingsUiState(
     /** Dynamic colour needs Android 12+; below that the switch is shown disabled. */
     val dynamicColorSupported: Boolean = true,
     val density: Density = Density.COMFORTABLE,
+    /** "Download articles in the background". */
+    val backgroundDownload: Boolean = true,
+    /** "Also on mobile data"; only matters while [backgroundDownload] is on. */
+    val downloadOnMobileData: Boolean = false,
     val confirmingReset: Boolean = false,
     val versionLabel: String = "",
 )
@@ -26,6 +30,8 @@ data class SettingsActions(
     val onSelectTheme: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onSelectDensity: (Density) -> Unit = {},
+    val onBackgroundDownloadChange: (Boolean) -> Unit = {},
+    val onMobileDataChange: (Boolean) -> Unit = {},
     val onRequestReset: () -> Unit = {},
     val onDismissReset: () -> Unit = {},
     val onConfirmReset: () -> Unit = {},
