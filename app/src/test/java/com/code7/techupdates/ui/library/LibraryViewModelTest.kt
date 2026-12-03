@@ -3,6 +3,7 @@ package com.code7.techupdates.ui.library
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.ui.feed.FakeFeedSource
 import com.code7.techupdates.ui.feed.FakeLearner
@@ -169,6 +170,17 @@ class LibraryViewModelTest {
                 assertEquals(0, readCount)
             }
             assertTrue(library.signals.isEmpty())
+        }
+
+    @Test
+    fun showMarkedRead_fromReader_offersUndo() =
+        viewModel().test { vm, events ->
+            library.addRead(story("1"))
+            vm.showMarkedRead(ReadReceipt(story("1"), wasLater = true))
+            val event = events.awaitItem() as LibraryEvent.MarkedRead
+            vm.undo(event)
+            assertEquals(listOf("1"), vm.uiState.value.ids)
+            assertEquals(0, vm.uiState.value.readCount)
         }
 
     @Test

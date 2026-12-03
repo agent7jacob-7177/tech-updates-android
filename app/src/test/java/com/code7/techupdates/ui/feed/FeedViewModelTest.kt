@@ -3,6 +3,7 @@ package com.code7.techupdates.ui.feed
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedType
@@ -362,6 +363,23 @@ class FeedViewModelTest {
                 assertEquals(emptySet<String>(), library.read.value)
                 assertEquals(setOf("1"), library.later.value)
                 vm.uiState.test { assertEquals(listOf("1", "2"), awaitStories().ids) }
+            }
+        }
+
+    @Test
+    fun showMarkedRead_fromReader_offersUndo() =
+        runTest {
+            // The reader marked "1" read (it was saved) and closed back to the feed.
+            library.read.value = setOf("1")
+            val receipt = ReadReceipt(story("1"), wasLater = true)
+            val vm = viewModel()
+            vm.uiEvents.test {
+                vm.showMarkedRead(receipt)
+                val event = awaitItem() as FeedEvent.MarkedRead
+                assertEquals(receipt, event.receipt)
+                vm.undoMarkRead(event)
+                assertEquals(emptySet<String>(), library.read.value)
+                assertEquals(setOf("1"), library.later.value)
             }
         }
 

@@ -25,6 +25,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.code7.techupdates.data.ReadReceipt
+import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.components.TopicChips
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedEventsEffect
@@ -50,6 +52,8 @@ fun ForYouRoute(
     onOpenComments: (String) -> Unit,
     tabEntered: Boolean = false,
     onTabEnteredHandled: () -> Unit = {},
+    readFromReader: ReadReceipt? = null,
+    onReadFromReaderShown: () -> Unit = {},
     viewModel: ForYouViewModel = viewModel(factory = ForYouViewModel.Factory),
     browseViewModel: ForYouBrowseViewModel = viewModel(factory = ForYouBrowseViewModel.Factory),
 ) {
@@ -87,6 +91,7 @@ fun ForYouRoute(
         browseViewModel::undoToggleLater,
         browseViewModel::undoMarkRead,
     )
+    ReadFromReaderEffect(readFromReader, onReadFromReaderShown, browseViewModel::showMarkedRead)
     LaunchedEffect(tabEntered, browse.filter) {
         if (tabEntered) {
             viewModel.onTabEntered()

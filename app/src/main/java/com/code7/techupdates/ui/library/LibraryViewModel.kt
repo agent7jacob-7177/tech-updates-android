@@ -10,6 +10,7 @@ import com.code7.techupdates.data.FeedSource
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.LibrarySource
 import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.ui.feed.toCard
@@ -69,6 +70,9 @@ class LibraryViewModel(
     /** "Mark as read" in "Read later": moves the story to "Read" (JS `markRead(h, "manual")`). */
     fun markRead(story: Story) =
         launchAndSend { library.markRead(story, ReadHow.MANUAL)?.let(LibraryEvent::MarkedRead) }
+
+    /** The reader marked [receipt]'s story read on its way back here: offer the same Undo. */
+    fun showMarkedRead(receipt: ReadReceipt) = launchAndSend { LibraryEvent.MarkedRead(receipt) }
 
     /** Swipe away in "Read": leaves the history and forgets the `read` signal. */
     fun removeRead(story: Story) = launchAndSend { library.removeRead(story.id)?.let(LibraryEvent::ReadRemoved) }

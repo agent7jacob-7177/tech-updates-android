@@ -57,8 +57,13 @@ class ReaderViewModel(
     private var contentWords = 0
     private var loadJob: Job? = null
     private var markingRead = false
+    private val closes = Channel<ReaderClose>(Channel.BUFFERED)
+    private var closing = false
 
     val uiEvents: Flow<ReaderEvent> = events.receiveAsFlow()
+
+    /** The reader asks to be closed; the list below shows the receipt's Undo snackbar. */
+    val closeEvents: Flow<ReaderClose> = closes.receiveAsFlow()
 
     val uiState: StateFlow<ReaderUiState> =
         combine(content, library.isLater(storyId), library.isRead(storyId)) { state, saved, read ->
@@ -90,6 +95,22 @@ class ReaderViewModel(
     /** "Continue on <site>" was tapped: counts as read (JS `markRead(current, "continue")`). */
     fun onContinueOnSite() {
         if (!uiState.value.isRead) markRead(ReadHow.CONTINUE)
+    }
+
+    /**
+     * The reader was pulled up past its end, or "Mark read and close" was chosen: marks the story read
+     * (counted like reaching the end, [ReadHow.AUTO]) and then closes. An already-read story just
+     * closes, with no receipt.
+     */
+    fun markReadAndClose() {
+        if (closing) return
+        closing = true
+        val story = content.value.story?.story
+        viewModelScope.launch {
+            // The repository returns null when the story is already read: nothing to undo.
+            val receipt = story?.let { library.markRead(it, ReadHow.AUTO) }
+            closes.send(ReaderClose(receipt))
+        }
     }
 
     fun toggleLater() {

@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.R
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.domain.timeAgo
+import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.components.StoryRow
 import com.code7.techupdates.ui.components.SwipeActions
@@ -45,11 +47,14 @@ import kotlinx.coroutines.delay
 fun FeedRoute(
     onOpenStory: (String) -> Unit,
     onOpenComments: (String) -> Unit,
+    readFromReader: ReadReceipt? = null,
+    onReadFromReaderShown: () -> Unit = {},
     viewModel: FeedViewModel = viewModel(factory = FeedViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     FeedEventsEffect(viewModel.uiEvents, snackbarHostState, viewModel::undoToggleLater, viewModel::undoMarkRead)
+    ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)
     val actions =
         remember(viewModel) {
             FeedActions(

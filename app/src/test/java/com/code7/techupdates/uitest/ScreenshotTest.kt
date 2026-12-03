@@ -1,6 +1,7 @@
 package com.code7.techupdates.uitest
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +25,7 @@ import com.code7.techupdates.ui.library.LibraryActions
 import com.code7.techupdates.ui.library.LibraryScreen
 import com.code7.techupdates.ui.library.LibraryTab
 import com.code7.techupdates.ui.library.LibraryUiState
+import com.code7.techupdates.ui.reader.EndPullState
 import com.code7.techupdates.ui.reader.ReaderActions
 import com.code7.techupdates.ui.reader.ReaderPreviewData
 import com.code7.techupdates.ui.reader.ReaderScreen
@@ -196,6 +198,12 @@ class ScreenshotTest {
             ReaderScreen(ReaderPreviewData.article, ReaderActions())
         }
 
+    /** Pulled up past the end, a little over halfway to "Release to mark read" (#333). */
+    private fun readerEndPull(theme: ThemeMode) =
+        capture("reader_end_pull", theme, readyText = "announcement") {
+            ReaderScreen(ReaderPreviewData.article, ReaderActions(), endPull = remember { EndPullState(0.6f) })
+        }
+
     private fun readerNote(theme: ThemeMode) =
         capture("reader_note", theme) { ReaderScreen(ReaderPreviewData.failed, ReaderActions()) }
 
@@ -251,6 +259,10 @@ class ScreenshotTest {
     @Test fun readerArticle_light() = reader(ThemeMode.LIGHT)
 
     @Test fun readerArticle_dark() = reader(ThemeMode.DARK)
+
+    @Test fun readerEndPull_light() = readerEndPull(ThemeMode.LIGHT)
+
+    @Test fun readerEndPull_dark() = readerEndPull(ThemeMode.DARK)
 
     @Test fun readerNote_light() = readerNote(ThemeMode.LIGHT)
 

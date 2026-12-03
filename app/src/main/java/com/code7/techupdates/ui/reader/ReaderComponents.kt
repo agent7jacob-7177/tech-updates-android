@@ -21,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -46,6 +48,7 @@ internal fun ReaderArticle(
     nowEpochSec: Long,
     actions: ReaderActions,
     modifier: Modifier = Modifier,
+    endActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     Column(Modifier.riseIn(0)) {
         Text(
@@ -62,7 +65,7 @@ internal fun ReaderArticle(
             is ReaderBody.Ready -> ArticleContent(body, actions)
         }
         Spacer(Modifier.height(24.dp))
-        EndNote(story, hasCopy = body.hasText, modifier)
+        EndNote(story, hasCopy = body.hasText, endActions, modifier)
     }
 }
 
@@ -167,14 +170,23 @@ private val ReaderNote.messageRes: Int
 private val ReaderBody.hasText: Boolean
     get() = this !is ReaderBody.Ready || markdown != null || storyHtml != null
 
-/** The end of the article. Its position drives the auto mark-as-read. */
+/**
+ * The end of the article. Its position drives the auto mark-as-read. It carries [endActions] ("Mark
+ * read and close"), where a TalkBack user arrives when done reading.
+ */
 @Composable
 private fun EndNote(
     story: ReaderStory,
     hasCopy: Boolean,
+    endActions: List<CustomAccessibilityAction>,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { if (endActions.isNotEmpty()) customActions = endActions },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         // Nothing was fetched: the note card above already says so. The column stays, it marks the end.
         if (story.originalUrl != null && !hasCopy) return@Column
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

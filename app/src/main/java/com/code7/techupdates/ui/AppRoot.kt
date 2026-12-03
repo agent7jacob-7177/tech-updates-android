@@ -10,9 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -23,6 +25,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.code7.techupdates.R
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.ui.comments.CommentsRoute
 import com.code7.techupdates.ui.components.AppBottomBar
 import com.code7.techupdates.ui.components.BottomBarItem
@@ -61,6 +64,8 @@ fun AppRoot(
     val destination = backStackEntry?.destination
     val showBottomBar = destination == null || TopLevel.entries.any { it.route == destination.route }
     var enteringForYou by rememberSaveable { mutableStateOf(false) }
+    // A story the reader marked read as it closed; the list it went back to shows the Undo snackbar.
+    var readFromReader by remember { mutableStateOf<ReadReceipt?>(null) }
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
@@ -80,6 +85,8 @@ fun AppRoot(
             navController = navController,
             enteringForYou = enteringForYou,
             onForYouEntered = { enteringForYou = false },
+            readFromReader = readFromReader,
+            onReadFromReader = { readFromReader = it },
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         )
         // After NavHost in the same (sub)composition, so the graph is set when this runs.
@@ -99,8 +106,11 @@ private fun AppNavHost(
     navController: NavHostController,
     enteringForYou: Boolean,
     onForYouEntered: () -> Unit,
+    readFromReader: ReadReceipt?,
+    onReadFromReader: (ReadReceipt?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val readShown = { onReadFromReader(null) }
     NavHost(
         navController = navController,
         startDestination = Routes.NEWS,
@@ -110,6 +120,8 @@ private fun AppNavHost(
             FeedRoute(
                 onOpenStory = { navController.navigate(Routes.story(it)) },
                 onOpenComments = { navController.navigate(Routes.comments(it)) },
+                readFromReader = readFromReader,
+                onReadFromReaderShown = readShown,
             )
         }
         composable(Routes.FOR_YOU) {
@@ -118,21 +130,26 @@ private fun AppNavHost(
                 onOpenComments = { navController.navigate(Routes.comments(it)) },
                 tabEntered = enteringForYou,
                 onTabEnteredHandled = onForYouEntered,
+                readFromReader = readFromReader,
+                onReadFromReaderShown = readShown,
             )
         }
         composable(Routes.LIBRARY) {
             LibraryRoute(
                 onOpenStory = { navController.navigate(Routes.story(it)) },
                 onOpenComments = { navController.navigate(Routes.comments(it)) },
+                readFromReader = readFromReader,
+                onReadFromReaderShown = readShown,
             )
         }
         composable(
             route = Routes.STORY,
             arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.StringType }),
-        ) {
+        ) { entry ->
             ReaderRoute(
                 onBack = { navController.navigateUpOrNews() },
                 onOpenComments = { navController.navigate(Routes.comments(it)) },
+                onClose = { receipt -> navController.closeReader(entry, receipt, onReadFromReader) },
             )
         }
         composable(
@@ -165,6 +182,22 @@ internal fun NavHostController.openReaderFromComments(storyId: String) {
     } else {
         navigate(Routes.story(storyId))
     }
+}
+
+/**
+ * The reader closes itself after "mark read and close" (#333). [receipt] goes to the list below for
+ * its Undo snackbar; the discussion has no snackbar, so it is dropped there. Does nothing if the
+ * reader is no longer on top (Back was pressed meanwhile).
+ */
+private fun NavHostController.closeReader(
+    reader: NavBackStackEntry,
+    receipt: ReadReceipt?,
+    onReadFromReader: (ReadReceipt?) -> Unit,
+) {
+    if (currentBackStackEntry != reader) return
+    val below = previousBackStackEntry?.destination?.route
+    navigateUpOrNews()
+    if (receipt != null && (below == null || below in TopLevelRoutes)) onReadFromReader(receipt)
 }
 
 /** Deep-linked screens may have nothing below them: fall back to News. */
