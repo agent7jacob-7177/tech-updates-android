@@ -75,6 +75,7 @@ interface DiscussionSource {
 class StoryRepository(
     private val api: HnApi,
     private val nowEpochSec: () -> Long = { System.currentTimeMillis() / MILLIS_PER_SECOND },
+    private val snapshots: PageSnapshots = PageSnapshots.None,
 ) : FeedSource,
     StoryLookup,
     DiscussionSource,
@@ -92,7 +93,8 @@ class StoryRepository(
     /**
      * Loads one feed page. Results are cached per [FeedQuery]; a cached page is returned unless
      * [forceRefresh]. If the network fails, a previously cached page is returned instead (the web
-     * app's offline fallback), otherwise the failure.
+     * app's offline fallback): from memory, else the copy saved on the device ([snapshots]), else the
+     * failure.
      */
     override suspend fun feed(
         query: FeedQuery,
@@ -107,13 +109,15 @@ class StoryRepository(
             val page = Page(stories, result.page, result.nbPages, now)
             mutex.withLock { cache[query] = page }
             stories.forEach(::remember)
+            snapshots.save(query, page)
             Result.success(page)
         } catch (e: CancellationException) {
             throw e
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
-            if (cached != null) Result.success(cached.copy(fromCache = true, offline = true)) else Result.failure(e)
+            val saved = cached ?: snapshots.load(query)?.also { it.stories.forEach(::remember) }
+            if (saved != null) Result.success(saved.copy(fromCache = true, offline = true)) else Result.failure(e)
         }
     }
 

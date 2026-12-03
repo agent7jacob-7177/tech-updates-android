@@ -21,10 +21,13 @@ import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.AppRoot
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.LocalDensityMode
+import com.code7.techupdates.work.syncBackgroundFetch
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private data class Appearance(
@@ -42,7 +45,10 @@ class MainActivity : ComponentActivity() {
         // On recreation the back stack already holds the deep-linked reader.
         if (savedInstanceState == null) pendingStoryId.value = DeepLink.storyId(intent?.dataString)
 
-        val settings = (application as TechUpdatesApp).container.settings
+        val container = (application as TechUpdatesApp).container
+        val settings = container.settings
+        // Schedules or cancels the background prefetch job now and whenever its settings change.
+        lifecycleScope.launch(Dispatchers.Default) { syncBackgroundFetch(settings, container.prefetchScheduler) }
         val appearance =
             combine(settings.themeMode, settings.dynamicColor, settings.density, ::Appearance)
                 .stateIn(lifecycleScope, SharingStarted.Eagerly, null)

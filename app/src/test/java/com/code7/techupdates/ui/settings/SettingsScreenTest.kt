@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.AppLinks
 import com.code7.techupdates.R
+import com.code7.techupdates.data.local.BackgroundFetchPrefs
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.foryou.FakeLearnerData
@@ -51,9 +52,10 @@ class SettingsScreenTest {
 
     private val appearance = FakeAppearance()
     private val learner = FakeLearnerData()
+    private val background = FakeBackgroundFetch()
 
     private fun viewModel(dynamicColorSupported: Boolean) =
-        SettingsViewModel(appearance, learner, dynamicColorSupported, versionLabel = "v1.2.3 (4)")
+        SettingsViewModel(appearance, background, learner, dynamicColorSupported, versionLabel = "v1.2.3 (4)")
 
     private fun launch(dynamicColorSupported: Boolean = true) {
         val viewModel = viewModel(dynamicColorSupported)
@@ -144,6 +146,7 @@ class SettingsScreenTest {
         launch()
         listOf(
             R.string.settings_section_appearance,
+            R.string.settings_section_downloads,
             R.string.settings_section_for_you,
             R.string.settings_section_about,
         ).forEach { compose.onNode(hasText(string(it)) and isHeading()).assertExists() }
@@ -155,6 +158,22 @@ class SettingsScreenTest {
         compose.onNodeWithText(string(R.string.settings_dynamic_color)).assertIsOff().performClick()
         compose.onNodeWithText(string(R.string.settings_dynamic_color)).assertIsOn()
         assertEquals(true, appearance.dynamicColor.value)
+    }
+
+    @Test
+    fun backgroundDownload_switchesTheStore() {
+        launch()
+        val download = compose.onNodeWithText(string(R.string.settings_background_download))
+        val mobile = compose.onNodeWithText(string(R.string.settings_mobile_data))
+        download.performScrollTo().assertIsOn()
+        mobile.performScrollTo().assertIsOff().performClick()
+        mobile.assertIsOn()
+        assertEquals(BackgroundFetchPrefs(enabled = true, onMobileData = true), background.backgroundFetch.value)
+        download.performScrollTo().performClick()
+        download.assertIsOff()
+        // Mobile data only matters while background downloads are on.
+        mobile.assertIsNotEnabled().assertIsOff()
+        assertEquals(BackgroundFetchPrefs(enabled = false, onMobileData = true), background.backgroundFetch.value)
     }
 
     @Test

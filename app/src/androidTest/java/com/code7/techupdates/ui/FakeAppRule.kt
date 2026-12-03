@@ -7,9 +7,11 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.code7.techupdates.AppContainer
 import com.code7.techupdates.TechUpdatesApp
+import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.ReaderApi
+import com.code7.techupdates.work.PrefetchScheduler
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
@@ -53,6 +55,8 @@ class FakeAppRule : TestWatcher() {
                 createReaderApi = { ReaderApi(reader) },
                 createDatabase = { database },
                 createSettingsDataStore = { InMemoryPreferences() },
+                createPageSnapshots = { PageSnapshots.None },
+                createPrefetchScheduler = { PrefetchScheduler {} },
             )
     }
 

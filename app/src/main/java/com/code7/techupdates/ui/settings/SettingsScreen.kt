@@ -76,6 +76,8 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
                 onSelectTheme = viewModel::selectTheme,
                 onDynamicColorChange = viewModel::setDynamicColor,
                 onSelectDensity = viewModel::selectDensity,
+                onBackgroundDownloadChange = viewModel::setBackgroundDownload,
+                onMobileDataChange = viewModel::setDownloadOnMobileData,
                 onRequestReset = viewModel::requestReset,
                 onDismissReset = viewModel::dismissReset,
                 onConfirmReset = viewModel::confirmReset,
@@ -88,8 +90,9 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
 /** Order the cards rise in. */
 internal object CardIndex {
     const val APPEARANCE = 0
-    const val FOR_YOU = 1
-    const val ABOUT = 2
+    const val DOWNLOADS = 1
+    const val FOR_YOU = 2
+    const val ABOUT = 3
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,7 +123,10 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
-            if (!state.isLoading) AppearanceSection(state, actions)
+            if (!state.isLoading) {
+                AppearanceSection(state, actions)
+                DownloadsSection(state, actions)
+            }
             ForYouSection(actions.onRequestReset)
             AboutSection(state.versionLabel, actions.onOpenLink)
         }
@@ -177,6 +183,30 @@ private fun DynamicColorRow(
             ),
     ) {
         Switch(checked = dynamicOn, onCheckedChange = null, enabled = supported)
+    }
+}
+
+@Composable
+private fun DownloadsSection(
+    state: SettingsUiState,
+    actions: SettingsActions,
+) {
+    SectionLabel(stringResource(R.string.settings_section_downloads))
+    SettingsCard(CardIndex.DOWNLOADS) {
+        SwitchRow(
+            title = stringResource(R.string.settings_background_download),
+            summary = stringResource(R.string.settings_background_download_summary),
+            checked = state.backgroundDownload,
+            onChange = actions.onBackgroundDownloadChange,
+        )
+        CardDivider()
+        SwitchRow(
+            title = stringResource(R.string.settings_mobile_data),
+            summary = stringResource(R.string.settings_mobile_data_summary),
+            checked = state.backgroundDownload && state.downloadOnMobileData,
+            enabled = state.backgroundDownload,
+            onChange = actions.onMobileDataChange,
+        )
     }
 }
 

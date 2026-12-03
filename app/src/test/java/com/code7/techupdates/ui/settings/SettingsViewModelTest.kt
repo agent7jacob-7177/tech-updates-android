@@ -3,6 +3,7 @@ package com.code7.techupdates.ui.settings
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.code7.techupdates.data.LearnerStore
+import com.code7.techupdates.data.local.BackgroundFetchPrefs
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.feed.FakeLearner
@@ -29,9 +30,10 @@ class SettingsViewModelTest {
 
     private val appearance = FakeAppearance()
     private val learner = CountingLearner()
+    private val background = FakeBackgroundFetch()
 
     private fun viewModel(dynamicSupported: Boolean = true) =
-        SettingsViewModel(appearance, learner, dynamicSupported, versionLabel = "v1.2.3 (4)")
+        SettingsViewModel(appearance, background, learner, dynamicSupported, versionLabel = "v1.2.3 (4)")
 
     private suspend fun ReceiveTurbine<SettingsUiState>.awaitUntil(
         predicate: (SettingsUiState) -> Boolean,
@@ -130,6 +132,64 @@ class SettingsViewModelTest {
                 vm.selectDensity(Density.COMFORTABLE)
                 assertEquals(Density.COMFORTABLE, awaitItem().density)
                 assertEquals(Density.COMFORTABLE, appearance.density.value)
+            }
+        }
+
+    @Test
+    fun backgroundDownload_defaultsOnWithoutMobileData() =
+        runTest {
+            val vm = viewModel()
+            vm.uiState.test {
+                val state = awaitUntil { !it.isLoading }
+                assertTrue(state.backgroundDownload)
+                assertFalse(state.downloadOnMobileData)
+            }
+        }
+
+    @Test
+    fun backgroundDownload_showsStoredValues() =
+        runTest {
+            background.backgroundFetch.value = BackgroundFetchPrefs(enabled = false, onMobileData = true)
+            viewModel().uiState.test {
+                val state = awaitUntil { !it.isLoading }
+                assertFalse(state.backgroundDownload)
+                assertTrue(state.downloadOnMobileData)
+            }
+        }
+
+    @Test
+    fun setBackgroundDownload_persistsAndUpdatesState() =
+        runTest {
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitUntil { !it.isLoading }
+                vm.setBackgroundDownload(false)
+                awaitUntil { !it.backgroundDownload }
+                assertEquals(
+                    BackgroundFetchPrefs(enabled = false, onMobileData = false),
+                    background.backgroundFetch.value,
+                )
+                vm.setBackgroundDownload(true)
+                awaitUntil { it.backgroundDownload }
+                assertTrue(background.backgroundFetch.value.enabled)
+            }
+        }
+
+    @Test
+    fun setDownloadOnMobileData_persistsAndUpdatesState() =
+        runTest {
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitUntil { !it.isLoading }
+                vm.setDownloadOnMobileData(true)
+                awaitUntil { it.downloadOnMobileData }
+                assertEquals(
+                    BackgroundFetchPrefs(enabled = true, onMobileData = true),
+                    background.backgroundFetch.value,
+                )
+                vm.setDownloadOnMobileData(false)
+                awaitUntil { !it.downloadOnMobileData }
+                assertFalse(background.backgroundFetch.value.onMobileData)
             }
         }
 

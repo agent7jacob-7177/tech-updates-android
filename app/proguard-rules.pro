@@ -6,6 +6,10 @@
     <fields>;
 }
 -keep class com.code7.techupdates.data.remote.HnDtos { *; }
+# Saved feed pages (data/PageSnapshots.kt)
+-keep class com.code7.techupdates.data.**SnapshotDto {
+    <fields>;
+}
 
 # Ktor content negotiation needs the serialization module at runtime
 -keepclassmembers class kotlinx.serialization.internal.** { *; }

@@ -10,14 +10,18 @@ bottom). When in doubt, match what it does.
 - Networking: Ktor client (OkHttp engine) + kotlinx-serialization (`ignoreUnknownKeys = true`)
 - Persistence: Room (KSP) for library/learner data, DataStore (preferences) for settings
 - Images: Coil 3
+- Background work: WorkManager (one periodic job, see "Background fetch")
 - DI: **manual** — `AppContainer` created in `TechUpdatesApp : Application`; no Hilt/Koin
-- Tests: JUnit4, kotlinx-coroutines-test, Turbine, Ktor `MockEngine`, Room in-memory DB via Robolectric
+- Tests: JUnit4, kotlinx-coroutines-test, Turbine, Ktor `MockEngine`, Room in-memory DB via Robolectric,
+  WorkManager's `work-testing`
 
 ## Packages (`com.code7.techupdates`)
 ```
 data/remote/     HnApi (Algolia), ReaderApi (Jina), DTOs
 data/local/      Room DB, entities, DAOs (incl. the article cache); DataStore settings
-data/            repositories (StoryRepository, LibraryRepository, ArticleRepository + ArticleCache)
+data/            repositories (StoryRepository + PageSnapshots, LibraryRepository, ArticleRepository +
+                 ArticleCache), ArticlePrefetcher (one background prefetch run)
+work/            WorkManager glue: PrefetchWorker + factory, scheduling (BackgroundFetch)
 domain/          pure Kotlin models + logic (Story, Comment, Topic, FeedQuery, timeAgo, domainOf)
 recommender/     "For you" model — pure Kotlin, no Android deps (port of the JS Learner)
 ui/theme/        colours, type, extra colour tokens, density mode (see DESIGN_SYSTEM.md)
@@ -46,7 +50,37 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
     expired entries and then the oldest ones beyond either cap.
   - Database errors count as a cache miss; the cache never breaks the reader.
   - `cached(url)` (no network) lets `ReaderViewModel` show a cached article together with the story, with
-    no Loading state. `isCached(url)` and `prefetch(url)` are the hooks for background prefetch (#332).
+    no Loading state. `isCached(url)` and `prefetch(url)` are used by the background prefetch (#332).
+- **Saved feed pages** (`PageSnapshots`, `FilePageSnapshots`): the first page of each feed and topic
+  without a search is saved as JSON in `files/feed_pages/` after every successful load. When the network
+  fails, `StoryRepository.feed` falls back to the in-memory page, then to this saved copy, and the feed
+  shows its "Offline" banner with the time the page was fetched. So the feed also opens offline after the
+  app was closed.
+
+## Background fetch
+- `work/PrefetchWorker` runs `data/ArticlePrefetcher` as one unique periodic WorkManager job
+  (`article-prefetch`, every 3 h; Android may run it later in Doze). Each run refreshes the Top, Latest
+  and This week feeds (also refreshing their saved copies), then downloads the reader copy of the top 30
+  Top stories (`PrefetchPolicy.TOP_STORIES`) into the article cache, skipping self posts, stories already
+  read and articles already cached. It ends with `ArticleCache.cleanup()`.
+- Pacing for the free, keyless Jina reader: one request at a time with 1.5 s between requests
+  (`PrefetchPolicy.PAUSE_MILLIS`). An HTTP 429 stops the run at once: the worker returns `Result.retry()`
+  (exponential backoff from 15 min, at most 3 retries) when the next backoff is at least the response's
+  `Retry-After`; otherwise it waits for the next regular run. Three network or server failures in a row
+  also end the run. Nothing else retries, so errors never loop.
+- **Battery and data:** at most 3 feed requests and 30 article requests every 3 hours, usually far fewer
+  because cached and read stories are skipped; an article is typically tens of KB of Markdown, so a run
+  is roughly 1-2 MB at most. By default the job runs only on an unmetered network (Wi-Fi) and never when
+  the battery is low.
+- **Settings › Downloads:** "Download articles in the background" (on by default) turns the job on or
+  off; "Also on mobile data" (off by default) lets it run on any connected network. `MainActivity` runs
+  `syncBackgroundFetch`, which applies the stored switches at start and on every change through
+  `WorkManagerPrefetchScheduler`: enqueue with `ExistingPeriodicWorkPolicy.UPDATE` (keeps the schedule,
+  swaps the constraints) or `cancelUniqueWork`.
+- WorkManager starts on demand with `TechUpdatesApp`'s `Configuration` (its startup initializer is removed
+  in the manifest), so `PrefetchWorkerFactory` can hand the worker the container's `ArticlePrefetcher`.
+  Tests that launch the app pass `createPrefetchScheduler` and `createPageSnapshots` fakes to
+  `AppContainer`.
 
 ## Navigation
 - One `NavHost` in `AppRoot.kt`; routes are constants in `Routes.kt`.

@@ -6,7 +6,9 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -90,7 +92,31 @@ class ReaderApiTest {
             val e = api().failure()
             assertEquals(ReaderFailure.RATE_LIMITED, e.failure)
             assertEquals(429, e.status)
+            assertNull(e.retryAfterMillis)
         }
+
+    @Test
+    fun article_429_carriesRetryAfter() =
+        runTest {
+            handler = {
+                respond("slow down", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "42"))
+            }
+            assertEquals(42_000L, api().failure().retryAfterMillis)
+        }
+
+    @Test
+    fun parseRetryAfter_secondsAndHttpDate() {
+        val now = 1_796_200_000_000L
+        assertEquals(0L, ReaderApi.parseRetryAfter("0", now))
+        assertEquals(120_000L, ReaderApi.parseRetryAfter(" 120 ", now))
+        assertNull(ReaderApi.parseRetryAfter("-5", now))
+        assertNull(ReaderApi.parseRetryAfter("soon", now))
+        val date = "Wed, 02 Dec 2026 10:00:00 GMT"
+        val at = java.time.ZonedDateTime.parse(date, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
+        val atMillis = at.toInstant().toEpochMilli()
+        assertEquals(30_000L, ReaderApi.parseRetryAfter(date, atMillis - 30_000L))
+        assertEquals(0L, ReaderApi.parseRetryAfter(date, atMillis + 1))
+    }
 
     @Test
     fun article_451_isBlocked() =

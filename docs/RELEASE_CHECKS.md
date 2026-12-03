@@ -12,6 +12,7 @@
 | Rule | Why |
 |------|-----|
 | `data.remote.**Dto` | `@Serializable` kotlinx-serialization DTOs must survive obfuscation; Ktor's `Json` deserialiser looks up fields by name at runtime. |
+| `data.**SnapshotDto` | `@Serializable` DTOs of the saved feed pages (`data/PageSnapshots.kt`), same reason. |
 | `kotlinx.serialization.internal.**` | Serialization runtime internals used by `ignoreUnknownKeys = true` and `@SerialName`-based field mapping. |
 | `kotlinx.serialization.**` constructors | KSP-generated `KSerializer` factories need default constructors. |
 | `data.local.**_Impl` | Room-generated DAO implementation classes (KSP output). |
