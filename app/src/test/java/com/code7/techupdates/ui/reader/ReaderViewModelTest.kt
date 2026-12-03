@@ -96,6 +96,34 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun cachedArticle_showsReadyWithoutLoadingOrFetch() =
+        runTest {
+            stories.cached["1"] = story("1")
+            articles.cache["https://www.example.com/1"] = longArticle
+            val vm = viewModel()
+            vm.uiState.test {
+                val first = awaitUntil { it.story != null }
+                val body = first.ready!!
+                assertTrue(body.markdown!!.contains("[more](https://www.example.com/more)"))
+                assertEquals(1, body.readingMinutes)
+                expectNoEvents()
+            }
+            assertTrue(articles.requests.isEmpty())
+        }
+
+    @Test
+    fun selfPost_showsTextWithoutLoading() =
+        runTest {
+            stories.cached["1"] = story("1", url = null, storyText = "<p>Ask HN text</p>")
+            val vm = viewModel()
+            vm.uiState.test {
+                val first = awaitUntil { it.story != null }
+                assertEquals("<p>Ask HN text</p>", first.ready!!.storyHtml)
+            }
+            assertTrue(articles.requests.isEmpty())
+        }
+
+    @Test
     fun storyFromLibrary_whenNotInFeedCache() =
         runTest {
             library.save(story("1", title = "Saved one"))

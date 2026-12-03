@@ -75,3 +75,15 @@ data class ImpressionEntity(
     @Embedded val story: StorySnapshot,
     val at: Long,
 )
+
+/**
+ * A reader copy of an article (Markdown from the Jina reader), keyed by the article URL.
+ * [sizeBytes] is the UTF-8 size of [markdown], used for the cache's size cap.
+ */
+@Entity(tableName = "article_cache", indices = [Index("fetched_at")])
+data class ArticleEntity(
+    @PrimaryKey val url: String,
+    val markdown: String,
+    @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
+    @ColumnInfo(name = "size_bytes") val sizeBytes: Int,
+)

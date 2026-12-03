@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.code7.techupdates.data.ArticleCache
 import com.code7.techupdates.data.ArticleRepository
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.LibraryRepository
@@ -28,9 +29,10 @@ class AppContainer(
 
     val hnApi: HnApi by lazy(createHnApi)
     val readerApi: ReaderApi by lazy(createReaderApi)
-    val articleRepository: ArticleRepository by lazy { ArticleRepository(readerApi) }
     val storyRepository: StoryRepository by lazy { StoryRepository(hnApi) }
     val database: AppDatabase by lazy { createDatabase(appContext) }
+    val articleCache: ArticleCache by lazy { ArticleCache(database.articleDao()) }
+    val articleRepository: ArticleRepository by lazy { ArticleRepository(readerApi, articleCache) }
     val learnerStore: LearnerStore by lazy { RoomLearnerStore(database) }
     val libraryRepository: LibraryRepository by lazy { LibraryRepository(database, learnerStore) }
     val settings: SettingsStore by lazy { SettingsStore(createSettingsDataStore(appContext)) }
