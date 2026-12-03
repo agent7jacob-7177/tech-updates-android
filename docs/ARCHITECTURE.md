@@ -53,6 +53,10 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 - Four bottom tabs: `news`, `foryou`, `library`, `settings`. Each keeps its own state when you switch.
 - `story/{id}` (reader) and `comments/{id}` (discussion) are full screen, without the bottom bar. They
   also open from deep links, so Back falls back to News when nothing is below them.
+- The reader can close itself: pulling up past the end of the article (or the "Mark read and close"
+  accessibility action) marks the story read and calls `onClose(receipt)`. `AppRoot` pops the reader
+  and hands the receipt to the list below (`ReadFromReaderEffect`), which shows its usual "Marked as
+  read" snackbar with Undo. Below the discussion there is no snackbar, so the receipt is dropped.
 - The discussion's story header goes back to the reader it came from, or opens a reader when it was
   opened from a list (`openReaderFromComments`).
 

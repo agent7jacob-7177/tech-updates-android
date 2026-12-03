@@ -72,7 +72,9 @@ story row only: vertical padding 11dp -> 7dp, the title drops to one line, and t
 ### Motion
 
 List rows fade and rise 14dp on first load, staggered 70ms, 500ms. The segmented thumb slides with a slight
-overshoot. Heat bars grow from the bottom. **Every animation jumps to its end state when the system "remove
+overshoot. Heat bars grow from the bottom. In the reader, a drag that starts at the end of the article pulls it up
+(`ui/reader/ReaderEndPull.kt`): a pill above the dock grows with the pull, fills with `primary` past 96dp (haptic
+tick), and letting go marks the story read and closes the reader. Flings never pull. **Every animation jumps to its end state when the system "remove
 animations" setting is on** (`ui/components/Motion.kt`: `rememberReduceMotion()`).
 
 ## Shared components (`ui/components/`)

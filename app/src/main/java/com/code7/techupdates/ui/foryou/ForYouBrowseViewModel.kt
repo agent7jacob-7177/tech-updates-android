@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.TechUpdatesApp
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.Story
@@ -109,6 +110,11 @@ class ForYouBrowseViewModel(
 
     fun undoMarkRead(event: FeedEvent.MarkedRead) {
         viewModelScope.launch { library.undoMarkRead(event.receipt) }
+    }
+
+    /** The reader marked [receipt]'s story read on its way back here: offer the same Undo. */
+    fun showMarkedRead(receipt: ReadReceipt) {
+        viewModelScope.launch { events.send(FeedEvent.MarkedRead(receipt)) }
     }
 
     companion object {

@@ -5,4 +5,11 @@
     <string name="reader_dock_saved">Saved</string>
     <!-- Dock label of the discussion button of a self post, e.g. "Discussion · 230" -->
     <string name="reader_dock_discussion">Discussion · %1$s</string>
+    <!-- Pulling up past the end of the article (#333) -->
+    <string name="reader_end_pull_read">Pull up to mark read</string>
+    <string name="reader_end_release_read">Release to mark read</string>
+    <string name="reader_end_pull_close">Pull up to close</string>
+    <string name="reader_end_release_close">Release to close</string>
+    <!-- Accessibility action on the reader: the same as pulling up past the end -->
+    <string name="reader_mark_read_close">Mark read and close</string>
 </resources>

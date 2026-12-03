@@ -10,6 +10,7 @@ import com.code7.techupdates.data.FeedSource
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.Page
 import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.local.FeedSettings
@@ -189,6 +190,11 @@ class FeedViewModel(
 
     fun undoMarkRead(event: FeedEvent.MarkedRead) {
         viewModelScope.launch { library.undoMarkRead(event.receipt) }
+    }
+
+    /** The reader marked [receipt]'s story read on its way back here: offer the same Undo. */
+    fun showMarkedRead(receipt: ReadReceipt) {
+        viewModelScope.launch { events.send(FeedEvent.MarkedRead(receipt)) }
     }
 
     private fun load(
