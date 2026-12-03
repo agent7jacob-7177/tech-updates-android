@@ -84,3 +84,8 @@ sealed interface ReaderEvent {
         val auto: Boolean,
     ) : ReaderEvent
 }
+
+/** The reader closes itself; [receipt] is set when closing also marked the story read. */
+data class ReaderClose(
+    val receipt: ReadReceipt?,
+)

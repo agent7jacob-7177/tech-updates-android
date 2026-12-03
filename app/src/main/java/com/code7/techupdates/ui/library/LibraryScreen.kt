@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.R
+import com.code7.techupdates.data.ReadReceipt
+import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.UndoSnackbarHost
@@ -45,6 +47,8 @@ import kotlinx.coroutines.launch
 fun LibraryRoute(
     onOpenStory: (String) -> Unit,
     onOpenComments: (String) -> Unit,
+    readFromReader: ReadReceipt? = null,
+    onReadFromReaderShown: () -> Unit = {},
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,6 +69,7 @@ fun LibraryRoute(
             }
         }
     }
+    ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)
     val actions =
         remember(viewModel) {
             LibraryActions(

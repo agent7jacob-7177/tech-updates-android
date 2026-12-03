@@ -364,6 +364,79 @@ class ReaderViewModelTest {
             assertFalse(SignalKind.READ to "1" in library.signals)
         }
 
+    // ---- mark read and close (pull up past the end)
+
+    @Test
+    fun markReadAndClose_marksReadThenClosesWithReceipt() =
+        run {
+            stories.cached["1"] = story("1")
+            library.save(story("1"))
+            articles.result = Result.success(longArticle)
+            val vm = viewModel()
+            vm.test { events ->
+                awaitUntil { it.ready != null }
+                vm.closeEvents.test {
+                    vm.markReadAndClose()
+                    val close = awaitItem()
+                    assertEquals("1", close.receipt?.story?.id)
+                    assertTrue(close.receipt!!.wasLater)
+                }
+                // No reader snackbar: the list below shows it.
+                events.expectNoEvents()
+            }
+            assertEquals(listOf("1" to ReadHow.AUTO), library.readHows)
+            assertTrue(SignalKind.READ to "1" in library.signals)
+        }
+
+    @Test
+    fun markReadAndClose_twice_closesOnce() =
+        run {
+            stories.cached["1"] = story("1")
+            articles.result = Result.success(longArticle)
+            val vm = viewModel()
+            vm.test {
+                awaitUntil { it.ready != null }
+                vm.closeEvents.test {
+                    vm.markReadAndClose()
+                    vm.markReadAndClose()
+                    awaitItem()
+                    expectNoEvents()
+                }
+            }
+            assertEquals(1, library.readHows.size)
+        }
+
+    @Test
+    fun markReadAndClose_alreadyRead_justCloses() =
+        run {
+            stories.cached["1"] = story("1")
+            library.addRead(story("1"))
+            articles.result = Result.success(longArticle)
+            val vm = viewModel()
+            vm.test {
+                awaitUntil { it.ready != null && it.isRead }
+                vm.closeEvents.test {
+                    vm.markReadAndClose()
+                    assertNull(awaitItem().receipt)
+                }
+            }
+            assertTrue(library.readHows.isEmpty())
+        }
+
+    @Test
+    fun markReadAndClose_withoutStory_justCloses() =
+        run {
+            val vm = viewModel("42")
+            vm.test {
+                awaitUntil { it.storyFailed }
+                vm.closeEvents.test {
+                    vm.markReadAndClose()
+                    assertNull(awaitItem().receipt)
+                }
+            }
+            assertTrue(library.readHows.isEmpty())
+        }
+
     // ---- read later
 
     @Test

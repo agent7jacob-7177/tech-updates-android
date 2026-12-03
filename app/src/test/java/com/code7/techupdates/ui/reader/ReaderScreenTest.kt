@@ -2,15 +2,27 @@ package com.code7.techupdates.ui.reader
 
 import android.app.Application
 import android.content.Intent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.R
+import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
 import com.code7.techupdates.ui.feed.FakeLearner
@@ -22,8 +34,11 @@ import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitCondition
 import com.code7.techupdates.uitest.awaitDescription
 import com.code7.techupdates.uitest.awaitText
+import com.code7.techupdates.uitest.performCustomAction
 import com.code7.techupdates.uitest.string
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,11 +61,14 @@ class ReaderScreenTest {
     private val articles = FakeArticles()
     private val article = "The quick brown fox explains the new compiler. ".repeat(30).trim()
 
+    /** What the reader passed to `onClose`, in order. */
+    private val closes = mutableListOf<ReadReceipt?>()
+
     private fun launch() {
         val viewModel = ReaderViewModel("1", lookup, library, articles, FakeLearner(), nowMillis = { 5_000_000L })
         compose.setContent {
             Code7Theme(dynamicColor = false) {
-                ReaderRoute(onBack = {}, onOpenComments = {}, viewModel = viewModel)
+                ReaderRoute(onBack = {}, onOpenComments = {}, onClose = { closes += it }, viewModel = viewModel)
             }
         }
         compose.waitForIdle()
@@ -111,4 +129,134 @@ class ReaderScreenTest {
         compose.awaitDescription(string(R.string.reader_save))
         compose.awaitCondition { library.later.value.isEmpty() }
     }
+
+    // ---- pull up past the end (#333)
+
+    /** A slow drag from the middle of the screen towards the top: a deliberate pull, no fling. */
+    private fun dragUp(fraction: Float = 0.45f) {
+        compose.onRoot().performTouchInput {
+            swipe(center, Offset(centerX, centerY - height * fraction), durationMillis = 1_500)
+        }
+        compose.waitForIdle()
+    }
+
+    private fun flingUp() {
+        compose.onRoot().performTouchInput { swipeUp(startY = centerY, endY = top, durationMillis = 80) }
+        compose.waitForIdle()
+    }
+
+    private val shortArticle = "A short note about the compiler."
+
+    @Test
+    fun pullPastEnd_marksReadAndCloses() {
+        cacheStory()
+        library.save(story("1", "A new compiler"))
+        articles.result = Result.success(shortArticle)
+        launch()
+        compose.awaitText(shortArticle)
+        dragUp()
+        compose.awaitCondition { closes.isNotEmpty() }
+        val receipt = closes.single()
+        assertEquals("1", receipt?.story?.id)
+        assertEquals(true, receipt?.wasLater)
+        assertEquals(listOf("1" to ReadHow.AUTO), library.readHows)
+    }
+
+    @Test
+    fun shortPull_showsAffordanceButDoesNotClose() {
+        cacheStory()
+        articles.result = Result.success(shortArticle)
+        launch()
+        compose.awaitText(shortArticle)
+        compose.mainClock.autoAdvance = false
+        // Held below the threshold: the affordance shows how to finish the gesture.
+        compose.onRoot().performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -viewConfiguration.touchSlop - 1f))
+            moveBy(Offset(0f, -40.dp.toPx()))
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText(string(R.string.reader_end_pull_read)).assertExists()
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText(string(R.string.reader_end_pull_read)).assertDoesNotExist()
+        assertTrue(closes.isEmpty())
+        assertTrue(library.readHows.isEmpty())
+    }
+
+    @Test
+    fun flingReachingEnd_doesNotClose_untilASecondDrag() {
+        cacheStory()
+        val sentence = "The quick brown fox explains the new compiler. ".repeat(6).trim()
+        val paragraphs = List(12) { "Paragraph $it. $sentence" }.joinToString("\n\n")
+        articles.result = Result.success(paragraphs)
+        launch()
+        compose.awaitText("Paragraph 11.", substring = true)
+        compose.onNodeWithText("Paragraph 6.", substring = true).performScrollTo()
+        // One fling, started mid-article, that runs into the end.
+        flingUp()
+        compose.onNodeWithText(string(R.string.reader_continue_note)).assertIsDisplayed()
+        assertTrue(closes.isEmpty())
+        assertTrue(library.readHows.isEmpty())
+
+        dragUp()
+        compose.awaitCondition { closes.isNotEmpty() }
+        assertEquals("1", closes.single()?.story?.id)
+    }
+
+    @Test
+    fun dragThatRunsIntoTheEnd_doesNotClose() {
+        cacheStory()
+        val sentence = "The quick brown fox explains the new compiler. ".repeat(6).trim()
+        val paragraphs = List(12) { "Paragraph $it. $sentence" }.joinToString("\n\n")
+        articles.result = Result.success(paragraphs)
+        launch()
+        compose.awaitText("Paragraph 11.", substring = true)
+        // A little before the end, so one long drag scrolls the rest and keeps going.
+        compose.onNodeWithText("Paragraph 10.", substring = true).performScrollTo()
+        dragUp(fraction = 0.7f)
+        compose.onNodeWithText(string(R.string.reader_continue_note)).assertIsDisplayed()
+        assertTrue(closes.isEmpty())
+        assertTrue(library.readHows.isEmpty())
+    }
+
+    @Test
+    fun alreadyRead_pullJustCloses() {
+        cacheStory()
+        library.addRead(story("1", "A new compiler"))
+        articles.result = Result.success(shortArticle)
+        launch()
+        compose.awaitText(shortArticle)
+        dragUp()
+        compose.awaitCondition { closes.isNotEmpty() }
+        assertNull(closes.single())
+        assertTrue(library.readHows.isEmpty())
+    }
+
+    @Test
+    fun accessibilityAction_marksReadAndCloses() {
+        cacheStory()
+        articles.result = Result.success(shortArticle)
+        launch()
+        compose.awaitText(shortArticle)
+        val label = string(R.string.reader_mark_read_close)
+        // The end of the article offers it, and so does Back.
+        compose
+            .onNode(hasText(string(R.string.reader_continue_note)) and hasCustomAction(label))
+            .assertExists()
+        compose.performCustomAction(compose.onNodeWithContentDescription(string(R.string.icon_back)), label)
+        compose.awaitCondition { closes.isNotEmpty() }
+        assertEquals("1", closes.single()?.story?.id)
+        // Once read, there is nothing left to mark: the action goes away.
+        compose.awaitCondition { compose.onAllNodes(hasCustomAction(label)).fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun hasCustomAction(label: String) =
+        SemanticsMatcher("has custom action $label") { node ->
+            node.config
+                .getOrNull(SemanticsActions.CustomActions)
+                .orEmpty()
+                .any { it.label == label }
+        }
 }

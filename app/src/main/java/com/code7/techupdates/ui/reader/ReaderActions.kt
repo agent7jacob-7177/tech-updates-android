@@ -10,4 +10,6 @@ data class ReaderActions(
     val onOpenComments: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onReachedEnd: () -> Unit = {},
+    /** Pull up past the end (or its accessibility action): mark read and go back to the list. */
+    val onMarkReadAndClose: () -> Unit = {},
 )

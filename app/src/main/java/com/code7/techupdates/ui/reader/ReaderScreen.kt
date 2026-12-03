@@ -1,7 +1,10 @@
 package com.code7.techupdates.ui.reader
 
 import android.content.res.Configuration
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,10 +30,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -40,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.R
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.ui.common.MessageState
 import com.code7.techupdates.ui.common.openInBrowser
 import com.code7.techupdates.ui.common.rememberCustomTabsUriHandler
@@ -51,6 +58,7 @@ import kotlinx.coroutines.launch
 fun ReaderRoute(
     onBack: () -> Unit,
     onOpenComments: (String) -> Unit,
+    onClose: (ReadReceipt?) -> Unit = { onBack() },
     viewModel: ReaderViewModel = viewModel(factory = ReaderViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -59,6 +67,10 @@ fun ReaderRoute(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(state)
+    val close by rememberUpdatedState(onClose)
+    LaunchedEffect(viewModel) {
+        viewModel.closeEvents.collect { close(it.receipt) }
+    }
     LaunchedEffect(viewModel) {
         viewModel.uiEvents.collect { event ->
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -98,6 +110,7 @@ fun ReaderRoute(
                 onOpenComments = { onOpenComments(current.storyId) },
                 onRetry = viewModel::retry,
                 onReachedEnd = viewModel::onReachedEnd,
+                onMarkReadAndClose = viewModel::markReadAndClose,
             )
         }
     ReaderScreen(state, actions, snackbarHostState)
@@ -110,11 +123,13 @@ private val ReaderEvent.messageRes: Int
             is ReaderEvent.MarkedRead -> if (auto) R.string.reader_finished else R.string.reader_marked_read
         }
 
+/** [endPull] is how far the article is pulled up past its end (a parameter for screenshot tests). */
 @Composable
 fun ReaderScreen(
     state: ReaderUiState,
     actions: ReaderActions,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    endPull: EndPullState = remember { EndPullState() },
 ) {
     val scrollState = rememberScrollState()
     val progress by remember { derivedStateOf { readingProgress(scrollState.value, scrollState.maxValue) } }
@@ -137,41 +152,76 @@ fun ReaderScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         CompositionLocalProvider(LocalUriHandler provides rememberCustomTabsUriHandler()) {
-            val direction = LocalLayoutDirection.current
-            // The text scrolls behind the dock; the padding at the end lets the last lines clear it.
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(
-                        start = padding.calculateStartPadding(direction),
-                        top = padding.calculateTopPadding(),
-                        end = padding.calculateEndPadding(direction),
-                    ).verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp, vertical = 18.dp)
-                    .padding(bottom = padding.calculateBottomPadding()),
-            ) {
-                when {
-                    state.storyFailed -> {
-                        StoryError(actions)
-                    }
+            ReaderContent(state, actions, padding, scrollState, endPull, onEndPositioned = { endTop = it })
+        }
+    }
+}
 
-                    state.story == null -> {
-                        HeaderSkeleton()
-                        ArticleSkeleton()
-                    }
+/** The scrolling article, pulled up past its end by [endPull], with the pull's affordance above the dock. */
+@Composable
+private fun ReaderContent(
+    state: ReaderUiState,
+    actions: ReaderActions,
+    padding: PaddingValues,
+    scrollState: ScrollState,
+    endPull: EndPullState,
+    onEndPositioned: (Float) -> Unit,
+) {
+    val direction = LocalLayoutDirection.current
+    val thresholdPx = with(LocalDensity.current) { EndPull.Threshold.toPx() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .endPull(
+                state = endPull,
+                scrollState = scrollState,
+                enabled = state.story != null && state.body is ReaderBody.Ready,
+                onRelease = actions.onMarkReadAndClose,
+            ),
+    ) {
+        // The text scrolls behind the dock; the padding at the end lets the last lines clear it.
+        Column(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = -endPull.contentShift(thresholdPx) }
+                .padding(
+                    start = padding.calculateStartPadding(direction),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(direction),
+                ).verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .padding(bottom = padding.calculateBottomPadding()),
+        ) {
+            when {
+                state.storyFailed -> {
+                    StoryError(actions)
+                }
 
-                    else -> {
-                        ReaderArticle(
-                            story = state.story,
-                            body = state.body,
-                            nowEpochSec = state.nowEpochSec,
-                            actions = actions,
-                            modifier = Modifier.onGloballyPositioned { endTop = it.positionInRoot().y },
-                        )
-                    }
+                state.story == null -> {
+                    HeaderSkeleton()
+                    ArticleSkeleton()
+                }
+
+                else -> {
+                    ReaderArticle(
+                        story = state.story,
+                        body = state.body,
+                        nowEpochSec = state.nowEpochSec,
+                        actions = actions,
+                        endActions = markReadAndCloseActions(state.isRead, actions.onMarkReadAndClose),
+                        modifier = Modifier.onGloballyPositioned { onEndPositioned(it.positionInRoot().y) },
+                    )
                 }
             }
         }
+        EndPullIndicator(
+            state = endPull,
+            isRead = state.isRead,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = padding.calculateBottomPadding() + 4.dp),
+        )
     }
 }
 

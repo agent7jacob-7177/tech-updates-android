@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,7 +57,18 @@ internal fun ReaderTopBar(
         TopAppBar(
             title = { state.story?.let { Source(it) } },
             navigationIcon = {
-                IconButton(onClick = actions.onBack, modifier = Modifier.size(TouchTarget)) {
+                val closeActions =
+                    markReadAndCloseActions(state.isRead || state.story == null, actions.onMarkReadAndClose)
+                IconButton(
+                    onClick = actions.onBack,
+                    modifier =
+                        Modifier.size(TouchTarget).semantics {
+                            if (closeActions.isNotEmpty()) {
+                                customActions =
+                                    closeActions
+                            }
+                        },
+                ) {
                     Icon(
                         painterResource(R.drawable.ic_back),
                         stringResource(R.string.icon_back),

@@ -3,6 +3,7 @@ package com.code7.techupdates.ui.foryou
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.FakeLibrary
@@ -76,6 +77,22 @@ class ForYouBrowseViewModelTest {
                 assertTrue(event.saved)
                 assertEquals(setOf("7"), library.later.value)
                 vm.undoToggleLater(event)
+                assertTrue(library.later.value.isEmpty())
+            }
+        }
+
+    @Test
+    fun showMarkedRead_fromReader_offersUndo() =
+        runTest(main.dispatcher) {
+            library.read.value = setOf("7")
+            val receipt = ReadReceipt(story("7"), wasLater = false)
+            val vm = viewModel()
+            vm.uiEvents.test {
+                vm.showMarkedRead(receipt)
+                val event = awaitItem() as FeedEvent.MarkedRead
+                assertEquals(receipt, event.receipt)
+                vm.undoMarkRead(event)
+                assertTrue(library.read.value.isEmpty())
                 assertTrue(library.later.value.isEmpty())
             }
         }
