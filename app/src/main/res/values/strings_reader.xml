@@ -12,4 +12,7 @@
     <string name="reader_end_release_close">Release to close</string>
     <!-- Accessibility action on the reader: the same as pulling up past the end -->
     <string name="reader_mark_read_close">Mark read and close</string>
+    <!-- Pulling down past the top of the article (task 558) -->
+    <string name="reader_top_pull_close">Pull down to close</string>
+    <string name="reader_top_release_close">Release to close</string>
 </resources>
