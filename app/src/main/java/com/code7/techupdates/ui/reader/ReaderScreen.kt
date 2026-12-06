@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -188,6 +190,8 @@ private fun ReaderContent(
     val direction = LocalLayoutDirection.current
     val endThresholdPx = with(LocalDensity.current) { EndPull.Threshold.toPx() }
     val topThresholdPx = with(LocalDensity.current) { TopPull.Threshold.toPx() }
+    // The accessibility twin of the top pull: TalkBack users close the article from the actions menu.
+    val closeActions = closeActions(actions.onClose)
     Box(
         Modifier
             .fillMaxSize()
@@ -201,7 +205,7 @@ private fun ReaderContent(
                 scrollState = scrollState,
                 enabled = state.story != null && state.body is ReaderBody.Ready,
                 onRelease = actions.onClose,
-            ),
+            ).semantics { customActions = closeActions },
     ) {
         ArticleScrollColumn(
             state,
