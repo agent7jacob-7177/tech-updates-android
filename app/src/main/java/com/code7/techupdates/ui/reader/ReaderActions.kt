@@ -12,4 +12,6 @@ data class ReaderActions(
     val onReachedEnd: () -> Unit = {},
     /** Pull up past the end (or its accessibility action): mark read and go back to the list. */
     val onMarkReadAndClose: () -> Unit = {},
+    /** Swipe down at the top: close the reader without marking read. */
+    val onClose: () -> Unit = {},
 )
