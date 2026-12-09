@@ -1,7 +1,5 @@
 package com.code7.techupdates.domain
 
-import java.net.URI
-
 /** The web app's reader links: `https://agent7jacob-7177.github.io/code7/#story/<id>`. */
 object DeepLink {
     const val HOST = "agent7jacob-7177.github.io"
@@ -20,13 +18,13 @@ object DeepLink {
             uri
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
-                ?.let { runCatching { URI(it) }.getOrNull() }
+                ?.let { runCatching { UriRef.parse(it) }.getOrNull() }
                 ?.takeIf {
                     it.scheme.equals("https", ignoreCase = true) &&
-                        it.host.equals(HOST, ignoreCase = true) &&
-                        it.rawPath in PATHS
+                        it.server?.host.equals(HOST, ignoreCase = true) &&
+                        it.path in PATHS
                 }
-        return parsed?.rawFragment?.let { STORY_FRAGMENT.matchEntire(it)?.groupValues?.get(1) }
+        return parsed?.fragment?.let { STORY_FRAGMENT.matchEntire(it)?.groupValues?.get(1) }
     }
 
     /** The web reader link for [storyId] (inverse of [storyId]). */
