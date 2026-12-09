@@ -37,7 +37,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: kover-html-report
-          path: app/build/reports/kover/htmlDebug
+          path: |
+            app/build/reports/kover/htmlDebug
+            shared/build/reports/kover/htmlDebug
           retention-days: 14
           if-no-files-found: warn
 
@@ -46,6 +48,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: kover-xml-report
-          path: app/build/reports/kover/reportDebug.xml
+          path: |
+            app/build/reports/kover/reportDebug.xml
+            shared/build/reports/kover/reportDebug.xml
           retention-days: 14
           if-no-files-found: warn

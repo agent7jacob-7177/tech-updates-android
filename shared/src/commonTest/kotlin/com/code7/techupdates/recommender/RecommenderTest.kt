@@ -1,8 +1,8 @@
 package com.code7.techupdates.recommender
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class RecommenderTest {
     private fun item(

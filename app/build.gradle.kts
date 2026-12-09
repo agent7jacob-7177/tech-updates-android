@@ -107,11 +107,7 @@ kover {
     reports {
         filters {
             includes {
-                packages(
-                    "com.code7.techupdates.data",
-                    "com.code7.techupdates.domain",
-                    "com.code7.techupdates.recommender",
-                )
+                packages("com.code7.techupdates.data")
             }
             excludes {
                 annotatedBy("*Generated*")
@@ -129,6 +125,8 @@ kover {
 }
 
 dependencies {
+    implementation(project(":shared"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)

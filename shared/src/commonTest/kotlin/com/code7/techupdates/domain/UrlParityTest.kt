@@ -1,7 +1,7 @@
 package com.code7.techupdates.domain
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * Task 249: the domain package dropped `java.net.URI` for the multiplatform `UriRef`. Every expected
@@ -329,18 +329,18 @@ class UrlParityTest {
 
     @Test
     fun domainOf_matchesJavaNetUri() {
-        for ((url, domain, _) in formatCases) assertEquals("domainOf($url)", domain, domainOf(url))
+        for ((url, domain, _) in formatCases) assertEquals(domain, domainOf(url), "domainOf($url)")
     }
 
     @Test
     fun safeUrl_matchesJavaNetUri() {
-        for ((url, _, safe) in formatCases) assertEquals("safeUrl($url)", safe, safeUrl(url))
+        for ((url, _, safe) in formatCases) assertEquals(safe, safeUrl(url), "safeUrl($url)")
     }
 
     @Test
     fun resolveUrl_matchesJavaNetUri() {
         for ((raw, base, expected) in resolveUrlCases) {
-            assertEquals("resolveUrl($raw, $base)", expected, resolveUrl(raw, base))
+            assertEquals(expected, resolveUrl(raw, base), "resolveUrl($raw, $base)")
         }
     }
 
@@ -348,12 +348,12 @@ class UrlParityTest {
     fun parseHnHtmlLinks_matchJavaNetUri() {
         for ((href, base, expected) in hrefCases) {
             val url = parseHnHtml("<a href=\"$href\">t</a>", base).spans.firstOrNull()?.url
-            assertEquals("href $href against $base", expected, url)
+            assertEquals(expected, url, "href $href against $base")
         }
     }
 
     @Test
     fun deepLinkStoryId_matchesJavaNetUri() {
-        for ((uri, id) in storyIdCases) assertEquals("storyId($uri)", id, DeepLink.storyId(uri))
+        for ((uri, id) in storyIdCases) assertEquals(id, DeepLink.storyId(uri), "storyId($uri)")
     }
 }

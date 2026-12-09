@@ -50,7 +50,7 @@ jobs:
           fi
 
       - name: Build, lint and test
-        run: ./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest --stacktrace
+        run: ./gradlew assembleDebug lintDebug :shared:lintAndroidMain ktlintCheck detekt testDebugUnitTest :shared:testAndroidHostTest --stacktrace
 
       - name: Upload debug APK
         if: always()
@@ -79,4 +79,6 @@ jobs:
           path: |
             app/build/reports/**
             app/build/test-results/**
+            shared/build/reports/**
+            shared/build/test-results/**
           if-no-files-found: ignore

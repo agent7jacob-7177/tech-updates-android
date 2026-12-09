@@ -68,7 +68,7 @@ class CommentThread internal constructor(
 private class Flattener {
     private val nodes = ArrayList<ThreadNode>()
     private val ends = ArrayList<Int>()
-    private val counts = java.util.IdentityHashMap<Comment, Int>()
+    private val counts = identityCache<Comment, Int>()
 
     fun run(comments: List<Comment>): CommentThread {
         shown(comments).forEach { visit(it, 0) }

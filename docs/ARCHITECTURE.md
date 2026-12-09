@@ -22,8 +22,8 @@ data/local/      Room DB, entities, DAOs (incl. the article cache); DataStore se
 data/            repositories (StoryRepository + PageSnapshots, LibraryRepository, ArticleRepository +
                  ArticleCache), ArticlePrefetcher (one background prefetch run)
 work/            WorkManager glue: PrefetchWorker + factory, scheduling (BackgroundFetch)
-domain/          pure Kotlin models + logic (Story, Comment, Topic, FeedQuery, timeAgo, domainOf)
-recommender/     "For you" model — pure Kotlin, no Android deps (port of the JS Learner)
+domain/          (:shared commonMain) pure Kotlin models + logic (Story, Comment, Topic, FeedQuery, timeAgo, domainOf)
+recommender/     (:shared commonMain) "For you" model — pure Kotlin, no Android deps (port of the JS Learner)
 ui/theme/        colours, type, extra colour tokens, density mode (see DESIGN_SYSTEM.md)
 ui/components/   shared building blocks: StoryRow, SwipeActions, SegmentedControl, TopicChips, TopicTag,
                  Favicon, HeatBar, CountLine, AppBottomBar, Motion (riseIn, reduce-motion)
@@ -108,7 +108,10 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 ## Testing strategy
 
-**JVM tests** (`./gradlew testDebugUnitTest`)
+**JVM tests** (`./gradlew testDebugUnitTest :shared:testAndroidHostTest`)
+- `domain` and `recommender` tests live in `:shared` (`commonTest`, kotlin.test; the fixture-based
+  `RecommenderParityTest` in `androidHostTest`). On a Mac, `:shared:iosSimulatorArm64Test` runs the
+  `commonTest` ones on iOS too.
 - JUnit 4, kotlinx-coroutines-test, Turbine, Ktor `MockEngine`, Room in-memory via Robolectric.
 - Compose UI tests and Roborazzi screenshot tests also run here, on Robolectric. Goldens are in
   `app/src/test/screenshots`, light and dark for each screen state. Shared captures are in
@@ -117,8 +120,9 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 **Coverage** ([Kover](https://github.com/Kotlin/kover))
 - At least 70% line coverage, checked by `./gradlew koverVerifyDebug`.
-- Scope: `data`, `domain`, `recommender`. Excluded: Room-generated DAOs (`data.local`), `ui`, `*_Impl`.
-- HTML report: `./gradlew koverHtmlReportDebug` (`app/build/reports/kover/htmlDebug/index.html`).
+- Scope: `data` (`:app`) and all of `:shared` (`domain`, `recommender`), each module checked on its own. Excluded: Room-generated DAOs (`data.local`), `ui`, `*_Impl`.
+- HTML report: `./gradlew koverHtmlReportDebug` (`app/build/reports/kover/htmlDebug/index.html`,
+  `shared/build/reports/kover/htmlDebug/index.html`).
 
 **On-device tests** (`./gradlew connectedDebugAndroidTest`)
 - Smoke tests of the main flows with the accessibility checks enabled (`app/src/androidTest`).
@@ -130,12 +134,14 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 - `emulator.yml`: the on-device tests on API 26, 30 and 35 emulators.
 
 ## Rules
-- `domain/` and `recommender/` must not import Android or data-layer classes (pure JVM, fast tests).
-- Every public function with logic gets a unit test. Fixtures live in `app/src/test/resources/`.
+- `domain/` and `recommender/` (`:shared` commonMain) must not import Android, JVM (`java.*`) or
+  data-layer classes; platform code goes in `androidMain` / `iosMain`.
+- Every public function with logic gets a unit test. Fixtures live in `app/src/test/resources/`
+  (`shared/src/androidHostTest/resources/` for the recommender).
 - No API keys in the app. All endpoints are public: `https://hn.algolia.com/api/v1/`,
   `https://r.jina.ai/<url>`, favicons `https://icons.duckduckgo.com/ip3/<domain>.ico`.
 - Strings in `res/values/strings*.xml` (one file per area, e.g. `strings_reader.xml`); no hard-coded
   user-visible text in composables.
 - Acceptance command before every commit (must pass):
-  `./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest koverVerifyDebug verifyRoborazziDebug compileDebugAndroidTestKotlin`
+  `./gradlew assembleDebug lintDebug :shared:lintAndroidMain ktlintCheck detekt testDebugUnitTest :shared:testAndroidHostTest koverVerifyDebug verifyRoborazziDebug compileDebugAndroidTestKotlin`
 - Commit messages: Conventional Commits with issue number, e.g. `feat: feed screen (#11)`.
