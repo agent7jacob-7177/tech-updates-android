@@ -1,7 +1,5 @@
 package com.code7.techupdates.domain
 
-import java.net.URI
-
 /** Inline formatting found in Hacker News comment HTML. */
 enum class RichStyle { ITALIC, BOLD, CODE, LINK }
 
@@ -213,6 +211,6 @@ private fun hrefOf(
             ?.drop(1)
             ?.firstOrNull { it.isNotEmpty() }
     val raw = decodeHtmlEntities(value.orEmpty()).trim()
-    val resolved = runCatching { URI(baseUrl).resolve(raw.replace(" ", "%20")).toString() }.getOrNull()
+    val resolved = runCatching { UriRef.parse(baseUrl).resolve(raw.replace(" ", "%20")).toString() }.getOrNull()
     return if (raw.isEmpty()) null else safeUrl(resolved ?: raw)
 }

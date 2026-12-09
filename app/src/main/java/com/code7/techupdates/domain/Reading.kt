@@ -1,6 +1,5 @@
 package com.code7.techupdates.domain
 
-import java.net.URI
 import kotlin.math.roundToInt
 
 /** Reader rules ported from the web app (`updateReadingTime`, `showReader`, the reader scroll handler). */
@@ -93,9 +92,10 @@ fun resolveUrl(
 
             else -> {
                 runCatching {
-                    URI(
-                        baseUrl.replace(" ", "%20"),
-                    ).resolve(raw.trim().replace(" ", "%20")).toString()
+                    UriRef
+                        .parse(baseUrl.replace(" ", "%20"))
+                        .resolve(raw.trim().replace(" ", "%20"))
+                        .toString()
                 }.getOrNull()
             }
         }
