@@ -13,10 +13,8 @@ import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.format.DateTimeComponents.Formats.RFC_1123
 import java.io.IOException
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 
 /** Why the reader service couldn't give us article text. */
 enum class ReaderFailure {
@@ -156,9 +154,9 @@ class ReaderApi(
             val text = value.trim()
             text.toLongOrNull()?.let { return if (it >= 0) it * MILLIS_PER_SECOND else null }
             return try {
-                val at = ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()
+                val at = RFC_1123.parse(text).toInstantUsingOffset().toEpochMilliseconds()
                 (at - nowMillis).coerceAtLeast(0)
-            } catch (_: DateTimeParseException) {
+            } catch (_: IllegalArgumentException) {
                 null
             }
         }
