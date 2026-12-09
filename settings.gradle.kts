@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "tech-updates-android"
 include(":app")
+include(":shared")

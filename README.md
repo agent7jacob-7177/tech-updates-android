@@ -41,6 +41,7 @@ Point Gradle at the SDK via `ANDROID_HOME` or a `local.properties` file containi
 ```sh
 ./gradlew assembleDebug        # build the debug APK
 ./gradlew testDebugUnitTest    # JVM unit tests
+./gradlew :shared:testAndroidHostTest  # JVM tests of the shared (KMP) module
 ./gradlew lintDebug            # Android lint
 ./gradlew ktlintCheck          # Kotlin style (ktlintFormat to auto-fix)
 ./gradlew detekt               # static analysis (config/detekt/detekt.yml)
@@ -49,7 +50,7 @@ Point Gradle at the SDK via `ANDROID_HOME` or a `local.properties` file containi
 All checks at once:
 
 ```sh
-./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest koverVerifyDebug verifyRoborazziDebug compileDebugAndroidTestKotlin
+./gradlew assembleDebug lintDebug :shared:lintAndroidMain ktlintCheck detekt testDebugUnitTest :shared:testAndroidHostTest koverVerifyDebug verifyRoborazziDebug compileDebugAndroidTestKotlin
 ```
 
 On-device tests (smoke and accessibility checks) need a running emulator or device:

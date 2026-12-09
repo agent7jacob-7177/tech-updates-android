@@ -10,7 +10,7 @@
  * assigned onto the Learner after construction.
  *
  * Run: node tools/parity/gen-recommender-fixtures.js
- * Output: app/src/test/resources/recommender/scenario_<A|B|C>.json
+ * Output: shared/src/androidHostTest/resources/recommender/scenario_<A|B|C>.json
  */
 "use strict";
 

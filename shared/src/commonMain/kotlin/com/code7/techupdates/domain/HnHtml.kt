@@ -194,7 +194,9 @@ private class RichTextBuilder {
     private fun trimTrailingWhitespace() {
         while (sb.isNotEmpty() && sb.last().isWhitespace()) sb.setLength(sb.length - 1)
         val len = sb.length
-        spans.replaceAll { if (it.end > len) it.copy(end = len) else it }
+        for (i in spans.indices) {
+            if (spans[i].end > len) spans[i] = spans[i].copy(end = len)
+        }
         spans.removeAll { it.start >= it.end }
     }
 }

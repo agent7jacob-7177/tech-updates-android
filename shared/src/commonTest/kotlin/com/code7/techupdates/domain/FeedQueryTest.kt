@@ -1,9 +1,9 @@
 package com.code7.techupdates.domain
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class FeedQueryTest {
     private val now = 1_795_822_000L
@@ -118,9 +118,9 @@ class FeedQueryTest {
         val r = req(feed, topic.id, query, page = 3)
         val combined = listOfNotNull(query.ifEmpty { null }, topic.q).joinToString(" ")
         val label = "$feed/${topic.id}/$query"
-        assertEquals(label, "30", r.params["hitsPerPage"])
-        assertEquals(label, "3", r.params["page"])
-        assertEquals(label, combined.ifEmpty { null }, r.params["query"])
+        assertEquals("30", r.params["hitsPerPage"], label)
+        assertEquals("3", r.params["page"], label)
+        assertEquals(combined.ifEmpty { null }, r.params["query"], label)
         val expectedFilter =
             when {
                 feed == FeedType.TOP && combined.isEmpty() -> null
@@ -128,9 +128,9 @@ class FeedQueryTest {
                 combined.isEmpty() -> "created_at_i>$week,points>50"
                 else -> "created_at_i>$week,points>10"
             }
-        assertEquals(label, expectedFilter, r.params["numericFilters"])
-        assertEquals(label, if (expectedFilter == null) "front_page" else "story", r.params["tags"])
-        assertEquals(label, if (feed == FeedType.LATEST) "search_by_date" else "search", r.endpoint)
+        assertEquals(expectedFilter, r.params["numericFilters"], label)
+        assertEquals(if (expectedFilter == null) "front_page" else "story", r.params["tags"], label)
+        assertEquals(if (feed == FeedType.LATEST) "search_by_date" else "search", r.endpoint, label)
     }
 
     @Test

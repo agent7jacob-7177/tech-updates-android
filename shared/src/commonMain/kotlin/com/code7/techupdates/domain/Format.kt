@@ -435,8 +435,26 @@ private fun decodeEntity(body: String): String? =
         body.startsWith("#x", ignoreCase = true) -> body.drop(2).toIntOrNull(Radix.HEX)
         body.startsWith("#") -> body.drop(1).toIntOrNull()
         else -> null
-    }?.takeIf { Character.isValidCodePoint(it) }?.let { String(Character.toChars(it)) }
+    }?.takeIf { it in 0..CodePoint.MAX }?.let(::codePointToString)
         ?: NamedEntities[body]
+
+private object CodePoint {
+    const val MAX = 0x10FFFF
+    const val SUPPLEMENTARY_MIN = 0x10000
+    const val HIGH_SURROGATE_MIN = 0xD800
+    const val LOW_SURROGATE_MIN = 0xDC00
+    const val SURROGATE_BITS = 10
+    const val LOW_SURROGATE_MASK = 0x3FF
+}
+
+/** Like JVM `String(Character.toChars(cp))` for a valid code point: one char, or a surrogate pair. */
+private fun codePointToString(cp: Int): String {
+    if (cp < CodePoint.SUPPLEMENTARY_MIN) return cp.toChar().toString()
+    val v = cp - CodePoint.SUPPLEMENTARY_MIN
+    val high = (CodePoint.HIGH_SURROGATE_MIN + (v shr CodePoint.SURROGATE_BITS)).toChar()
+    val low = (CodePoint.LOW_SURROGATE_MIN + (v and CodePoint.LOW_SURROGATE_MASK)).toChar()
+    return charArrayOf(high, low).concatToString()
+}
 
 /** Decodes `&amp;`, `&#x27;`, `&#39;` etc.; unknown entities are left as they are. */
 fun decodeHtmlEntities(text: String): String =

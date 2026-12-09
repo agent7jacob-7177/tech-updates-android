@@ -1,8 +1,8 @@
 package com.code7.techupdates.domain
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class FormatTest {
     @Test
@@ -78,6 +78,7 @@ class FormatTest {
         assertEquals("a b", stripHtml("a<br>b"))
         assertEquals("link", stripHtml("""<a href="https://x.com" rel="nofollow">link</a>"""))
         assertEquals("caf\u00e9 \uD83D\uDE00", stripHtml("caf&#233; &#x1F600;"))
+        assertEquals("\uFFFF \uDBFF\uDFFF &#x110000;", decodeHtmlEntities("&#xFFFF; &#x10FFFF; &#x110000;"))
     }
 
     @Test
