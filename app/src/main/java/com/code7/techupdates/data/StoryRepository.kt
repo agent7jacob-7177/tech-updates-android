@@ -10,7 +10,7 @@ import com.code7.techupdates.domain.Story
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
 
 /**
  * A page of feed results. [fromCache] is true when served from the in-memory cache; [offline] is
@@ -82,7 +82,7 @@ class StoryRepository(
     CandidateSource {
     private val mutex = Mutex()
     private val cache = mutableMapOf<FeedQuery, Page>()
-    private val byId = ConcurrentHashMap<String, Story>()
+    private val byId = Collections.synchronizedMap(mutableMapOf<String, Story>())
 
     override fun remember(story: Story) {
         byId[story.id] = story

@@ -14,7 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.format.DateTimeComponents.Formats.RFC_1123
-import java.io.IOException
+import kotlinx.io.IOException
 
 /** Why the reader service couldn't give us article text. */
 enum class ReaderFailure {
