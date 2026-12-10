@@ -164,11 +164,17 @@ kover {
     reports {
         filters {
             excludes {
-                // Same scope as the app had before the move: Room's generated code, the DAOs and the UI
-                // (covered by the app's Robolectric and screenshot tests) are not counted.
+                // Same scope as the app had before the move: generated code (Room, the Compose resource
+                // accessors), the DAOs, the DI wiring and the UI (covered by the app's Robolectric and
+                // screenshot tests) are not counted.
                 annotatedBy("*Generated*")
                 classes("*_Impl", "*_ImplBase", "*Constructor")
-                packages("com.code7.techupdates.data.local", "com.code7.techupdates.ui")
+                classes("com.code7.techupdates.AppContainer*", "com.code7.techupdates.AppGraph")
+                packages(
+                    "com.code7.techupdates.data.local",
+                    "com.code7.techupdates.resources",
+                    "com.code7.techupdates.ui",
+                )
             }
         }
         verify {
