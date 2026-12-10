@@ -54,3 +54,18 @@ complexity:
     ignoreDefaultParameters: true
     ignoreAnnotated:
       - Composable
+
+performance:
+  ForEachOnRange:
+    active: true
+    # detekt's default test-source excludes plus the KMP host-test source set.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/androidHostTest/**'
+      - '**/jsTest/**'
+      - '**/iosTest/**'

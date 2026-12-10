@@ -9,8 +9,6 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
-import com.code7.techupdates.data.local.BackgroundFetchSettings
-import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.concurrent.TimeUnit
 
 /** Schedule of the background prefetch job, in one place. */
@@ -55,11 +53,6 @@ object BackgroundFetch {
     ): Boolean = runAttemptCount < MAX_RETRIES && (retryAfterMillis ?: 0L) <= backoffMillis(runAttemptCount)
 }
 
-/** Schedules or cancels the background job (a seam for fakes in tests). */
-fun interface PrefetchScheduler {
-    fun apply(prefs: BackgroundFetchPrefs)
-}
-
 /**
  * [PrefetchScheduler] on WorkManager: one unique periodic job. `UPDATE` keeps its timing when the
  * same settings are applied again (every app start) and swaps the constraints when they change.
@@ -80,12 +73,4 @@ class WorkManagerPrefetchScheduler(
             workManager().cancelUniqueWork(BackgroundFetch.WORK_NAME)
         }
     }
-}
-
-/** Keeps the job in line with the settings: applies them now and after every change. */
-suspend fun syncBackgroundFetch(
-    settings: BackgroundFetchSettings,
-    scheduler: PrefetchScheduler,
-) {
-    settings.backgroundFetch.distinctUntilChanged().collect(scheduler::apply)
 }

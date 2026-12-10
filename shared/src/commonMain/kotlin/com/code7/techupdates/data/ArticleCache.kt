@@ -1,6 +1,6 @@
 package com.code7.techupdates.data
 
-import android.database.SQLException
+import androidx.sqlite.SQLiteException
 import com.code7.techupdates.data.local.ArticleDao
 import com.code7.techupdates.data.local.ArticleEntity
 
@@ -24,7 +24,7 @@ object ArticleCachePolicy {
  */
 class ArticleCache(
     private val dao: ArticleDao,
-    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val nowMillis: () -> Long = ::currentTimeMillis,
     private val maxAgeMillis: Long = ArticleCachePolicy.MAX_AGE_MILLIS,
     private val maxEntries: Int = ArticleCachePolicy.MAX_ENTRIES,
     private val maxBytes: Long = ArticleCachePolicy.MAX_BYTES,
@@ -68,7 +68,7 @@ class ArticleCache(
     private suspend fun <T> orNull(block: suspend () -> T): T? =
         try {
             block()
-        } catch (_: SQLException) {
+        } catch (_: SQLiteException) {
             null
         }
 

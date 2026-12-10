@@ -3,12 +3,17 @@ package com.code7.techupdates.data
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.Story
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import kotlinx.io.IOException
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readString
+import kotlinx.io.writeString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import java.io.File
-import java.io.IOException
 
 /**
  * The last page of each feed saved on the device, so the feed opens from it when there is no network,
@@ -38,7 +43,7 @@ interface PageSnapshots {
  * without a search is kept (what the feed shows when it opens). File errors count as "nothing saved".
  */
 class FilePageSnapshots(
-    private val dir: File,
+    private val dir: Path,
 ) : PageSnapshots {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -46,7 +51,14 @@ class FilePageSnapshots(
         val file = fileFor(query) ?: return null
         return withContext(Dispatchers.IO) {
             try {
-                if (file.exists()) json.decodeFromString<PageSnapshotDto>(file.readText()).toPage() else null
+                if (SystemFileSystem.exists(
+                        file,
+                    )
+                ) {
+                    json.decodeFromString<PageSnapshotDto>(file.readText()).toPage()
+                } else {
+                    null
+                }
             } catch (_: IOException) {
                 null
             } catch (_: SerializationException) {
@@ -64,21 +76,30 @@ class FilePageSnapshots(
         val file = fileFor(query) ?: return
         withContext(Dispatchers.IO) {
             try {
-                dir.mkdirs()
-                val tmp = File(dir, "${file.name}.tmp")
+                SystemFileSystem.createDirectories(dir)
+                val tmp = Path(dir, "${file.name}.tmp")
                 tmp.writeText(json.encodeToString(PageSnapshotDto.serializer(), page.toDto()))
-                if (!tmp.renameTo(file)) tmp.delete()
+                try {
+                    SystemFileSystem.atomicMove(tmp, file)
+                } catch (e: IOException) {
+                    SystemFileSystem.delete(tmp, mustExist = false)
+                    throw e
+                }
             } catch (_: IOException) {
                 // Not saved: the next successful load tries again.
             }
         }
     }
 
-    private fun fileFor(query: FeedQuery): File? {
+    private fun fileFor(query: FeedQuery): Path? {
         if (query.query.isNotEmpty() || query.page != 0) return null
         val topic = query.topicId.ifEmpty { "all" }.replace(UnsafeChars, "_")
-        return File(dir, "${query.feed.name.lowercase()}_$topic.json")
+        return Path(dir, "${query.feed.name.lowercase()}_$topic.json")
     }
+
+    private fun Path.readText(): String = SystemFileSystem.source(this).buffered().use { it.readString() }
+
+    private fun Path.writeText(text: String) = SystemFileSystem.sink(this).buffered().use { it.writeString(text) }
 
     private companion object {
         val UnsafeChars = Regex("[^A-Za-z0-9_-]")

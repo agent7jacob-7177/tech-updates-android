@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.roborazzi)
@@ -71,17 +70,16 @@ android {
         abortOnError = true
         warningsAsErrors = false
     }
+
+    // HTTP/reader fixtures and fakes live with the data tests in :shared; the UI and worker tests use them too.
+    sourceSets["test"].resources.srcDir("../shared/src/androidHostTest/resources")
+    sourceSets["test"].kotlin.srcDir("../shared/src/androidHostTest/fixtures")
 }
 
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
     }
-}
-
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
-    arg("room.generateKotlin", "true")
 }
 
 ktlint {
@@ -106,14 +104,9 @@ roborazzi {
 kover {
     reports {
         filters {
+            // The data layer moved to :shared (covered there); what stays here is the WorkManager glue.
             includes {
-                packages("com.code7.techupdates.data")
-            }
-            excludes {
-                annotatedBy("*Generated*")
-                classes("*_Impl", "*_ImplBase")
-                classes("com.code7.techupdates.data.local.*")
-                packages("com.code7.techupdates.ui")
+                packages("com.code7.techupdates.work")
             }
         }
         verify {
@@ -147,9 +140,6 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.kotlinx.serialization.json)
 
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.datetime)
@@ -166,7 +156,6 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
-    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)

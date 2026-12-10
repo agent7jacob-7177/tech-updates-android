@@ -8,6 +8,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,7 +22,7 @@ class PageSnapshotsTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private val dir by lazy { File(tmp.root, "feed_pages") }
-    private val snapshots by lazy { FilePageSnapshots(dir) }
+    private val snapshots by lazy { FilePageSnapshots(Path(dir.path)) }
     private val page =
         Page(
             listOf(prefetchStory("1"), prefetchStory("2", url = null).copy(storyText = "<p>Ask</p>")),

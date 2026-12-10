@@ -1,9 +1,9 @@
 package com.code7.techupdates.data
 
-import androidx.room.withTransaction
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.LaterEntity
 import com.code7.techupdates.data.local.ReadEntity
+import com.code7.techupdates.data.local.inTransaction
 import com.code7.techupdates.data.local.toSnapshot
 import com.code7.techupdates.domain.Story
 import kotlinx.coroutines.flow.Flow
@@ -118,7 +118,7 @@ interface ReaderLibrary : LaterToggle {
 class LibraryRepository(
     private val db: AppDatabase,
     private val learner: LearnerStore,
-    private val now: () -> Long = System::currentTimeMillis,
+    private val now: () -> Long = ::currentTimeMillis,
 ) : LaterToggle,
     LibrarySource,
     ReaderLibrary {
@@ -154,7 +154,7 @@ class LibraryRepository(
         on: Boolean?,
     ): Boolean {
         val target =
-            db.withTransaction {
+            db.inTransaction {
                 val target = on ?: !laterDao.isLater(story.id)
                 if (target) {
                     laterDao.upsertLater(LaterEntity(story.id, story.toSnapshot(), now()))
@@ -176,8 +176,8 @@ class LibraryRepository(
         how: ReadHow,
     ): ReadReceipt? {
         val receipt =
-            db.withTransaction {
-                if (readDao.isRead(story.id)) return@withTransaction null
+            db.inTransaction {
+                if (readDao.isRead(story.id)) return@inTransaction null
                 val wasLater = laterDao.isLater(story.id)
                 readDao.upsertRead(ReadEntity(story.id, story.toSnapshot(), now(), how.id))
                 laterDao.deleteLater(story.id)
@@ -196,7 +196,7 @@ class LibraryRepository(
 
     /** Undoes [markRead]: unread, and back into "Read later" if it was there. */
     override suspend fun undoMarkRead(receipt: ReadReceipt) {
-        db.withTransaction {
+        db.inTransaction {
             readDao.deleteRead(receipt.story.id)
             if (receipt.wasLater) laterDao.upsertLater(LaterEntity(receipt.story.id, receipt.story.toSnapshot(), now()))
         }
@@ -205,7 +205,7 @@ class LibraryRepository(
 
     /** Clears the read history; returns the removed entries for [restoreRead] (undo). */
     override suspend fun clearRead(): List<ReadStory> =
-        db.withTransaction {
+        db.inTransaction {
             val all = readDao.readSnapshot()
             readDao.clearRead()
             all.map { it.toReadStory() }
@@ -213,13 +213,13 @@ class LibraryRepository(
 
     /** Undoes [clearRead]. Clearing keeps the learner's `read` signals (as JS), so nothing to restore there. */
     override suspend fun restoreRead(entries: List<ReadStory>) =
-        db.withTransaction {
+        db.inTransaction {
             entries.forEach { readDao.upsertRead(ReadEntity(it.story.id, it.story.toSnapshot(), it.readAt, it.how.id)) }
         }
 
     override suspend fun removeLater(storyId: String): SavedStory? {
         val removed =
-            db.withTransaction {
+            db.inTransaction {
                 laterDao.later(storyId)?.also { laterDao.deleteLater(storyId) }
             } ?: return null
         learner.forget(SignalKind.SAVE, storyId)
@@ -233,7 +233,7 @@ class LibraryRepository(
 
     override suspend fun removeRead(storyId: String): ReadStory? {
         val removed =
-            db.withTransaction {
+            db.inTransaction {
                 readDao.read(storyId)?.also { readDao.deleteRead(storyId) }
             } ?: return null
         learner.forget(SignalKind.READ, storyId)

@@ -1,9 +1,9 @@
 package com.code7.techupdates.data
 
-import androidx.room.withTransaction
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.ImpressionEntity
 import com.code7.techupdates.data.local.LearnerEventEntity
+import com.code7.techupdates.data.local.inTransaction
 import com.code7.techupdates.data.local.toSnapshot
 import com.code7.techupdates.domain.Story
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
 /** Room-backed [LearnerStore] (JS `tu.events` / `tu.imp`). [now] returns epoch millis. */
 class RoomLearnerStore(
     private val db: AppDatabase,
-    private val now: () -> Long = System::currentTimeMillis,
+    private val now: () -> Long = ::currentTimeMillis,
 ) : LearnerStore {
     private val dao = db.learnerDao()
     private val impressionDao = db.impressionDao()
@@ -42,7 +42,7 @@ class RoomLearnerStore(
         kind: SignalKind,
         story: Story,
     ) {
-        db.withTransaction {
+        db.inTransaction {
             val event = LearnerEventEntity(kind = kind.id, storyId = story.id, story = story.toSnapshot(), at = now())
             dao.insertEvent(event)
             dao.trimEvents(LearnerStore.MAX_EVENTS)
@@ -56,7 +56,7 @@ class RoomLearnerStore(
 
     override suspend fun recordImpression(story: Story): Boolean {
         if (!seenLock.withLock { seen.add(story.id) }) return false
-        db.withTransaction {
+        db.inTransaction {
             val count = impressionDao.impression(story.id)?.count ?: 0
             impressionDao.upsertImpression(ImpressionEntity(story.id, count + 1, story.toSnapshot(), now()))
             impressionDao.trimImpressions(LearnerStore.MAX_IMPRESSIONS)
@@ -65,7 +65,7 @@ class RoomLearnerStore(
     }
 
     override suspend fun reset() {
-        db.withTransaction {
+        db.inTransaction {
             dao.clearEvents()
             impressionDao.clearImpressions()
         }

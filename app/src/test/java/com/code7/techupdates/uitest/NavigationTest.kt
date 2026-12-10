@@ -28,10 +28,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.code7.techupdates.AppContainer
 import com.code7.techupdates.MainActivity
 import com.code7.techupdates.R
 import com.code7.techupdates.TechUpdatesApp
+import com.code7.techupdates.androidAppContainer
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.remote.Fixtures
@@ -96,7 +96,7 @@ class NavigationTest {
         val article = requireNotNull(javaClass.classLoader?.getResource(ARTICLE)).readText()
         val reader = MockEngine { respond(article) }
         app.container =
-            AppContainer(
+            androidAppContainer(
                 context = app,
                 createHnApi = { HnApi(hn) },
                 createReaderApi = { ReaderApi(reader) },

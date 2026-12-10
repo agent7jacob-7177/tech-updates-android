@@ -74,7 +74,7 @@ interface DiscussionSource {
 
 class StoryRepository(
     private val api: HnApi,
-    private val nowEpochSec: () -> Long = { System.currentTimeMillis() / MILLIS_PER_SECOND },
+    private val nowEpochSec: () -> Long = { currentTimeMillis() / MILLIS_PER_SECOND },
     private val snapshots: PageSnapshots = PageSnapshots.None,
 ) : FeedSource,
     StoryLookup,

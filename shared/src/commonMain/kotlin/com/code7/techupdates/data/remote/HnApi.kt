@@ -2,10 +2,10 @@ package com.code7.techupdates.data.remote
 
 import com.code7.techupdates.domain.SearchRequest
 import com.code7.techupdates.domain.Story
+import com.code7.techupdates.domain.urlEncode
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
@@ -22,7 +22,7 @@ data class SearchResult(
 
 /** Client for the public Hacker News Algolia API. */
 class HnApi(
-    engine: HttpClientEngine = OkHttp.create(),
+    engine: HttpClientEngine = defaultHttpEngine(),
     private val baseUrl: String = BASE_URL,
 ) {
     private val client =
@@ -60,9 +60,6 @@ class HnApi(
         const val TIMEOUT_MILLIS = 20_000L
         val JsonConfig = Json { ignoreUnknownKeys = true }
 
-        private fun String.encodePathSegment(): String =
-            java.net.URLEncoder
-                .encode(this, "UTF-8")
-                .replace("+", "%20")
+        private fun String.encodePathSegment(): String = urlEncode(this).replace("+", "%20")
     }
 }

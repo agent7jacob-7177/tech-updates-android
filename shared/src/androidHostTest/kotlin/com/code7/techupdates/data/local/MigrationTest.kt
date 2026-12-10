@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import java.io.File
 
 /**
- * Migrations between the exported schemas in `app/schemas`. Room's `MigrationTestHelper` reads the
+ * Migrations between the exported schemas in `shared/schemas`. Room's `MigrationTestHelper` reads the
  * schemas from APK assets, which Robolectric does not see, so the old version is created here from its
  * exported JSON. Opening it with the current [AppDatabase] runs the migration, and Room then checks
  * the migrated tables against the entities (it throws on any difference).
@@ -58,7 +58,7 @@ class MigrationTest {
             }
         }
 
-    /** A database file exactly as Room created it at [version], from `app/schemas/.../<version>.json`. */
+    /** A database file exactly as Room created it at [version], from `shared/schemas/.../<version>.json`. */
     private fun createFromSchema(version: Int): SQLiteDatabase {
         val schema = Json.parseToJsonElement(File(SCHEMAS, "$version.json").readText()).jsonObject
         val database = schema.getValue("database").jsonObject

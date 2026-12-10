@@ -1,8 +1,8 @@
 package com.code7.techupdates.data.remote
 
+import com.code7.techupdates.data.currentTimeMillis
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -50,10 +50,10 @@ class ReaderException(
  * Successful results are kept in a small in-memory LRU cache ([cacheSize] articles).
  */
 class ReaderApi(
-    engine: HttpClientEngine = OkHttp.create(),
+    engine: HttpClientEngine = defaultHttpEngine(),
     private val baseUrl: String = BASE_URL,
     private val cacheSize: Int = CACHE_SIZE,
-    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val nowMillis: () -> Long = ::currentTimeMillis,
 ) {
     private val client =
         HttpClient(engine) {
@@ -66,16 +66,19 @@ class ReaderApi(
         }
 
     private val mutex = Mutex()
-    private val cache =
-        object : LinkedHashMap<String, String>(cacheSize, LOAD_FACTOR, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > cacheSize
-        }
+
+    /** Least recently used first (insertion order, refreshed on every hit); guarded by [mutex]. */
+    private val cache = LinkedHashMap<String, String>()
 
     /** The article at [url] as Markdown. Throws [ReaderException] on any failure. */
     suspend fun article(url: String): String {
-        mutex.withLock { cache[url] }?.let { return it }
+        mutex.withLock { cache.remove(url)?.also { cache[url] = it } }?.let { return it }
         val md = extractMarkdown(fetch(url)) ?: throw ReaderException(ReaderFailure.EMPTY)
-        mutex.withLock { cache[url] = md }
+        mutex.withLock {
+            cache.remove(url)
+            cache[url] = md
+            while (cache.size > cacheSize) cache.remove(cache.keys.first())
+        }
         return md
     }
 
@@ -130,7 +133,6 @@ class ReaderApi(
         const val TIMEOUT_MILLIS = 30_000L
         const val CACHE_SIZE = 20
         const val MARKER = "Markdown Content:"
-        private const val LOAD_FACTOR = 0.75f
         private const val MILLIS_PER_SECOND = 1000L
         private val HTTP_OK_RANGE = 200..299
         private const val HTTP_TOO_MANY_REQUESTS = 429

@@ -8,12 +8,17 @@ import com.code7.techupdates.work.PrefetchWorkerFactory
 class TechUpdatesApp :
     Application(),
     Configuration.Provider {
-    lateinit var container: AppContainer
-        @VisibleForTesting internal set
+    /** The shared [AppGraph.container]; tests replace it before the UI starts. */
+    var container: AppContainer
+        get() = AppGraph.container
+
+        @VisibleForTesting internal set(value) {
+            AppGraph.container = value
+        }
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        container = androidAppContainer(this)
     }
 
     /** WorkManager starts on demand with this (its default initializer is removed in the manifest). */
