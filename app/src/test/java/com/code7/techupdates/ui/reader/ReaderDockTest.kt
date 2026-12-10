@@ -20,7 +20,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.code7.techupdates.R
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.reader_continue_note
+import com.code7.techupdates.resources.reader_dock_discussion
+import com.code7.techupdates.resources.reader_dock_save
+import com.code7.techupdates.resources.reader_dock_saved
+import com.code7.techupdates.resources.reader_note_failed
+import com.code7.techupdates.resources.reader_open_original
+import com.code7.techupdates.resources.reader_progress
+import com.code7.techupdates.resources.reader_save
+import com.code7.techupdates.resources.reader_unsave
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
@@ -68,9 +77,9 @@ class ReaderDockTest {
     @Test
     fun article_hasSaveCommentsAndOpenOnSite() {
         show(article)
-        tap(string(R.string.reader_save))
+        tap(string(Res.string.reader_save))
         tap(comments)
-        tap(string(R.string.reader_open_original))
+        tap(string(Res.string.reader_open_original))
         assertEquals(listOf("save", "comments", "site"), calls)
     }
 
@@ -78,51 +87,51 @@ class ReaderDockTest {
     fun save_showsItsState() {
         var state by mutableStateOf(article)
         compose.setContent { Code7Theme(dynamicColor = false) { ReaderScreen(state, actions) } }
-        compose.onNodeWithContentDescription(string(R.string.reader_save)).assertIsOff()
-        compose.onNodeWithText(string(R.string.reader_dock_save)).assertExists()
+        compose.onNodeWithContentDescription(string(Res.string.reader_save)).assertIsOff()
+        compose.onNodeWithText(string(Res.string.reader_dock_save)).assertExists()
 
         state = article.copy(isSaved = true)
-        compose.onNodeWithContentDescription(string(R.string.reader_unsave)).assertIsOn()
-        compose.onNodeWithText(string(R.string.reader_dock_saved)).assertExists()
+        compose.onNodeWithContentDescription(string(Res.string.reader_unsave)).assertIsOn()
+        compose.onNodeWithText(string(Res.string.reader_dock_saved)).assertExists()
     }
 
     @Test
     fun selfPost_primaryActionIsTheDiscussion() {
         val story = requireNotNull(article.story).story.copy(url = null)
         show(article.copy(story = ReaderStory(story), body = ReaderBody.Ready(storyHtml = "Text")))
-        compose.onNodeWithText(string(R.string.reader_dock_discussion, "230")).assertExists()
+        compose.onNodeWithText(string(Res.string.reader_dock_discussion, "230")).assertExists()
         tap(comments)
         assertEquals(listOf("comments"), calls)
-        compose.onNodeWithContentDescription(string(R.string.reader_open_original)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(Res.string.reader_open_original)).assertDoesNotExist()
     }
 
     @Test
     fun loadingStory_canStillOpenHackerNews() {
         show(ReaderUiState(storyId = "1"))
-        tap(string(R.string.reader_open_original))
+        tap(string(Res.string.reader_open_original))
         assertEquals(listOf("browser"), calls)
-        compose.onNodeWithContentDescription(string(R.string.reader_save)).assertDoesNotExist()
-        compose.onNodeWithContentDescription(string(R.string.reader_progress)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(Res.string.reader_save)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(Res.string.reader_progress)).assertDoesNotExist()
     }
 
     @Test
     fun nothingFetched_hidesTheReaderCopyNote() {
         show(article.copy(body = ReaderBody.Ready(storyHtml = null, note = ReaderNote.FETCH_FAILED)))
-        compose.onNodeWithText(string(R.string.reader_note_failed)).assertExists()
-        compose.onNodeWithText(string(R.string.reader_continue_note)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.reader_note_failed)).assertExists()
+        compose.onNodeWithText(string(Res.string.reader_continue_note)).assertDoesNotExist()
     }
 
     @Test
     fun lastLines_scrollClearOfTheDock() {
         show(article.copy(body = ReaderBody.Ready(storyHtml = "Word ".repeat(1500))))
-        val progress = compose.onNodeWithContentDescription(string(R.string.reader_progress))
+        val progress = compose.onNodeWithContentDescription(string(Res.string.reader_progress))
         progress.assertRangeInfoEquals(ProgressBarRangeInfo(0f, 0f..1f))
 
         compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_000_000f) }
         progress.assertRangeInfoEquals(ProgressBarRangeInfo(1f, 0f..1f))
-        val end = compose.onNodeWithText(string(R.string.reader_continue_note))
+        val end = compose.onNodeWithText(string(Res.string.reader_continue_note))
         val dockTop =
-            compose.onNodeWithContentDescription(string(R.string.reader_save)).getUnclippedBoundsInRoot().top
+            compose.onNodeWithContentDescription(string(Res.string.reader_save)).getUnclippedBoundsInRoot().top
         assertTrue(end.getUnclippedBoundsInRoot().bottom <= dockTop)
     }
 }

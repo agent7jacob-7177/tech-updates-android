@@ -2,41 +2,30 @@ package com.code7.techupdates
 
 import android.content.Intent
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.code7.techupdates.domain.DeepLink
-import com.code7.techupdates.domain.Density
-import com.code7.techupdates.domain.ThemeMode
-import com.code7.techupdates.ui.AppRoot
-import com.code7.techupdates.ui.theme.Code7Theme
-import com.code7.techupdates.ui.theme.LocalDensityMode
+import com.code7.techupdates.ui.App
+import com.code7.techupdates.ui.appearance
 import com.code7.techupdates.work.syncBackgroundFetch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** Android shell around the shared [App]: splash, edge-to-edge system bars, deep links, background job. */
 class MainActivity : ComponentActivity() {
-    private data class Appearance(
-        val themeMode: ThemeMode,
-        val dynamicColor: Boolean,
-        val density: Density,
-    )
-
-    /** Story id from a web reader link, waiting to be opened by [AppRoot]. */
+    /** Story id from a web reader link, waiting to be opened by the app's navigation. */
     private val pendingStoryId = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,9 +38,7 @@ class MainActivity : ComponentActivity() {
         val settings = container.settings
         // Schedules or cancels the background prefetch job now and whenever its settings change.
         lifecycleScope.launch(Dispatchers.Default) { syncBackgroundFetch(settings, container.prefetchScheduler) }
-        val appearance =
-            combine(settings.themeMode, settings.dynamicColor, settings.density, ::Appearance)
-                .stateIn(lifecycleScope, SharingStarted.Eagerly, null)
+        val appearance = settings.appearance().stateIn(lifecycleScope, SharingStarted.Eagerly, null)
         // Keep the splash up until the stored theme is known, so the app never flashes the wrong one.
         splash.setKeepOnScreenCondition { appearance.value == null }
 
@@ -68,14 +55,12 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             val storyId by pendingStoryId.collectAsStateWithLifecycle()
-            Code7Theme(
+            App(
+                appearance = current,
                 darkTheme = darkTheme,
-                dynamicColor = current.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-            ) {
-                CompositionLocalProvider(LocalDensityMode provides current.density) {
-                    AppRoot(deepLinkStoryId = storyId, onDeepLinkHandled = { pendingStoryId.value = null })
-                }
-            }
+                deepLinkStoryId = storyId,
+                onDeepLinkHandled = { pendingStoryId.value = null },
+            )
         }
     }
 

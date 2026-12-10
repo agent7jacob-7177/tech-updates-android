@@ -1,6 +1,5 @@
 package com.code7.techupdates.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -12,8 +11,23 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.MainActivity
-import com.code7.techupdates.R
 import com.code7.techupdates.recommender.Ranking
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.feed_error_title
+import com.code7.techupdates.resources.feed_retry
+import com.code7.techupdates.resources.for_you_progress
+import com.code7.techupdates.resources.for_you_teach_title
+import com.code7.techupdates.resources.icon_back
+import com.code7.techupdates.resources.library_later_empty_title
+import com.code7.techupdates.resources.nav_for_you
+import com.code7.techupdates.resources.nav_library
+import com.code7.techupdates.resources.nav_news
+import com.code7.techupdates.resources.nav_settings
+import com.code7.techupdates.resources.reader_open_original
+import com.code7.techupdates.resources.settings_section_appearance
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,16 +46,16 @@ class ScreenSmokeTests {
         compose.enableAccessibilityChecks()
         await(hasText(FakeAppRule.FIRST_STORY))
         await(hasText(FakeAppRule.SECOND_STORY))
-        clickable(R.string.nav_news).assertIsSelected()
+        clickable(Res.string.nav_news).assertIsSelected()
     }
 
     @Test
     @Offline
     fun launch_offline_showsErrorState() {
         compose.enableAccessibilityChecks()
-        await(hasText(string(R.string.feed_error_title)))
-        clickable(R.string.feed_retry).assertIsDisplayed()
-        clickable(R.string.nav_news).assertIsSelected()
+        await(hasText(string(Res.string.feed_error_title)))
+        clickable(Res.string.feed_retry).assertIsDisplayed()
+        clickable(Res.string.nav_news).assertIsSelected()
     }
 
     @Test
@@ -51,60 +65,58 @@ class ScreenSmokeTests {
         compose.onNode(hasText(FakeAppRule.FIRST_STORY)).performClick()
 
         await(hasText(FakeAppRule.ARTICLE_TEXT, substring = true))
-        await(hasContentDescription(string(R.string.reader_open_original)))
+        await(hasContentDescription(string(Res.string.reader_open_original)))
         // The reader is full screen; this also waits for the feed to leave after the transition.
-        awaitGone(hasText(string(R.string.nav_library)))
+        awaitGone(hasText(string(Res.string.nav_library)))
 
-        compose.onNode(hasContentDescription(string(R.string.icon_back))).performClick()
-        awaitGone(hasContentDescription(string(R.string.reader_open_original)))
-        await(hasText(string(R.string.nav_library)))
-        clickable(R.string.nav_news).assertIsSelected()
+        compose.onNode(hasContentDescription(string(Res.string.icon_back))).performClick()
+        awaitGone(hasContentDescription(string(Res.string.reader_open_original)))
+        await(hasText(string(Res.string.nav_library)))
+        clickable(Res.string.nav_news).assertIsSelected()
     }
 
     @Test
     fun bottomBar_opensLibrary_andReturnsToNews() {
         compose.enableAccessibilityChecks()
         await(hasText(FakeAppRule.FIRST_STORY))
-        clickable(R.string.nav_library).performClick()
-        await(hasText(string(R.string.library_later_empty_title)))
+        clickable(Res.string.nav_library).performClick()
+        await(hasText(string(Res.string.library_later_empty_title)))
         awaitGone(hasText(FakeAppRule.FIRST_STORY))
-        clickable(R.string.nav_library).assertIsSelected()
+        clickable(Res.string.nav_library).assertIsSelected()
 
-        clickable(R.string.nav_news).performClick()
+        clickable(Res.string.nav_news).performClick()
         await(hasText(FakeAppRule.FIRST_STORY))
-        clickable(R.string.nav_news).assertIsSelected()
+        clickable(Res.string.nav_news).assertIsSelected()
     }
 
     @Test
     fun forYouTab_showsColdStartPanel() {
         compose.enableAccessibilityChecks()
         await(hasText(FakeAppRule.FIRST_STORY))
-        clickable(R.string.nav_for_you).performClick()
+        clickable(Res.string.nav_for_you).performClick()
 
-        await(hasText(string(R.string.for_you_teach_title)))
-        await(hasText(string(R.string.for_you_progress, 0, Ranking.MIN_SIGNALS)))
-        clickable(R.string.nav_for_you).assertIsSelected()
+        await(hasText(string(Res.string.for_you_teach_title)))
+        await(hasText(string(Res.string.for_you_progress, 0, Ranking.MIN_SIGNALS)))
+        clickable(Res.string.nav_for_you).assertIsSelected()
     }
 
     @Test
     fun bottomBar_opensSettings() {
         compose.enableAccessibilityChecks()
         await(hasText(FakeAppRule.FIRST_STORY))
-        clickable(R.string.nav_settings).performClick()
+        clickable(Res.string.nav_settings).performClick()
 
-        await(hasText(string(R.string.settings_section_appearance)))
-        compose.onNode(hasText(string(R.string.settings_section_appearance))).assertIsDisplayed()
-        clickable(R.string.nav_settings).assertIsSelected()
+        await(hasText(string(Res.string.settings_section_appearance)))
+        compose.onNode(hasText(string(Res.string.settings_section_appearance))).assertIsDisplayed()
+        clickable(Res.string.nav_settings).assertIsSelected()
     }
 
     private fun string(
-        @StringRes id: Int,
+        res: StringResource,
         vararg args: Any,
-    ): String = compose.activity.getString(id, *args)
+    ): String = runBlocking { getString(res, *args) }
 
-    private fun clickable(
-        @StringRes label: Int,
-    ) = compose.onNode(hasText(string(label)) and hasClickAction())
+    private fun clickable(label: StringResource) = compose.onNode(hasText(string(label)) and hasClickAction())
 
     /** Waits for work outside Compose's clock (Ktor, Room, Markdown parsing) to show a matching node. */
     private fun await(matcher: SemanticsMatcher) =

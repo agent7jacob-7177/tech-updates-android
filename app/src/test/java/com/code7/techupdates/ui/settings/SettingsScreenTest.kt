@@ -23,16 +23,40 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.AppLinks
-import com.code7.techupdates.R
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.icon_back
+import com.code7.techupdates.resources.nav_settings
+import com.code7.techupdates.resources.settings_background_download
+import com.code7.techupdates.resources.settings_cancel
+import com.code7.techupdates.resources.settings_density_comfortable
+import com.code7.techupdates.resources.settings_density_compact
+import com.code7.techupdates.resources.settings_dynamic_color
+import com.code7.techupdates.resources.settings_dynamic_color_unsupported
+import com.code7.techupdates.resources.settings_mobile_data
+import com.code7.techupdates.resources.settings_privacy
+import com.code7.techupdates.resources.settings_reset_confirm
+import com.code7.techupdates.resources.settings_reset_done
+import com.code7.techupdates.resources.settings_reset_message
+import com.code7.techupdates.resources.settings_reset_row
+import com.code7.techupdates.resources.settings_section_about
+import com.code7.techupdates.resources.settings_section_appearance
+import com.code7.techupdates.resources.settings_section_downloads
+import com.code7.techupdates.resources.settings_section_for_you
+import com.code7.techupdates.resources.settings_source
+import com.code7.techupdates.resources.settings_theme_dark
+import com.code7.techupdates.resources.settings_theme_light
+import com.code7.techupdates.resources.settings_theme_system_short
+import com.code7.techupdates.resources.settings_version_footer
 import com.code7.techupdates.ui.foryou.FakeLearnerData
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitText
 import com.code7.techupdates.uitest.string
+import org.jetbrains.compose.resources.StringResource
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -65,22 +89,23 @@ class SettingsScreenTest {
         compose.waitForIdle()
     }
 
-    private fun dialogButton(label: Int) = compose.onNode(hasText(string(label)) and hasAnyAncestor(isDialog()))
+    private fun dialogButton(label: StringResource) =
+        compose.onNode(hasText(string(label)) and hasAnyAncestor(isDialog()))
 
     @Test
     fun topLevelScreen_hasNoBackArrow() {
         launch()
-        compose.onNodeWithText(string(R.string.nav_settings)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(string(R.string.icon_back)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.nav_settings)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).assertDoesNotExist()
     }
 
     @Test
     fun themeSelection_persistsInStore() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_theme_system_short)).assertIsSelected()
-        compose.onNodeWithText(string(R.string.settings_theme_dark)).performClick()
+        compose.onNodeWithText(string(Res.string.settings_theme_system_short)).assertIsSelected()
+        compose.onNodeWithText(string(Res.string.settings_theme_dark)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(string(R.string.settings_theme_dark)).assertIsSelected()
+        compose.onNodeWithText(string(Res.string.settings_theme_dark)).assertIsSelected()
         assertEquals(ThemeMode.DARK, appearance.themeMode.value)
     }
 
@@ -88,21 +113,21 @@ class SettingsScreenTest {
     fun storedTheme_isSelectedOnOpen() {
         appearance.themeMode.value = ThemeMode.LIGHT
         launch()
-        compose.onNodeWithText(string(R.string.settings_theme_light)).assertIsSelected()
-        compose.onNodeWithText(string(R.string.settings_version_footer, "v1.2.3 (4)")).assertExists()
+        compose.onNodeWithText(string(Res.string.settings_theme_light)).assertIsSelected()
+        compose.onNodeWithText(string(Res.string.settings_version_footer, "v1.2.3 (4)")).assertExists()
     }
 
     @Test
     fun densitySelection_persistsInStore() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_density_comfortable)).assertIsSelected()
-        compose.onNodeWithText(string(R.string.settings_density_compact)).assertIsNotSelected().performClick()
+        compose.onNodeWithText(string(Res.string.settings_density_comfortable)).assertIsSelected()
+        compose.onNodeWithText(string(Res.string.settings_density_compact)).assertIsNotSelected().performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(string(R.string.settings_density_compact)).assertIsSelected()
-        compose.onNodeWithText(string(R.string.settings_density_comfortable)).assertIsNotSelected()
+        compose.onNodeWithText(string(Res.string.settings_density_compact)).assertIsSelected()
+        compose.onNodeWithText(string(Res.string.settings_density_comfortable)).assertIsNotSelected()
         assertEquals(Density.COMPACT, appearance.density.value)
         // The other segmented control is untouched.
-        compose.onNodeWithText(string(R.string.settings_theme_system_short)).assertIsSelected()
+        compose.onNodeWithText(string(Res.string.settings_theme_system_short)).assertIsSelected()
         assertEquals(ThemeMode.SYSTEM, appearance.themeMode.value)
     }
 
@@ -110,18 +135,18 @@ class SettingsScreenTest {
     fun storedDensity_isSelectedOnOpen() {
         appearance.density.value = Density.COMPACT
         launch()
-        compose.onNodeWithText(string(R.string.settings_density_compact)).assertIsSelected()
+        compose.onNodeWithText(string(Res.string.settings_density_compact)).assertIsSelected()
     }
 
     @Test
     fun choices_areTouchSizedTabs() {
         launch()
         listOf(
-            R.string.settings_theme_system_short,
-            R.string.settings_theme_light,
-            R.string.settings_theme_dark,
-            R.string.settings_density_comfortable,
-            R.string.settings_density_compact,
+            Res.string.settings_theme_system_short,
+            Res.string.settings_theme_light,
+            Res.string.settings_theme_dark,
+            Res.string.settings_density_comfortable,
+            Res.string.settings_density_compact,
         ).forEach {
             compose
                 .onNodeWithText(string(it))
@@ -134,10 +159,10 @@ class SettingsScreenTest {
     fun rows_areTouchSized() {
         launch()
         listOf(
-            R.string.settings_dynamic_color,
-            R.string.settings_reset_row,
-            R.string.settings_source,
-            R.string.settings_privacy,
+            Res.string.settings_dynamic_color,
+            Res.string.settings_reset_row,
+            Res.string.settings_source,
+            Res.string.settings_privacy,
         ).forEach { compose.onNodeWithText(string(it)).assertHeightIsAtLeast(48.dp) }
     }
 
@@ -145,26 +170,26 @@ class SettingsScreenTest {
     fun sectionLabels_areHeadingsReadAsWritten() {
         launch()
         listOf(
-            R.string.settings_section_appearance,
-            R.string.settings_section_downloads,
-            R.string.settings_section_for_you,
-            R.string.settings_section_about,
+            Res.string.settings_section_appearance,
+            Res.string.settings_section_downloads,
+            Res.string.settings_section_for_you,
+            Res.string.settings_section_about,
         ).forEach { compose.onNode(hasText(string(it)) and isHeading()).assertExists() }
     }
 
     @Test
     fun dynamicColor_togglesTheStore() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_dynamic_color)).assertIsOff().performClick()
-        compose.onNodeWithText(string(R.string.settings_dynamic_color)).assertIsOn()
+        compose.onNodeWithText(string(Res.string.settings_dynamic_color)).assertIsOff().performClick()
+        compose.onNodeWithText(string(Res.string.settings_dynamic_color)).assertIsOn()
         assertEquals(true, appearance.dynamicColor.value)
     }
 
     @Test
     fun backgroundDownload_switchesTheStore() {
         launch()
-        val download = compose.onNodeWithText(string(R.string.settings_background_download))
-        val mobile = compose.onNodeWithText(string(R.string.settings_mobile_data))
+        val download = compose.onNodeWithText(string(Res.string.settings_background_download))
+        val mobile = compose.onNodeWithText(string(Res.string.settings_mobile_data))
         download.performScrollTo().assertIsOn()
         mobile.performScrollTo().assertIsOff().performClick()
         mobile.assertIsOn()
@@ -179,8 +204,8 @@ class SettingsScreenTest {
     @Test
     fun dynamicColor_isDisabledWhenUnsupported() {
         launch(dynamicColorSupported = false)
-        compose.onNodeWithText(string(R.string.settings_dynamic_color)).assertIsNotEnabled().assertIsOff()
-        compose.onNodeWithText(string(R.string.settings_dynamic_color_unsupported)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.settings_dynamic_color)).assertIsNotEnabled().assertIsOff()
+        compose.onNodeWithText(string(Res.string.settings_dynamic_color_unsupported)).assertIsDisplayed()
     }
 
     @Test
@@ -191,27 +216,27 @@ class SettingsScreenTest {
                 SettingsScreen(SettingsUiState(isLoading = false), SettingsActions(onOpenLink = { opened += it }))
             }
         }
-        compose.onNodeWithText(string(R.string.settings_source)).performScrollTo().performClick()
-        compose.onNodeWithText(string(R.string.settings_privacy)).performScrollTo().performClick()
+        compose.onNodeWithText(string(Res.string.settings_source)).performScrollTo().performClick()
+        compose.onNodeWithText(string(Res.string.settings_privacy)).performScrollTo().performClick()
         assertEquals(listOf(AppLinks.SOURCE_REPO, AppLinks.PRIVACY_POLICY), opened)
     }
 
     @Test
     fun resetLearning_cancelKeepsModel() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_reset_row)).performClick()
-        compose.onNodeWithText(string(R.string.settings_reset_message)).assertIsDisplayed()
-        dialogButton(R.string.settings_cancel).performClick()
-        compose.onNodeWithText(string(R.string.settings_reset_message)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.settings_reset_row)).performClick()
+        compose.onNodeWithText(string(Res.string.settings_reset_message)).assertIsDisplayed()
+        dialogButton(Res.string.settings_cancel).performClick()
+        compose.onNodeWithText(string(Res.string.settings_reset_message)).assertDoesNotExist()
         assertEquals(0, learner.resets)
     }
 
     @Test
     fun resetLearning_confirmResetsAndShowsSnackbar() {
         launch()
-        compose.onNodeWithText(string(R.string.settings_reset_row)).performClick()
-        dialogButton(R.string.settings_reset_confirm).performClick()
-        compose.awaitText(string(R.string.settings_reset_done))
+        compose.onNodeWithText(string(Res.string.settings_reset_row)).performClick()
+        dialogButton(Res.string.settings_reset_confirm).performClick()
+        compose.awaitText(string(Res.string.settings_reset_done))
         assertEquals(1, learner.resets)
     }
 }

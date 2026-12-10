@@ -23,7 +23,16 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.code7.techupdates.R
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.card_read_later
+import com.code7.techupdates.resources.feed_saved_later
+import com.code7.techupdates.resources.feed_search_close
+import com.code7.techupdates.resources.feed_search_open
+import com.code7.techupdates.resources.feed_undo
+import com.code7.techupdates.resources.swipe_mark_read
+import com.code7.techupdates.resources.swipe_marked_read
+import com.code7.techupdates.resources.swipe_read_later
+import com.code7.techupdates.resources.topic_programming
 import com.code7.techupdates.ui.feed.FakeLibrary
 import com.code7.techupdates.ui.feed.FeedViewModel
 import com.code7.techupdates.ui.feed.story
@@ -90,13 +99,13 @@ class ForYouScreenTest {
     @Test
     fun search_filtersThePicks_andClosingRestoresThem() {
         launch()
-        compose.onNodeWithContentDescription(string(R.string.feed_search_open)).performClick()
+        compose.onNodeWithContentDescription(string(Res.string.feed_search_open)).performClick()
         compose.onNode(hasSetTextAction()).performTextInput(" browser ")
         passDebounce()
         compose.awaitNoText(RUST)
         compose.awaitText(BROWSER)
 
-        compose.onNodeWithContentDescription(string(R.string.feed_search_close)).performClick()
+        compose.onNodeWithContentDescription(string(Res.string.feed_search_close)).performClick()
         passDebounce()
         compose.awaitText(RUST)
         compose.onNodeWithText("code7/updates").assertIsDisplayed()
@@ -105,7 +114,7 @@ class ForYouScreenTest {
     @Test
     fun topicChip_filtersThePicks() {
         launch()
-        val chip = compose.onNode(hasText(string(R.string.topic_programming)) and hasClickAction() and isSelectable())
+        val chip = compose.onNode(hasText(string(Res.string.topic_programming)) and hasClickAction() and isSelectable())
         chip.performScrollTo().performClick()
         compose.awaitNoText(BROWSER)
         chip.assertIsSelected()
@@ -126,10 +135,10 @@ class ForYouScreenTest {
     @Test
     fun bookmark_savesWithUndo() {
         launch()
-        compose.onAllNodesWithContentDescription(string(R.string.card_read_later)).onFirst().performClick()
-        compose.awaitText(string(R.string.feed_saved_later))
+        compose.onAllNodesWithContentDescription(string(Res.string.card_read_later)).onFirst().performClick()
+        compose.awaitText(string(Res.string.feed_saved_later))
         assertEquals(1, library.later.value.size)
-        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitCondition { library.later.value.isEmpty() }
     }
 
@@ -137,9 +146,9 @@ class ForYouScreenTest {
     fun swipeRight_saves_andUndoReverts() {
         launch()
         compose.onNodeWithText(RUST).performTouchInput { swipeRight() }
-        compose.awaitText(string(R.string.feed_saved_later))
+        compose.awaitText(string(Res.string.feed_saved_later))
         assertEquals(setOf("1"), library.later.value)
-        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitCondition { library.later.value.isEmpty() }
     }
 
@@ -147,10 +156,10 @@ class ForYouScreenTest {
     fun swipeLeft_marksRead_andUndoBringsThePickBack() {
         launch()
         compose.onNodeWithText(RUST).performTouchInput { swipeLeft() }
-        compose.awaitText(string(R.string.swipe_marked_read))
+        compose.awaitText(string(Res.string.swipe_marked_read))
         compose.awaitNoText(RUST)
         assertEquals(setOf("1"), library.read.value)
-        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitText(RUST)
         assertEquals(emptySet<String>(), library.read.value)
     }
@@ -163,9 +172,9 @@ class ForYouScreenTest {
                 SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasClickAction() and
                     hasContentDescription(RUST, substring = true),
             )
-        compose.performCustomAction(row, string(R.string.swipe_read_later))
+        compose.performCustomAction(row, string(Res.string.swipe_read_later))
         assertEquals(setOf("1"), library.later.value)
-        compose.performCustomAction(row, string(R.string.swipe_mark_read))
+        compose.performCustomAction(row, string(Res.string.swipe_mark_read))
         assertEquals(setOf("1"), library.read.value)
     }
 

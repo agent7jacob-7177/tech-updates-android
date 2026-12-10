@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.code7.techupdates.AppContainer
 import com.code7.techupdates.TechUpdatesApp
+import com.code7.techupdates.androidAppContainer
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.remote.HnApi
@@ -49,7 +50,7 @@ class FakeAppRule : TestWatcher() {
         val reader = MockEngine { respond(ARTICLE) }
         database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         app.container =
-            AppContainer(
+            androidAppContainer(
                 context = app,
                 createHnApi = { HnApi(hn) },
                 createReaderApi = { ReaderApi(reader) },

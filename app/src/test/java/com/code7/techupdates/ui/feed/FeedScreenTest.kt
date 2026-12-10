@@ -37,8 +37,33 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.code7.techupdates.R
 import com.code7.techupdates.domain.FeedType
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.card_read_later
+import com.code7.techupdates.resources.card_remove_later
+import com.code7.techupdates.resources.feed_empty_subtitle
+import com.code7.techupdates.resources.feed_empty_title
+import com.code7.techupdates.resources.feed_error_title
+import com.code7.techupdates.resources.feed_more_options
+import com.code7.techupdates.resources.feed_offline_banner
+import com.code7.techupdates.resources.feed_removed_later
+import com.code7.techupdates.resources.feed_retry
+import com.code7.techupdates.resources.feed_saved_later
+import com.code7.techupdates.resources.feed_search_clear
+import com.code7.techupdates.resources.feed_search_close
+import com.code7.techupdates.resources.feed_search_hint
+import com.code7.techupdates.resources.feed_search_open
+import com.code7.techupdates.resources.feed_tab_latest
+import com.code7.techupdates.resources.feed_tab_this_week
+import com.code7.techupdates.resources.feed_tab_top
+import com.code7.techupdates.resources.feed_undo
+import com.code7.techupdates.resources.nav_for_you
+import com.code7.techupdates.resources.swipe_mark_read
+import com.code7.techupdates.resources.swipe_marked_read
+import com.code7.techupdates.resources.swipe_read_later
+import com.code7.techupdates.resources.swipe_remove_later
+import com.code7.techupdates.resources.topic_all
+import com.code7.techupdates.resources.topic_security
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiFixtures
@@ -48,6 +73,7 @@ import com.code7.techupdates.uitest.awaitNoText
 import com.code7.techupdates.uitest.awaitText
 import com.code7.techupdates.uitest.performCustomAction
 import com.code7.techupdates.uitest.string
+import org.jetbrains.compose.resources.StringResource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -88,7 +114,7 @@ class FeedScreenTest {
         compose.waitForIdle()
     }
 
-    private fun tab(label: Int) = compose.onNode(hasText(string(label)) and hasClickAction())
+    private fun tab(label: StringResource) = compose.onNode(hasText(string(label)) and hasClickAction())
 
     @Test
     fun list_rendersTitles_andCardTapOpensStory() {
@@ -101,27 +127,27 @@ class FeedScreenTest {
     @Test
     fun tabs_switchFeeds() {
         launch()
-        tab(R.string.feed_tab_top).assertIsSelected()
+        tab(Res.string.feed_tab_top).assertIsSelected()
 
-        tab(R.string.feed_tab_latest).performClick()
+        tab(Res.string.feed_tab_latest).performClick()
         compose.waitForIdle()
-        tab(R.string.feed_tab_latest).assertIsSelected()
+        tab(Res.string.feed_tab_latest).assertIsSelected()
         assertEquals(FeedType.LATEST, source.lastQuery.feed)
 
-        tab(R.string.feed_tab_this_week).performClick()
+        tab(Res.string.feed_tab_this_week).performClick()
         compose.waitForIdle()
         assertEquals(FeedType.WEEK, source.lastQuery.feed)
         assertEquals("week", settings.selectedFeed.value)
-        compose.onNodeWithText(string(R.string.nav_for_you)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.nav_for_you)).assertDoesNotExist()
     }
 
     @Test
     fun topicChip_selectsTopicAndReloads() {
         launch()
-        tab(R.string.topic_all).assertIsSelected()
-        tab(R.string.topic_security).performScrollTo().performClick()
+        tab(Res.string.topic_all).assertIsSelected()
+        tab(Res.string.topic_security).performScrollTo().performClick()
         compose.waitForIdle()
-        tab(R.string.topic_security).assertIsSelected()
+        tab(Res.string.topic_security).assertIsSelected()
         assertEquals("Security", source.lastQuery.topicId)
         assertEquals("Security", settings.selectedTopic.value)
     }
@@ -129,27 +155,27 @@ class FeedScreenTest {
     @Test
     fun bookmark_toggles_andUndoReverts() {
         launch()
-        compose.onAllNodesWithContentDescription(string(R.string.card_read_later)).onFirst().performClick()
-        compose.awaitText(string(R.string.feed_saved_later))
-        compose.onNodeWithContentDescription(string(R.string.card_remove_later)).assertIsDisplayed()
+        compose.onAllNodesWithContentDescription(string(Res.string.card_read_later)).onFirst().performClick()
+        compose.awaitText(string(Res.string.feed_saved_later))
+        compose.onNodeWithContentDescription(string(Res.string.card_remove_later)).assertIsDisplayed()
         assertEquals(setOf("1"), library.later.value)
 
-        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitCondition { library.later.value.isEmpty() }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription(string(R.string.card_remove_later)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(Res.string.card_remove_later)).assertDoesNotExist()
     }
 
     @Test
     fun swipeRight_saves_andUndoReverts() {
         launch()
         compose.onNodeWithText("Story 1").performTouchInput { swipeRight() }
-        compose.awaitText(string(R.string.feed_saved_later))
+        compose.awaitText(string(Res.string.feed_saved_later))
         assertEquals(setOf("1"), library.later.value)
         // The row is back in its place.
         compose.onNodeWithText("Story 1").assertIsDisplayed().assertLeftPositionInRootIsEqualTo(0.dp)
 
-        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitCondition { library.later.value.isEmpty() }
     }
 
@@ -158,10 +184,10 @@ class FeedScreenTest {
         library.later.value = setOf("1")
         launch()
         compose.onNodeWithText("Story 1").performTouchInput { swipeRight() }
-        compose.awaitText(string(R.string.feed_removed_later))
+        compose.awaitText(string(Res.string.feed_removed_later))
         assertEquals(emptySet<String>(), library.later.value)
 
-        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitCondition { library.later.value == setOf("1") }
     }
 
@@ -169,11 +195,11 @@ class FeedScreenTest {
     fun swipeLeft_marksRead_andUndoBringsTheRowBackInPlace() {
         launch()
         compose.onNodeWithText("Story 1").performTouchInput { swipeLeft() }
-        compose.awaitText(string(R.string.swipe_marked_read))
+        compose.awaitText(string(Res.string.swipe_marked_read))
         compose.awaitNoText("Story 1")
         assertEquals(setOf("1"), library.read.value)
 
-        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitText("Story 1")
         compose.onNodeWithText("Story 1").assertIsDisplayed().assertLeftPositionInRootIsEqualTo(0.dp)
         assertEquals(emptySet<String>(), library.read.value)
@@ -188,17 +214,17 @@ class FeedScreenTest {
     @Test
     fun swipes_areAccessibilityActions_withUndo() {
         launch()
-        compose.performCustomAction(row("Story 2"), string(R.string.swipe_read_later))
-        compose.awaitText(string(R.string.feed_saved_later))
+        compose.performCustomAction(row("Story 2"), string(Res.string.swipe_read_later))
+        compose.awaitText(string(Res.string.feed_saved_later))
         assertEquals(setOf("2"), library.later.value)
-        compose.performCustomAction(row("Story 2"), string(R.string.swipe_remove_later))
-        compose.awaitText(string(R.string.feed_removed_later))
+        compose.performCustomAction(row("Story 2"), string(Res.string.swipe_remove_later))
+        compose.awaitText(string(Res.string.feed_removed_later))
         assertEquals(emptySet<String>(), library.later.value)
 
-        compose.performCustomAction(row("Story 2"), string(R.string.swipe_mark_read))
-        compose.awaitText(string(R.string.swipe_marked_read))
+        compose.performCustomAction(row("Story 2"), string(Res.string.swipe_mark_read))
+        compose.awaitText(string(Res.string.swipe_marked_read))
         compose.awaitNoText("Story 2")
-        compose.onNodeWithText(string(R.string.feed_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitText("Story 2")
     }
 
@@ -206,13 +232,13 @@ class FeedScreenTest {
     fun error_retryReloads() {
         source.responses[0] = Result.failure(IOException("offline"))
         launch()
-        compose.onNodeWithText(string(R.string.feed_error_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.feed_error_title)).assertIsDisplayed()
 
         source.responses[0] = Result.success(page("7"))
-        compose.onNodeWithText(string(R.string.feed_retry)).performClick()
+        compose.onNodeWithText(string(Res.string.feed_retry)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Story 7").assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.feed_error_title)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.feed_error_title)).assertDoesNotExist()
         assertEquals(true, source.requests.last().second)
     }
 
@@ -220,8 +246,8 @@ class FeedScreenTest {
     fun emptyFeed_showsEmptyState() {
         source.responses[0] = Result.success(page())
         launch()
-        compose.onNodeWithText(string(R.string.feed_empty_title)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.feed_empty_subtitle)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.feed_empty_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.feed_empty_subtitle)).assertIsDisplayed()
     }
 
     @Test
@@ -229,12 +255,12 @@ class FeedScreenTest {
         // The saved page was fetched at 500s, two hours before NOW.
         source.responses[0] = Result.success(page("1", offline = true))
         launch()
-        compose.onNodeWithText(string(R.string.feed_offline_banner, "2h ago")).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.feed_offline_banner, "2h ago")).assertIsDisplayed()
         compose.onNodeWithText("Story 1").assertIsDisplayed()
     }
 
     private fun openSearch() {
-        compose.onNodeWithContentDescription(string(R.string.feed_search_open)).performClick()
+        compose.onNodeWithContentDescription(string(Res.string.feed_search_open)).performClick()
         compose.waitForIdle()
     }
 
@@ -251,7 +277,7 @@ class FeedScreenTest {
     fun topBar_showsWordmark_withoutAnOverflowMenu() {
         launch()
         compose.onNodeWithText("code7/updates").assertIsDisplayed()
-        compose.onNodeWithContentDescription(string(R.string.feed_more_options)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(Res.string.feed_more_options)).assertDoesNotExist()
     }
 
     @Test
@@ -259,15 +285,15 @@ class FeedScreenTest {
         launch()
         openSearch()
         compose.onNodeWithText("code7/updates").assertDoesNotExist()
-        tab(R.string.feed_tab_top).assertDoesNotExist()
+        tab(Res.string.feed_tab_top).assertDoesNotExist()
         compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput(" linux ")
         awaitQuery("linux")
         compose.awaitText("2 results · last 7 days · sorted by points")
 
-        compose.onNodeWithContentDescription(string(R.string.feed_search_close)).performClick()
+        compose.onNodeWithContentDescription(string(Res.string.feed_search_close)).performClick()
         awaitQuery("")
         compose.onNodeWithText("code7/updates").assertIsDisplayed()
-        tab(R.string.feed_tab_top).assertIsSelected()
+        tab(Res.string.feed_tab_top).assertIsSelected()
         compose.onNode(hasText("2 results", substring = true)).assertDoesNotExist()
     }
 
@@ -275,14 +301,14 @@ class FeedScreenTest {
     fun search_clearButton_emptiesTheField_andKeepsItOpen() {
         launch()
         openSearch()
-        val clear = compose.onNodeWithContentDescription(string(R.string.feed_search_clear))
+        val clear = compose.onNodeWithContentDescription(string(Res.string.feed_search_clear))
         clear.assertDoesNotExist()
         compose.onNode(hasSetTextAction()).performTextInput("linux")
         clear.assertHasClickAction().assertTouchHeightIsEqualTo(48.dp).assertTouchWidthIsEqualTo(48.dp)
         clear.performClick()
         compose.onNode(hasSetTextAction()).assert(hasTyped("")).assertIsFocused()
         clear.assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.feed_search_hint)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.feed_search_hint)).assertIsDisplayed()
     }
 
     @Test

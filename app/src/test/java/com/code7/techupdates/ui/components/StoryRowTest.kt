@@ -21,8 +21,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.code7.techupdates.R
 import com.code7.techupdates.domain.Density
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.card_comments
+import com.code7.techupdates.resources.card_read_later
+import com.code7.techupdates.resources.card_remove_later
+import com.code7.techupdates.resources.story_row_open
+import com.code7.techupdates.resources.story_row_points
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -91,7 +96,7 @@ class StoryRowTest {
 
     private fun pointsColor(points: Int): Color {
         show(card(points))
-        return text(string(R.string.story_row_points, "$points"))
+        return text(string(Res.string.story_row_points, "$points"))
             .textLayout()
             .layoutInput.style.color
     }
@@ -129,7 +134,7 @@ class StoryRowTest {
         show(card(title = longTitle), rank = 1, density = Density.COMPACT)
         assertEquals(1, text(longTitle).textLayout().lineCount)
         text(base.domain).assertIsDisplayed()
-        text(string(R.string.story_row_points, "87")).assertIsDisplayed()
+        text(string(Res.string.story_row_points, "87")).assertIsDisplayed()
     }
 
     @Test
@@ -139,7 +144,7 @@ class StoryRowTest {
         val description = "${story.title} · ${base.domain} · 87 points · 1 comments"
         val row = compose.onNode(hasContentDescription(description) and hasClickAction())
         assertEquals(
-            string(R.string.story_row_open),
+            string(Res.string.story_row_open),
             row.fetchSemanticsNode().config[SemanticsActions.OnClick].label,
         )
         compose.onNodeWithText(story.title).performClick()
@@ -149,7 +154,7 @@ class StoryRowTest {
     @Test
     fun comments_areAFullTouchTargetInsideTheRow() {
         show(base)
-        val comments = compose.onNodeWithContentDescription(plural(R.plurals.card_comments, 1))
+        val comments = compose.onNodeWithContentDescription(plural(Res.plurals.card_comments, 1))
         comments.assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         val row = compose.onNodeWithText(base.story.title).getBoundsInRoot()
         assertTrue(comments.getBoundsInRoot().bottom <= row.bottom)
@@ -161,7 +166,7 @@ class StoryRowTest {
     fun bookmark_togglesWithoutOpening() {
         show(base)
         compose
-            .onNodeWithContentDescription(string(R.string.card_read_later))
+            .onNodeWithContentDescription(string(Res.string.card_read_later))
             .assertIsOff()
             .assertHeightIsAtLeast(48.dp)
             .performClick()
@@ -171,6 +176,6 @@ class StoryRowTest {
     @Test
     fun savedBookmark_isOn() {
         show(base.copy(isSaved = true))
-        compose.onNodeWithContentDescription(string(R.string.card_remove_later)).assertIsOn()
+        compose.onNodeWithContentDescription(string(Res.string.card_remove_later)).assertIsOn()
     }
 }

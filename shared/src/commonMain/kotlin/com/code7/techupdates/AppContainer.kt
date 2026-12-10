@@ -1,0 +1,60 @@
+package com.code7.techupdates
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import com.code7.techupdates.data.ArticleCache
+import com.code7.techupdates.data.ArticlePrefetcher
+import com.code7.techupdates.data.ArticleRepository
+import com.code7.techupdates.data.LearnerStore
+import com.code7.techupdates.data.LibraryRepository
+import com.code7.techupdates.data.PageSnapshots
+import com.code7.techupdates.data.RoomLearnerStore
+import com.code7.techupdates.data.StoryRepository
+import com.code7.techupdates.data.local.AppDatabase
+import com.code7.techupdates.data.local.SettingsStore
+import com.code7.techupdates.data.remote.HnApi
+import com.code7.techupdates.data.remote.ReaderApi
+import com.code7.techupdates.work.PrefetchScheduler
+import kotlinx.coroutines.flow.first
+
+/**
+ * Manual DI: app-wide singletons, created lazily. Each platform passes its storage and scheduler
+ * (Android: `AppContainer(context)` in `:app`; iOS: `IosAppContainer()`); the factories are also
+ * seams for UI tests.
+ */
+class AppContainer(
+    createDatabase: () -> AppDatabase,
+    createSettingsDataStore: () -> DataStore<Preferences>,
+    createPageSnapshots: () -> PageSnapshots,
+    createPrefetchScheduler: () -> PrefetchScheduler,
+    createHnApi: () -> HnApi = { HnApi() },
+    createReaderApi: () -> ReaderApi = { ReaderApi() },
+    /** Shown in Settings, e.g. "v0.1.0 (1)" (see [versionLabel]). */
+    val versionLabel: String = "",
+) {
+    val hnApi: HnApi by lazy(createHnApi)
+    val readerApi: ReaderApi by lazy(createReaderApi)
+    val storyRepository: StoryRepository by lazy {
+        StoryRepository(hnApi, snapshots = createPageSnapshots())
+    }
+    val database: AppDatabase by lazy(createDatabase)
+    val articleCache: ArticleCache by lazy { ArticleCache(database.articleDao()) }
+    val articleRepository: ArticleRepository by lazy { ArticleRepository(readerApi, articleCache) }
+    val learnerStore: LearnerStore by lazy { RoomLearnerStore(database) }
+    val libraryRepository: LibraryRepository by lazy { LibraryRepository(database, learnerStore) }
+    val settings: SettingsStore by lazy { SettingsStore(createSettingsDataStore()) }
+    val articlePrefetcher: ArticlePrefetcher by lazy {
+        ArticlePrefetcher(
+            feeds = storyRepository,
+            articles = articleRepository,
+            readIds = { libraryRepository.readIds().first() },
+            cleanup = articleCache::cleanup,
+        )
+    }
+    val prefetchScheduler: PrefetchScheduler by lazy(createPrefetchScheduler)
+}
+
+/** The running app's [AppContainer], set once at startup by the platform shell (ViewModel factories read it). */
+object AppGraph {
+    lateinit var container: AppContainer
+}

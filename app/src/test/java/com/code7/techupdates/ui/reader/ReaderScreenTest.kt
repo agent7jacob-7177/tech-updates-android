@@ -20,11 +20,23 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.code7.techupdates.R
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.icon_back
+import com.code7.techupdates.resources.reader_continue_note
+import com.code7.techupdates.resources.reader_end_pull_read
+import com.code7.techupdates.resources.reader_mark_read_close
+import com.code7.techupdates.resources.reader_note_rate_limited
+import com.code7.techupdates.resources.reader_open_in_browser
+import com.code7.techupdates.resources.reader_open_on_hn
+import com.code7.techupdates.resources.reader_retry
+import com.code7.techupdates.resources.reader_save
+import com.code7.techupdates.resources.reader_saved_later
+import com.code7.techupdates.resources.reader_story_error_title
+import com.code7.techupdates.resources.reader_unsave
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.story
 import com.code7.techupdates.ui.library.FakeLibrarySource
@@ -90,7 +102,7 @@ class ReaderScreenTest {
         compose.onNodeWithText("A new compiler").assertIsDisplayed()
         compose.awaitText("What changed")
         compose.awaitText("The quick brown fox", substring = true)
-        compose.onNodeWithText(string(R.string.reader_open_in_browser)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.reader_open_in_browser)).assertDoesNotExist()
     }
 
     @Test
@@ -98,20 +110,20 @@ class ReaderScreenTest {
         cacheStory()
         articles.result = Result.failure(ReaderException(ReaderFailure.RATE_LIMITED, status = 429))
         launch()
-        compose.awaitText(string(R.string.reader_note_rate_limited))
-        compose.onNodeWithText(string(R.string.reader_open_in_browser)).performScrollTo().performClick()
+        compose.awaitText(string(Res.string.reader_note_rate_limited))
+        compose.onNodeWithText(string(Res.string.reader_open_in_browser)).performScrollTo().performClick()
         assertEquals("https://www.example.com/1", openedUrl())
     }
 
     @Test
     fun storyFailure_offersRetryAndHackerNews() {
         launch()
-        compose.awaitText(string(R.string.reader_story_error_title))
-        compose.onNodeWithText(string(R.string.reader_open_on_hn)).performClick()
+        compose.awaitText(string(Res.string.reader_story_error_title))
+        compose.onNodeWithText(string(Res.string.reader_open_on_hn)).performClick()
         assertEquals(hnLink("1"), openedUrl())
 
         lookup.fetchResult = Result.success(story("1", "Recovered story"))
-        compose.onNodeWithText(string(R.string.reader_retry)).performClick()
+        compose.onNodeWithText(string(Res.string.reader_retry)).performClick()
         compose.awaitText("Recovered story")
     }
 
@@ -120,13 +132,13 @@ class ReaderScreenTest {
         cacheStory()
         articles.result = Result.success(article)
         launch()
-        compose.onNodeWithContentDescription(string(R.string.reader_save)).performClick()
-        compose.awaitDescription(string(R.string.reader_unsave))
-        compose.awaitText(string(R.string.reader_saved_later))
+        compose.onNodeWithContentDescription(string(Res.string.reader_save)).performClick()
+        compose.awaitDescription(string(Res.string.reader_unsave))
+        compose.awaitText(string(Res.string.reader_saved_later))
         assertEquals(listOf("1"), library.later.value.map { it.story.id })
 
-        compose.onNodeWithContentDescription(string(R.string.reader_unsave)).performClick()
-        compose.awaitDescription(string(R.string.reader_save))
+        compose.onNodeWithContentDescription(string(Res.string.reader_unsave)).performClick()
+        compose.awaitDescription(string(Res.string.reader_save))
         compose.awaitCondition { library.later.value.isEmpty() }
     }
 
@@ -176,11 +188,11 @@ class ReaderScreenTest {
             moveBy(Offset(0f, -40.dp.toPx()))
         }
         compose.mainClock.advanceTimeByFrame()
-        compose.onNodeWithText(string(R.string.reader_end_pull_read)).assertExists()
+        compose.onNodeWithText(string(Res.string.reader_end_pull_read)).assertExists()
         compose.onRoot().performTouchInput { up() }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        compose.onNodeWithText(string(R.string.reader_end_pull_read)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.reader_end_pull_read)).assertDoesNotExist()
         assertTrue(closes.isEmpty())
         assertTrue(library.readHows.isEmpty())
     }
@@ -196,7 +208,7 @@ class ReaderScreenTest {
         compose.onNodeWithText("Paragraph 6.", substring = true).performScrollTo()
         // One fling, started mid-article, that runs into the end.
         flingUp()
-        compose.onNodeWithText(string(R.string.reader_continue_note)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.reader_continue_note)).assertIsDisplayed()
         assertTrue(closes.isEmpty())
         assertTrue(library.readHows.isEmpty())
 
@@ -216,7 +228,7 @@ class ReaderScreenTest {
         // A little before the end, so one long drag scrolls the rest and keeps going.
         compose.onNodeWithText("Paragraph 10.", substring = true).performScrollTo()
         dragUp(fraction = 0.7f)
-        compose.onNodeWithText(string(R.string.reader_continue_note)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.reader_continue_note)).assertIsDisplayed()
         assertTrue(closes.isEmpty())
         assertTrue(library.readHows.isEmpty())
     }
@@ -240,12 +252,12 @@ class ReaderScreenTest {
         articles.result = Result.success(shortArticle)
         launch()
         compose.awaitText(shortArticle)
-        val label = string(R.string.reader_mark_read_close)
+        val label = string(Res.string.reader_mark_read_close)
         // The end of the article offers it, and so does Back.
         compose
-            .onNode(hasText(string(R.string.reader_continue_note)) and hasCustomAction(label))
+            .onNode(hasText(string(Res.string.reader_continue_note)) and hasCustomAction(label))
             .assertExists()
-        compose.performCustomAction(compose.onNodeWithContentDescription(string(R.string.icon_back)), label)
+        compose.performCustomAction(compose.onNodeWithContentDescription(string(Res.string.icon_back)), label)
         compose.awaitCondition { closes.isNotEmpty() }
         assertEquals("1", closes.single()?.story?.id)
         // Once read, there is nothing left to mark: the action goes away.

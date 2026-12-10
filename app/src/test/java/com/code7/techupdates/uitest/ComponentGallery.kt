@@ -15,9 +15,15 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.code7.techupdates.R
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.feed_tab_for_you
+import com.code7.techupdates.resources.ic_library
+import com.code7.techupdates.resources.ic_news
+import com.code7.techupdates.resources.ic_spark
+import com.code7.techupdates.resources.nav_library
+import com.code7.techupdates.resources.nav_news
 import com.code7.techupdates.ui.components.AppBottomBar
 import com.code7.techupdates.ui.components.BottomBarItem
 import com.code7.techupdates.ui.components.CountLine
@@ -29,9 +35,9 @@ import com.code7.techupdates.ui.theme.LocalDensityMode
 
 private val BarItems =
     listOf(
-        BottomBarItem("news", R.string.nav_news, R.drawable.ic_news),
-        BottomBarItem("foryou", R.string.feed_tab_for_you, R.drawable.ic_spark),
-        BottomBarItem("library", R.string.nav_library, R.drawable.ic_library),
+        BottomBarItem("news", Res.string.nav_news, Res.drawable.ic_news),
+        BottomBarItem("foryou", Res.string.feed_tab_for_you, Res.drawable.ic_spark),
+        BottomBarItem("library", Res.string.nav_library, Res.drawable.ic_library),
     )
 
 /** Every shared component on one screen, for the `components_*` goldens. */
