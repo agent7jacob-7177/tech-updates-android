@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -72,13 +73,25 @@ android {
     }
 
     // HTTP/reader fixtures and fakes live with the data tests in :shared; the UI and worker tests use them too.
-    sourceSets["test"].resources.srcDir("../shared/src/androidHostTest/resources")
-    sourceSets["test"].kotlin.srcDir("../shared/src/androidHostTest/fixtures")
+    sourceSets["test"].resources.directories += "../shared/src/androidHostTest/resources"
+    sourceSets["test"].kotlin.directories += "../shared/src/androidHostTest/fixtures"
 }
 
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+// The UI moved to :shared but its Robolectric and screenshot tests stay here (with the goldens): let them
+// see :shared's internal declarations, as they did when the UI lived in this module.
+tasks.withType<KotlinJvmCompile>().configureEach {
+    if (name.contains("UnitTest") || name.contains("AndroidTest")) {
+        friendPaths.from(
+            libraries.filter {
+                it.path.contains("${File.separator}shared${File.separator}build${File.separator}")
+            },
+        )
     }
 }
 

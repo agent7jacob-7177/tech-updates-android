@@ -11,10 +11,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.code7.techupdates.R
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.feed_saved_later
+import com.code7.techupdates.resources.feed_undo
+import com.code7.techupdates.resources.ic_bookmark_filled
 import com.code7.techupdates.ui.components.swipeActionsState
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedContent
@@ -138,9 +141,9 @@ class SwipeScreenshotTest {
             }
             LaunchedEffect(Unit) {
                 snackbars.showUndo(
-                    string(R.string.feed_saved_later),
-                    string(R.string.feed_undo),
-                    R.drawable.ic_bookmark_filled,
+                    string(Res.string.feed_saved_later),
+                    string(Res.string.feed_undo),
+                    Res.drawable.ic_bookmark_filled,
                 )
             }
             if (swiping) {
@@ -148,7 +151,7 @@ class SwipeScreenshotTest {
                 LaunchedEffect(Unit) { read.dismiss(SwipeToDismissBoxValue.EndToStart) }
             }
         }
-        compose.awaitText(string(R.string.feed_undo))
+        compose.awaitText(string(Res.string.feed_undo))
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         swiping = true

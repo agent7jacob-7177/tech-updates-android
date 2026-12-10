@@ -29,7 +29,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.code7.techupdates.MainActivity
-import com.code7.techupdates.R
 import com.code7.techupdates.TechUpdatesApp
 import com.code7.techupdates.androidAppContainer
 import com.code7.techupdates.data.PageSnapshots
@@ -39,6 +38,22 @@ import com.code7.techupdates.data.remote.Fixtures.json
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.recommender.Ranking
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.feed_more_options
+import com.code7.techupdates.resources.feed_search_open
+import com.code7.techupdates.resources.feed_tab_latest
+import com.code7.techupdates.resources.for_you_progress
+import com.code7.techupdates.resources.for_you_teach_title
+import com.code7.techupdates.resources.icon_back
+import com.code7.techupdates.resources.library_later_empty_title
+import com.code7.techupdates.resources.nav_for_you
+import com.code7.techupdates.resources.nav_library
+import com.code7.techupdates.resources.nav_news
+import com.code7.techupdates.resources.nav_settings
+import com.code7.techupdates.resources.reader_open_original
+import com.code7.techupdates.resources.settings_section_appearance
+import com.code7.techupdates.resources.topic_ai
+import com.code7.techupdates.resources.topic_all
 import com.code7.techupdates.work.PrefetchScheduler
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -46,6 +61,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.jetbrains.compose.resources.StringResource
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -117,15 +133,16 @@ class NavigationTest {
         scenario = ActivityScenario.launch(intent)
     }
 
-    private fun ComposeTestRule.awaitSelected(label: Int) = awaitNode(hasText(string(label)) and isSelected())
+    private fun ComposeTestRule.awaitSelected(label: StringResource) =
+        awaitNode(hasText(string(label)) and isSelected())
 
-    private fun navItem(label: Int) = compose.onNode(hasText(string(label)) and hasClickAction())
+    private fun navItem(label: StringResource) = compose.onNode(hasText(string(label)) and hasClickAction())
 
     private fun openForYou() {
-        navItem(R.string.nav_for_you).performClick()
-        compose.awaitText(string(R.string.for_you_teach_title))
+        navItem(Res.string.nav_for_you).performClick()
+        compose.awaitText(string(Res.string.for_you_teach_title))
         // Waits out the screen transition, during which the feed is still there.
-        compose.awaitNoText(string(R.string.feed_tab_latest))
+        compose.awaitNoText(string(Res.string.feed_tab_latest))
     }
 
     /** A web reader link, checked against the manifest's intent filter before targeting the activity. */
@@ -141,81 +158,82 @@ class NavigationTest {
 
     private fun assertReaderShows(title: String) {
         compose.awaitText(title)
-        compose.onNodeWithContentDescription(string(R.string.reader_open_original)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(Res.string.reader_open_original)).assertIsDisplayed()
         // The reader is full screen: no bottom bar.
         // Waits out the screen transition, during which the previous screen is still there.
-        compose.awaitNoText(string(R.string.nav_library))
+        compose.awaitNoText(string(Res.string.nav_library))
     }
 
     @Test
     fun bottomBar_switchesBetweenNewsAndLibrary() {
         launch()
         compose.awaitText(FIRST_STORY)
-        navItem(R.string.nav_news).assertIsSelected()
+        navItem(Res.string.nav_news).assertIsSelected()
 
-        navItem(R.string.nav_library).performClick()
-        compose.awaitText(string(R.string.library_later_empty_title))
-        navItem(R.string.nav_library).assertIsSelected()
+        navItem(Res.string.nav_library).performClick()
+        compose.awaitText(string(Res.string.library_later_empty_title))
+        navItem(Res.string.nav_library).assertIsSelected()
         compose.awaitNoText(FIRST_STORY)
 
-        navItem(R.string.nav_news).performClick()
+        navItem(Res.string.nav_news).performClick()
         compose.awaitText(FIRST_STORY)
-        navItem(R.string.nav_news).assertIsSelected()
+        navItem(Res.string.nav_news).assertIsSelected()
     }
 
     @Test
     fun bottomBar_hasFourTabsInOrder_andOpensEach() {
         launch()
         compose.awaitText(FIRST_STORY)
-        val labels = listOf(R.string.nav_news, R.string.nav_for_you, R.string.nav_library, R.string.nav_settings)
+        val labels =
+            listOf(Res.string.nav_news, Res.string.nav_for_you, Res.string.nav_library, Res.string.nav_settings)
         val lefts = labels.map { navItem(it).fetchSemanticsNode().positionInRoot.x }
         assertEquals(lefts.sorted(), lefts)
-        compose.onNodeWithContentDescription(string(R.string.feed_more_options)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(Res.string.feed_more_options)).assertDoesNotExist()
 
         openForYou()
-        navItem(R.string.nav_for_you).assertIsSelected()
+        navItem(Res.string.nav_for_you).assertIsSelected()
 
-        navItem(R.string.nav_library).performClick()
-        compose.awaitText(string(R.string.library_later_empty_title))
-        navItem(R.string.nav_library).assertIsSelected()
+        navItem(Res.string.nav_library).performClick()
+        compose.awaitText(string(Res.string.library_later_empty_title))
+        navItem(Res.string.nav_library).assertIsSelected()
 
-        navItem(R.string.nav_settings).performClick()
-        compose.awaitText(string(R.string.settings_section_appearance))
-        navItem(R.string.nav_settings).assertIsSelected()
-        compose.onNodeWithContentDescription(string(R.string.icon_back)).assertDoesNotExist()
+        navItem(Res.string.nav_settings).performClick()
+        compose.awaitText(string(Res.string.settings_section_appearance))
+        navItem(Res.string.nav_settings).assertIsSelected()
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).assertDoesNotExist()
 
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.awaitText(FIRST_STORY)
-        navItem(R.string.nav_news).assertIsSelected()
+        navItem(Res.string.nav_news).assertIsSelected()
     }
 
     @Test
     fun tabState_isRestoredPerTab() {
         launch()
         compose.awaitText(FIRST_STORY)
-        navItem(R.string.feed_tab_latest).performClick()
-        compose.awaitSelected(R.string.feed_tab_latest)
+        navItem(Res.string.feed_tab_latest).performClick()
+        compose.awaitSelected(Res.string.feed_tab_latest)
 
         openForYou()
-        compose.onNode(hasText(string(R.string.topic_ai)) and isSelectable()).performClick()
-        compose.awaitSelected(R.string.topic_ai)
-        compose.onNodeWithContentDescription(string(R.string.feed_search_open)).performClick()
+        compose.onNode(hasText(string(Res.string.topic_ai)) and isSelectable()).performClick()
+        compose.awaitSelected(Res.string.topic_ai)
+        compose.onNodeWithContentDescription(string(Res.string.feed_search_open)).performClick()
         compose.awaitNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("self-hosting")
 
-        navItem(R.string.nav_settings).performClick()
-        compose.awaitText(string(R.string.settings_section_appearance))
+        navItem(Res.string.nav_settings).performClick()
+        compose.awaitText(string(Res.string.settings_section_appearance))
         compose.awaitNoText("self-hosting")
 
-        navItem(R.string.nav_for_you).performClick()
+        navItem(Res.string.nav_for_you).performClick()
         compose.awaitNode(hasSetTextAction() and hasText("self-hosting"))
-        compose.awaitSelected(R.string.topic_ai)
+        compose.awaitSelected(Res.string.topic_ai)
         compose.awaitText(FIRST_STORY)
 
-        navItem(R.string.nav_news).performClick()
-        compose.awaitSelected(R.string.feed_tab_latest)
+        navItem(Res.string.nav_news).performClick()
+        compose.awaitSelected(Res.string.feed_tab_latest)
         // The topic of "For you" is its own.
-        compose.awaitSelected(R.string.topic_all)
+        compose.awaitSelected(Res.string.topic_all)
     }
 
     @Test
@@ -223,20 +241,20 @@ class NavigationTest {
         launch()
         compose.awaitText(FIRST_STORY)
         openForYou()
-        compose.awaitText(string(R.string.for_you_progress, 0, Ranking.MIN_SIGNALS))
+        compose.awaitText(string(Res.string.for_you_progress, 0, Ranking.MIN_SIGNALS))
         compose
-            .onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText(string(R.string.for_you_teach_title))))
+            .onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText(string(Res.string.for_you_teach_title))))
             .performScrollToNode(hasText(FIRST_STORY))
         compose.onNodeWithText(FIRST_STORY).performClick()
         assertReaderShows(FIRST_STORY)
 
-        compose.onNodeWithContentDescription(string(R.string.icon_back)).performClick()
-        compose.awaitSelected(R.string.nav_for_you)
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
+        compose.awaitSelected(Res.string.nav_for_you)
 
-        navItem(R.string.nav_library).performClick()
-        compose.awaitText(string(R.string.library_later_empty_title))
-        navItem(R.string.nav_for_you).performClick()
-        compose.awaitText(string(R.string.for_you_progress, 1, Ranking.MIN_SIGNALS))
+        navItem(Res.string.nav_library).performClick()
+        compose.awaitText(string(Res.string.library_later_empty_title))
+        navItem(Res.string.nav_for_you).performClick()
+        compose.awaitText(string(Res.string.for_you_progress, 1, Ranking.MIN_SIGNALS))
     }
 
     @Test
@@ -248,9 +266,9 @@ class NavigationTest {
         scenario!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, link) }
         assertReaderShows(LINKED_STORY)
 
-        compose.onNodeWithContentDescription(string(R.string.icon_back)).performClick()
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
         compose.awaitText(FIRST_STORY)
-        compose.awaitSelected(R.string.nav_news)
+        compose.awaitSelected(Res.string.nav_news)
     }
 
     @Test
@@ -261,10 +279,10 @@ class NavigationTest {
         assertReaderShows(FIRST_STORY)
         compose.awaitText("Researchers found", substring = true)
 
-        compose.onNodeWithContentDescription(string(R.string.icon_back)).performClick()
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
         compose.awaitText(FIRST_STORY)
-        compose.awaitNode(hasText(string(R.string.nav_library)))
-        navItem(R.string.nav_news).assertIsSelected()
+        compose.awaitNode(hasText(string(Res.string.nav_library)))
+        navItem(Res.string.nav_news).assertIsSelected()
     }
 
     @Test
@@ -273,9 +291,9 @@ class NavigationTest {
         assertReaderShows(LINKED_STORY)
         assertTrue("123" in itemRequests)
 
-        compose.onNodeWithContentDescription(string(R.string.icon_back)).performClick()
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
         compose.awaitText(FIRST_STORY)
-        navItem(R.string.nav_news).assertIsSelected()
+        navItem(Res.string.nav_news).assertIsSelected()
     }
 
     @Test
@@ -286,7 +304,7 @@ class NavigationTest {
         // The system calls onNewIntent for a singleTop activity that is already on top.
         scenario!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, link) }
         assertReaderShows(LINKED_STORY)
-        compose.onNode(hasContentDescription(string(R.string.icon_back))).assertIsDisplayed()
+        compose.onNode(hasContentDescription(string(Res.string.icon_back))).assertIsDisplayed()
     }
 
     /** In-memory settings: the app's DataStore is a process-wide singleton that would leak between tests. */

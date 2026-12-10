@@ -30,7 +30,10 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.code7.techupdates.R
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.swipe_mark_read
+import com.code7.techupdates.resources.swipe_read_later
+import com.code7.techupdates.resources.swipe_remove_later
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
@@ -163,7 +166,7 @@ class SwipeActionsTest {
         compose.onNodeWithTag(ROW).performTouchInput { swipeRight() }
         compose.waitForIdle()
         assertEquals(emptyList<String>(), swipes)
-        assertEquals(listOf(string(R.string.swipe_mark_read)), labels())
+        assertEquals(listOf(string(Res.string.swipe_mark_read)), labels())
     }
 
     @Test
@@ -206,18 +209,18 @@ class SwipeActionsTest {
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
         assertTrue("still away at ${left()}", left() > 0f)
         assertTrue(saved)
-        assertEquals(string(R.string.swipe_remove_later), labels().first())
-        compose.onNodeWithText(string(R.string.swipe_remove_later)).assertDoesNotExist()
+        assertEquals(string(Res.string.swipe_remove_later), labels().first())
+        compose.onNodeWithText(string(Res.string.swipe_remove_later)).assertDoesNotExist()
     }
 
     @Test
     fun accessibilityActions_performTheSwipes_andFollowTheState() {
         show()
-        assertEquals(listOf(string(R.string.swipe_read_later), string(R.string.swipe_mark_read)), labels())
-        compose.performCustomAction(compose.onNodeWithTag(ROW), string(R.string.swipe_read_later))
-        compose.performCustomAction(compose.onNodeWithTag(ROW), string(R.string.swipe_mark_read))
+        assertEquals(listOf(string(Res.string.swipe_read_later), string(Res.string.swipe_mark_read)), labels())
+        compose.performCustomAction(compose.onNodeWithTag(ROW), string(Res.string.swipe_read_later))
+        compose.performCustomAction(compose.onNodeWithTag(ROW), string(Res.string.swipe_mark_read))
         assertEquals(listOf("start", "end"), swipes)
-        assertEquals(listOf(string(R.string.swipe_remove_later), string(R.string.swipe_mark_read)), labels())
+        assertEquals(listOf(string(Res.string.swipe_remove_later), string(Res.string.swipe_mark_read)), labels())
         compose.onNodeWithTag(ROW).assertIsDisplayed()
     }
 

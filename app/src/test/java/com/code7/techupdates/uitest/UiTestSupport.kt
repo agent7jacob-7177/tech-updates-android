@@ -2,8 +2,6 @@ package com.code7.techupdates.uitest
 
 import android.content.Context
 import android.provider.Settings
-import androidx.annotation.PluralsRes
-import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -17,6 +15,11 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.test.FakeImageLoaderEngine
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
 import java.util.Locale
@@ -69,15 +72,16 @@ class DeterministicUiRule : ExternalResource() {
     }
 }
 
+/** The app's text for [res] (a Compose resource from `:shared`), formatted with [args]. */
 fun string(
-    @StringRes id: Int,
+    res: StringResource,
     vararg args: Any,
-): String = ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
+): String = runBlocking { getString(res, *args) }
 
 fun plural(
-    @PluralsRes id: Int,
+    res: PluralStringResource,
     count: Int,
-): String = ApplicationProvider.getApplicationContext<Context>().resources.getQuantityString(id, count, count)
+): String = runBlocking { getPluralString(res, count, count) }
 
 /**
  * Waits for work outside Compose's clock (Markdown parsing, Room, Ktor) to show a matching node.

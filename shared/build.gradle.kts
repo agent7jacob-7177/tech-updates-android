@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.android.lint)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
     alias(libs.plugins.ktlint)
@@ -14,6 +16,11 @@ plugins {
 private val iosMinVersion = "18.0"
 
 kotlin {
+    compilerOptions {
+        // expect object/class (Room's database constructor, DynamicColor) is Beta.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     android {
         namespace = "com.code7.techupdates.shared"
         compileSdk {
@@ -23,6 +30,11 @@ kotlin {
                 }
         }
         minSdk = 26
+
+        // Packages the Compose resources (strings, drawables, fonts) as Android assets.
+        androidResources {
+            enable = true
+        }
 
         withHostTest {
             // Room and DataStore tests run on Robolectric.
@@ -55,10 +67,27 @@ kotlin {
             implementation(libs.ktor.serialization.kotlinx.json)
             api(libs.androidx.room.runtime)
             api(libs.androidx.datastore.preferences)
+
+            api(libs.compose.mp.runtime)
+            api(libs.compose.mp.foundation)
+            api(libs.compose.mp.material3)
+            api(libs.compose.mp.ui)
+            api(libs.compose.mp.resources)
+            implementation(libs.compose.mp.ui.tooling.preview)
+            api(libs.jetbrains.lifecycle.viewmodel.compose)
+            implementation(libs.jetbrains.lifecycle.runtime.compose)
+            implementation(libs.jetbrains.navigation.compose)
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
+            implementation(libs.multiplatform.markdown.renderer.m3)
+            implementation(libs.multiplatform.markdown.renderer.coil3)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.room.ktx)
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.browser)
+            implementation(libs.androidx.core.ktx)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -86,6 +115,18 @@ kotlin {
 dependencies {
     // Room's generated DAOs and database constructor, per target.
     listOf("kspAndroid", "kspIosArm64", "kspIosSimulatorArm64").forEach { add(it, libs.androidx.room.compiler) }
+}
+
+compose.resources {
+    // Public so the app's UI tests can look up the same strings and drawables.
+    publicResClass = true
+    packageOfResClass = "com.code7.techupdates.resources"
+    // One copy of the fonts: Android loads them as resources (R.font, as before the port), iOS as
+    // Compose resources from the same folder.
+    customDirectory(
+        sourceSetName = "iosMain",
+        directoryProvider = provider { layout.projectDirectory.dir("src/androidMain/res") },
+    )
 }
 
 room {

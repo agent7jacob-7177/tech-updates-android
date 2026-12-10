@@ -29,6 +29,8 @@ class AppContainer(
     createPrefetchScheduler: () -> PrefetchScheduler,
     createHnApi: () -> HnApi = { HnApi() },
     createReaderApi: () -> ReaderApi = { ReaderApi() },
+    /** Shown in Settings, e.g. "v0.1.0 (1)" (see [versionLabel]). */
+    val versionLabel: String = "",
 ) {
     val hnApi: HnApi by lazy(createHnApi)
     val readerApi: ReaderApi by lazy(createReaderApi)

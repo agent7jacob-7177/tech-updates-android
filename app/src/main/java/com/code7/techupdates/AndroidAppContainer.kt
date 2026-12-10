@@ -38,5 +38,6 @@ fun androidAppContainer(
         createPrefetchScheduler = { createPrefetchScheduler(appContext) },
         createHnApi = createHnApi,
         createReaderApi = createReaderApi,
+        versionLabel = versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
     )
 }

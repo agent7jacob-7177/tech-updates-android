@@ -19,7 +19,23 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.code7.techupdates.R
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.library_clear_all
+import com.code7.techupdates.resources.library_clear_confirm
+import com.code7.techupdates.resources.library_clear_title
+import com.code7.techupdates.resources.library_hint_later
+import com.code7.techupdates.resources.library_hint_read
+import com.code7.techupdates.resources.library_history_cleared
+import com.code7.techupdates.resources.library_later_empty_title
+import com.code7.techupdates.resources.library_mark_read
+import com.code7.techupdates.resources.library_marked_as_read
+import com.code7.techupdates.resources.library_read_empty_title
+import com.code7.techupdates.resources.library_remove
+import com.code7.techupdates.resources.library_removed_from_later
+import com.code7.techupdates.resources.library_removed_from_read
+import com.code7.techupdates.resources.library_tab_later
+import com.code7.techupdates.resources.library_tab_read
+import com.code7.techupdates.resources.library_undo
 import com.code7.techupdates.ui.feed.FakeFeedSource
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.story
@@ -30,6 +46,7 @@ import com.code7.techupdates.uitest.awaitCondition
 import com.code7.techupdates.uitest.awaitText
 import com.code7.techupdates.uitest.performCustomAction
 import com.code7.techupdates.uitest.string
+import org.jetbrains.compose.resources.StringResource
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -64,7 +81,7 @@ class LibraryScreenTest {
         library.addRead(story("3", "Finished one"), story("4", "Finished two"), story("5", "Finished three"))
     }
 
-    private fun tab(label: Int) =
+    private fun tab(label: StringResource) =
         compose.onNode(
             hasText(string(label)) and
                 SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab) and
@@ -83,14 +100,14 @@ class LibraryScreenTest {
     fun tabs_showCountsAndTheirOwnStories() {
         seed()
         launch()
-        tab(R.string.library_tab_later).assertIsSelected().assert(hasText("2"))
-        tab(R.string.library_tab_read).assert(hasText("3"))
+        tab(Res.string.library_tab_later).assertIsSelected().assert(hasText("2"))
+        tab(Res.string.library_tab_read).assert(hasText("3"))
         compose.onNodeWithText("Saved one").assertIsDisplayed()
         compose.onNodeWithText("Finished one").assertDoesNotExist()
 
-        tab(R.string.library_tab_read).performClick()
+        tab(Res.string.library_tab_read).performClick()
         compose.waitForIdle()
-        tab(R.string.library_tab_read).assertIsSelected()
+        tab(Res.string.library_tab_read).assertIsSelected()
         compose.onNodeWithText("Finished one").assertIsDisplayed()
         compose.onNodeWithText("Saved one").assertDoesNotExist()
     }
@@ -100,10 +117,10 @@ class LibraryScreenTest {
         seed()
         launch()
         compose.onNodeWithText("Saved one").performTouchInput { swipeLeft() }
-        compose.awaitText(string(R.string.library_removed_from_later))
+        compose.awaitText(string(Res.string.library_removed_from_later))
         assertEquals(listOf("2"), laterIds())
 
-        compose.onNodeWithText(string(R.string.library_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.library_undo)).performClick()
         compose.awaitText("Saved one")
         assertEquals(setOf("1", "2"), laterIds().toSet())
     }
@@ -113,10 +130,10 @@ class LibraryScreenTest {
         seed()
         launch()
         compose.onNodeWithText("Saved two").performTouchInput { swipeRight() }
-        compose.awaitText(string(R.string.library_marked_as_read))
+        compose.awaitText(string(Res.string.library_marked_as_read))
         assertEquals(listOf("1"), laterIds())
 
-        compose.onNodeWithText(string(R.string.library_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.library_undo)).performClick()
         compose.awaitText("Saved two")
         assertEquals(setOf("1", "2"), laterIds().toSet())
         assertEquals(3, library.read.value.size)
@@ -126,12 +143,12 @@ class LibraryScreenTest {
     fun swipeRight_inReadTab_doesNothing() {
         seed()
         launch()
-        tab(R.string.library_tab_read).performClick()
+        tab(Res.string.library_tab_read).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Finished two").performTouchInput { swipeRight() }
         compose.waitForIdle()
         compose.onNodeWithText("Finished two").assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.library_undo)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.library_undo)).assertDoesNotExist()
         assertEquals(3, library.read.value.size)
     }
 
@@ -139,13 +156,13 @@ class LibraryScreenTest {
     fun removeAccessibilityAction_inReadTab_showsUndo() {
         seed()
         launch()
-        tab(R.string.library_tab_read).performClick()
+        tab(Res.string.library_tab_read).performClick()
         compose.waitForIdle()
-        compose.performCustomAction(card("Finished two"), string(R.string.library_remove))
-        compose.awaitText(string(R.string.library_removed_from_read))
+        compose.performCustomAction(card("Finished two"), string(Res.string.library_remove))
+        compose.awaitText(string(Res.string.library_removed_from_read))
         compose.onNodeWithText("Finished two").assertDoesNotExist()
 
-        compose.onNodeWithText(string(R.string.library_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.library_undo)).performClick()
         compose.awaitText("Finished two")
         assertEquals(3, library.read.value.size)
     }
@@ -154,11 +171,11 @@ class LibraryScreenTest {
     fun markReadAccessibilityAction_movesToRead_andUndo() {
         seed()
         launch()
-        compose.performCustomAction(card("Saved two"), string(R.string.library_mark_read))
-        compose.awaitText(string(R.string.library_marked_as_read))
-        tab(R.string.library_tab_read).assert(hasText("4"))
+        compose.performCustomAction(card("Saved two"), string(Res.string.library_mark_read))
+        compose.awaitText(string(Res.string.library_marked_as_read))
+        tab(Res.string.library_tab_read).assert(hasText("4"))
 
-        compose.onNodeWithText(string(R.string.library_undo)).performClick()
+        compose.onNodeWithText(string(Res.string.library_undo)).performClick()
         compose.awaitCondition { library.read.value.size == 3 }
         compose.awaitText("Saved two")
     }
@@ -166,25 +183,25 @@ class LibraryScreenTest {
     @Test
     fun emptyTabs_showTheirOwnMessages() {
         launch()
-        compose.onNodeWithText(string(R.string.library_later_empty_title)).assertIsDisplayed()
-        tab(R.string.library_tab_read).performClick()
+        compose.onNodeWithText(string(Res.string.library_later_empty_title)).assertIsDisplayed()
+        tab(Res.string.library_tab_read).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(string(R.string.library_read_empty_title)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.library_clear_all)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.library_read_empty_title)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.library_clear_all)).assertDoesNotExist()
     }
 
     @Test
     fun clearAll_confirmsThenEmptiesHistory() {
         seed()
         launch()
-        tab(R.string.library_tab_read).performClick()
-        compose.onNodeWithText(string(R.string.library_clear_all)).performClick()
-        compose.onNodeWithText(string(R.string.library_clear_title)).assertIsDisplayed()
+        tab(Res.string.library_tab_read).performClick()
+        compose.onNodeWithText(string(Res.string.library_clear_all)).performClick()
+        compose.onNodeWithText(string(Res.string.library_clear_title)).assertIsDisplayed()
         compose
-            .onNode(hasText(string(R.string.library_clear_confirm)) and hasAnyAncestor(isDialog()))
+            .onNode(hasText(string(Res.string.library_clear_confirm)) and hasAnyAncestor(isDialog()))
             .performClick()
-        compose.awaitText(string(R.string.library_history_cleared))
-        compose.onNodeWithText(string(R.string.library_read_empty_title)).assertIsDisplayed()
+        compose.awaitText(string(Res.string.library_history_cleared))
+        compose.onNodeWithText(string(Res.string.library_read_empty_title)).assertIsDisplayed()
         assertEquals(0, library.read.value.size)
     }
 
@@ -193,13 +210,13 @@ class LibraryScreenTest {
         seed()
         launch()
         // Read later tab: hint says "Swipe right to mark read · left to remove"
-        compose.onNodeWithText(string(R.string.library_hint_later)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.library_hint_later)).assertIsDisplayed()
 
         // Switch to Read tab
-        tab(R.string.library_tab_read).performClick()
+        tab(Res.string.library_tab_read).performClick()
         compose.waitForIdle()
 
         // Read tab: hint says "Swipe left to remove"
-        compose.onNodeWithText(string(R.string.library_hint_read)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.library_hint_read)).assertIsDisplayed()
     }
 }
