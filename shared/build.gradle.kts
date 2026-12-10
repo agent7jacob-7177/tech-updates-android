@@ -151,6 +151,7 @@ detekt {
         "src/androidMain/kotlin",
         "src/androidHostTest/kotlin",
         "src/iosMain/kotlin",
+        "src/iosTest/kotlin",
     )
 }
 

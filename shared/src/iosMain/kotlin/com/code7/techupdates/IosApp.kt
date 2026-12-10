@@ -1,0 +1,98 @@
+package com.code7.techupdates
+
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.window.ComposeUIViewController
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.code7.techupdates.data.FilePageSnapshots
+import com.code7.techupdates.data.local.AppDatabase
+import com.code7.techupdates.data.local.createAppDatabase
+import com.code7.techupdates.domain.DeepLink
+import com.code7.techupdates.ui.App
+import com.code7.techupdates.uikit.MainViewController
+import com.code7.techupdates.work.BgTaskPrefetchScheduler
+import com.code7.techupdates.work.syncBackgroundFetch
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.io.files.Path
+import okio.Path.Companion.toPath
+import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSBundle
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSUserDomainMask
+
+/** The iOS app's root view controller: the shared [App] (the Xcode project hosts it). */
+fun MainViewController(): MainViewController {
+    IosApp.start()
+    return ComposeUIViewController {
+        val storyId by IosApp.pendingStoryId.collectAsStateWithLifecycle()
+        App(deepLinkStoryId = storyId, onDeepLinkHandled = { IosApp.pendingStoryId.value = null })
+    }
+}
+
+/** App-wide iOS state: the [AppContainer], deep links and the background job's schedule. */
+object IosApp {
+    /** Story id from a web reader link, waiting to be opened by the app's navigation. */
+    val pendingStoryId = MutableStateFlow<String?>(null)
+
+    private var started = false
+
+    /** Creates the [AppContainer] once (also from a background launch) and keeps the background job in step. */
+    fun start() {
+        if (started) return
+        started = true
+        val container = iosAppContainer()
+        AppGraph.container = container
+        MainScope().launch(Dispatchers.Default) {
+            syncBackgroundFetch(container.settings, container.prefetchScheduler)
+        }
+    }
+
+    /** For `onOpenURL`: opens the story of a web reader link; false when [url] is not one. */
+    fun openUrl(url: String): Boolean {
+        val id = DeepLink.storyId(url) ?: return false
+        pendingStoryId.value = id
+        return true
+    }
+}
+
+/**
+ * The iOS [AppContainer]: the database, settings and saved feed pages under Application Support
+ * (same file names as on Android), BGTaskScheduler for the background job.
+ */
+fun iosAppContainer(): AppContainer {
+    val dir = applicationSupportDirectory()
+    return AppContainer(
+        createDatabase = { createAppDatabase("$dir/${AppDatabase.NAME}") },
+        createSettingsDataStore = {
+            PreferenceDataStoreFactory.createWithPath(produceFile = { "$dir/settings.preferences_pb".toPath() })
+        },
+        createPageSnapshots = { FilePageSnapshots(Path(dir, "feed_pages")) },
+        createPrefetchScheduler = { BgTaskPrefetchScheduler() },
+        versionLabel = bundleVersionLabel(),
+    )
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun applicationSupportDirectory(): String {
+    val url =
+        NSFileManager.defaultManager.URLForDirectory(
+            directory = NSApplicationSupportDirectory,
+            inDomain = NSUserDomainMask,
+            appropriateForURL = null,
+            create = true,
+            error = null,
+        )
+    return requireNotNull(url?.path) { "No Application Support directory" }
+}
+
+/** "v<CFBundleShortVersionString> (<CFBundleVersion>)", like Android's version name and code. */
+private fun bundleVersionLabel(): String {
+    val info = NSBundle.mainBundle.infoDictionary.orEmpty()
+    val name = info["CFBundleShortVersionString"] as? String
+    val code = (info["CFBundleVersion"] as? String)?.toIntOrNull()
+    return if (name != null && code != null) versionLabel(name, code) else ""
+}
