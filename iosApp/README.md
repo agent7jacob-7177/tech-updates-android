@@ -18,3 +18,6 @@ The "Compile Kotlin framework" build phase runs `./gradlew :shared:embedAndSignA
 `settings`, `story/<id>`, `comments/<id>`) to open a screen directly.
 
 The app icon and launch image come from the Android launcher artwork: `python3 scripts/ios-icons.py`.
+
+Signed Release builds go to TestFlight through `.github/workflows/ios-release.yml` (tag `ios-vX.Y.Z`);
+secrets and steps: `docs/IOS_RELEASE.md`.
