@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 actual object DynamicColor {
+    actual val offered: Boolean get() = true
+
     actual val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }
 

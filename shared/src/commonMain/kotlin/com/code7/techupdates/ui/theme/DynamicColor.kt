@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 
 /** Material You colours from the wallpaper: Android 12+ only. */
 expect object DynamicColor {
+    /** The platform has wallpaper colours at all (Android); false hides the setting. */
+    val offered: Boolean
+
+    /** This device can use them now (Android 12+). */
     val supported: Boolean
 }
 

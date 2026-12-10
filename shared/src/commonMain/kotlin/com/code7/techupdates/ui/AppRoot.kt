@@ -62,11 +62,14 @@ private val TopLevelRoutes = TopLevelItems.map { it.route }
  * App shell: bottom navigation (News, For you, Library, Settings) plus full-screen reader and comments.
  * [deepLinkStoryId] is a story to open from a web reader link (parsed by `DeepLink`, since
  * Navigation's URI patterns can't match the `#story/<id>` fragment); [onDeepLinkHandled] clears it.
+ * [startRoute] is a screen to open once at launch (a top-level route or `story/<id>`/`comments/<id>`);
+ * the iOS app takes it from its `-screen` launch argument for screenshots and UI checks.
  */
 @Composable
 fun AppRoot(
     deepLinkStoryId: String? = null,
     onDeepLinkHandled: () -> Unit = {},
+    startRoute: String? = null,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -105,6 +108,13 @@ fun AppRoot(
                     popUpTo(navController.graph.findStartDestination().id)
                 }
                 onDeepLinkHandled()
+            }
+        }
+        LaunchedEffect(startRoute) {
+            when {
+                startRoute == null || startRoute == Routes.NEWS -> Unit
+                startRoute in TopLevelRoutes -> navController.navigateTopLevel(startRoute)
+                else -> navController.navigate(startRoute)
             }
         }
     }

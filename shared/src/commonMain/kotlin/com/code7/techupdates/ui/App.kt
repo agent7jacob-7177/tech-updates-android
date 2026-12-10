@@ -14,6 +14,7 @@ import com.code7.techupdates.ui.theme.LocalDensityMode
 /**
  * The whole app inside the platform window: theme, row density and navigation ([AppRoot]).
  * [deepLinkStoryId] is a story to open from a web reader link; [onDeepLinkHandled] clears it.
+ * [startRoute] is a screen to open at launch (see [AppRoot]).
  */
 @Composable
 fun App(
@@ -21,13 +22,18 @@ fun App(
     darkTheme: Boolean,
     deepLinkStoryId: String? = null,
     onDeepLinkHandled: () -> Unit = {},
+    startRoute: String? = null,
 ) {
     Code7Theme(
         darkTheme = darkTheme,
         dynamicColor = appearance.dynamicColor && DynamicColor.supported,
     ) {
         CompositionLocalProvider(LocalDensityMode provides appearance.density) {
-            AppRoot(deepLinkStoryId = deepLinkStoryId, onDeepLinkHandled = onDeepLinkHandled)
+            AppRoot(
+                deepLinkStoryId = deepLinkStoryId,
+                onDeepLinkHandled = onDeepLinkHandled,
+                startRoute = startRoute,
+            )
         }
     }
 }
@@ -37,6 +43,7 @@ fun App(
 fun App(
     deepLinkStoryId: String? = null,
     onDeepLinkHandled: () -> Unit = {},
+    startRoute: String? = null,
 ) {
     val settings = AppGraph.container.settings
     val appearance by remember(settings) { settings.appearance() }.collectAsStateWithLifecycle(initialValue = null)
@@ -46,5 +53,6 @@ fun App(
         darkTheme = current.themeMode.isDark(isSystemInDarkTheme()),
         deepLinkStoryId = deepLinkStoryId,
         onDeepLinkHandled = onDeepLinkHandled,
+        startRoute = startRoute,
     )
 }

@@ -9,6 +9,7 @@ import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.createAppDatabase
 import com.code7.techupdates.domain.DeepLink
 import com.code7.techupdates.ui.App
+import com.code7.techupdates.ui.Routes
 import com.code7.techupdates.uikit.MainViewController
 import com.code7.techupdates.work.BgTaskPrefetchScheduler
 import com.code7.techupdates.work.syncBackgroundFetch
@@ -22,15 +23,34 @@ import okio.Path.Companion.toPath
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSUserDomainMask
 
 /** The iOS app's root view controller: the shared [App] (the Xcode project hosts it). */
 fun MainViewController(): MainViewController {
     IosApp.start()
+    val startRoute = screenRoute(NSProcessInfo.processInfo.arguments.filterIsInstance<String>())
     return ComposeUIViewController {
         val storyId by IosApp.pendingStoryId.collectAsStateWithLifecycle()
-        App(deepLinkStoryId = storyId, onDeepLinkHandled = { IosApp.pendingStoryId.value = null })
+        App(
+            deepLinkStoryId = storyId,
+            onDeepLinkHandled = { IosApp.pendingStoryId.value = null },
+            startRoute = startRoute,
+        )
     }
+}
+
+private val TopLevelScreens = setOf(Routes.NEWS, Routes.FOR_YOU, Routes.LIBRARY, Routes.SETTINGS)
+private val DetailScreen = Regex("(story|comments)/[0-9]+")
+
+/**
+ * The screen named by a `-screen <route>` launch argument (`xcrun simctl launch … -screen settings`):
+ * a top-level route, `story/<id>` or `comments/<id>`; null when absent or unknown.
+ */
+internal fun screenRoute(arguments: List<String>): String? {
+    val flag = arguments.indexOf("-screen")
+    if (flag < 0) return null
+    return arguments.getOrNull(flag + 1)?.takeIf { it in TopLevelScreens || DetailScreen.matches(it) }
 }
 
 /** App-wide iOS state: the [AppContainer], deep links and the background job's schedule. */

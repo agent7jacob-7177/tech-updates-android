@@ -60,6 +60,7 @@ import com.code7.techupdates.resources.settings_theme_light
 import com.code7.techupdates.resources.settings_theme_system_short
 import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.theme.Code7Theme
+import com.code7.techupdates.ui.theme.DynamicColor
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -171,8 +172,11 @@ private fun AppearanceSection(
             selected = state.themeMode.ordinal,
             onSelect = { actions.onSelectTheme(ThemeMode.entries[it]) },
         )
-        CardDivider()
-        DynamicColorRow(state, actions.onDynamicColorChange)
+        // Only Android has wallpaper colours; elsewhere the row would only say what is missing.
+        if (DynamicColor.offered) {
+            CardDivider()
+            DynamicColorRow(state, actions.onDynamicColorChange)
+        }
         CardDivider()
         ChoiceBlock(
             title = stringResource(Res.string.settings_density),
