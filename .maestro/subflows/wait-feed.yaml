@@ -1,0 +1,6 @@
+appId: com.code7.techupdates
+---
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000

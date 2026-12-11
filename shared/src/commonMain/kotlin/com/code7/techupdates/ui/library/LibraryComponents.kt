@@ -49,6 +49,8 @@ internal fun SwipeableCard(
             onOpenComments = { actions.onOpenComments(card.story) },
             onToggleLater = { actions.onToggleLater(card.story) },
             modifier = Modifier.riseIn(index),
+            // "Read later" rows can be marked read; "Read" rows cannot.
+            testId = "${if (canMarkRead) "later" else "read"}-item-$index",
         )
     }
 }

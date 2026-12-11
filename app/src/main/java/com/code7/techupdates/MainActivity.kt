@@ -8,8 +8,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -28,6 +33,7 @@ class MainActivity : ComponentActivity() {
     /** Story id from a web reader link, waiting to be opened by the app's navigation. */
     private val pendingStoryId = MutableStateFlow<String?>(null)
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -55,12 +61,15 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             val storyId by pendingStoryId.collectAsStateWithLifecycle()
-            App(
-                appearance = current,
-                darkTheme = darkTheme,
-                deepLinkStoryId = storyId,
-                onDeepLinkHandled = { pendingStoryId.value = null },
-            )
+            // Android only: exposes the shared UI's test tags as resource ids, for the Maestro flows.
+            Box(Modifier.semantics { testTagsAsResourceId = true }, propagateMinConstraints = true) {
+                App(
+                    appearance = current,
+                    darkTheme = darkTheme,
+                    deepLinkStoryId = storyId,
+                    onDeepLinkHandled = { pendingStoryId.value = null },
+                )
+            }
         }
     }
 

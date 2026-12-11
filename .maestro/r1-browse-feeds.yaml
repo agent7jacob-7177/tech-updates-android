@@ -1,0 +1,93 @@
+# R1. Launch and browse the news feeds (docs/REGRESSION.md).
+appId: com.code7.techupdates
+tags:
+  - smoke
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - setAirplaneMode: disabled
+---
+- runFlow: subflows/fresh-start.yaml
+
+- tapOn:
+    id: "news-tab-latest"
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "news-tab-week"
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "news-tab-top"
+- runFlow: subflows/wait-feed.yaml
+
+# Pull to refresh.
+- swipe:
+    start: "50%, 45%"
+    end: "50%, 90%"
+- runFlow: subflows/wait-feed.yaml
+
+# The next page loads at the bottom. Latest always has one; Top is often a single page of 30.
+- tapOn:
+    id: "news-tab-latest"
+- runFlow: subflows/wait-feed.yaml
+- scrollUntilVisible:
+    element:
+      id: "news-item-3[0-9]"
+    direction: DOWN
+    speed: 80
+    timeout: 180000
+
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible: ".*Teach this feed what you like"
+    timeout: 60000
+- tapOn:
+    id: "nav-library"
+- assertVisible:
+    id: "library-tab-later"
+- tapOn:
+    id: "nav-settings"
+- assertVisible:
+    id: "settings-theme-system"
+
+# The selected feed survives leaving the tab and a cold restart.
+- tapOn:
+    id: "nav-news"
+- assertVisible:
+    id: "news-tab-latest"
+    selected: true
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-item-[0-9]+"
+    timeout: 60000
+- assertVisible:
+    id: "news-tab-latest"
+    selected: true
+
+# Error state needs the network off, which only the Android emulator can do.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+      - launchApp:
+          clearState: true
+      - extendedWaitUntil:
+          visible: "Couldn't load the news"
+          timeout: 60000
+      - assertVisible: "Try again"
+      - setAirplaneMode: disabled
+      # The radio needs a moment to reconnect, so retry until the feed arrives.
+      - repeat:
+          times: 10
+          while:
+            visible: "Try again"
+          commands:
+            - tapOn: "Try again"
+            - waitForAnimationToEnd:
+                timeout: 5000
+      - runFlow: subflows/wait-feed.yaml

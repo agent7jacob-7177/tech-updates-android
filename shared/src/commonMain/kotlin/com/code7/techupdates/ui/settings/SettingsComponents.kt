@@ -114,6 +114,7 @@ internal fun ChoiceBlock(
     items: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
+    testIds: List<String> = emptyList(),
     extra: @Composable () -> Unit = {},
 ) {
     Column(
@@ -125,7 +126,13 @@ internal fun ChoiceBlock(
         ),
     ) {
         Text(title, style = MaterialTheme.typography.titleSmall)
-        SegmentedControl(items, selected, onSelect, Modifier.padding(top = 8.dp - TrackInset))
+        SegmentedControl(
+            items,
+            selected,
+            onSelect,
+            Modifier.padding(top = 8.dp - TrackInset),
+            testIds = testIds,
+        )
         extra()
     }
 }
@@ -167,12 +174,13 @@ internal fun SwitchRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     SettingsRow(
         title = title,
         summary = summary,
         modifier =
-            Modifier.toggleable(
+            modifier.toggleable(
                 value = checked,
                 enabled = enabled,
                 role = Role.Switch,

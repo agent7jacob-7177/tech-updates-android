@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ internal fun StoryHeader(
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
                 contentDescription = description
+                testTag = "comments-header"
                 heading()
             }.clickable(onClickLabel = stringResource(Res.string.comments_open_story), onClick = onOpen)
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp),

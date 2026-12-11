@@ -1,0 +1,62 @@
+# R4. Read the discussion.
+appId: com.code7.techupdates
+tags:
+  - smoke
+---
+- runFlow: subflows/fresh-start.yaml
+- tapOn:
+    id: "news-item-0-comments"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- assertVisible:
+    id: "comments-header"
+# Collapsing a comment without replies does nothing, so the fold chip is only checked when it appears.
+- tapOn:
+    id: "comment-item-0"
+    point: "50%, 12%"
+- assertVisible:
+    text: ".*repl(y|ies) hidden.*"
+    optional: true
+
+# Header opens the reader; from the reader's discussion the header goes back to that reader.
+- tapOn:
+    id: "comments-header"
+- extendedWaitUntil:
+    visible:
+      id: "reader-comments"
+    timeout: 60000
+- tapOn:
+    id: "reader-comments"
+- extendedWaitUntil:
+    visible:
+      id: "comments-header"
+    timeout: 60000
+- tapOn:
+    id: "comments-header"
+- assertVisible:
+    id: "reader-share"
+# No second reader was stacked: back, back lands on News.
+- tapOn:
+    id: "reader-back"
+- assertVisible:
+    id: "comments-header"
+- tapOn:
+    id: "comments-back"
+- assertVisible:
+    id: "news-tab-top"
+
+# A story with no comments: Latest almost always has one.
+- tapOn:
+    id: "news-tab-latest"
+- scrollUntilVisible:
+    element:
+      text: "0 comments"
+    direction: DOWN
+    timeout: 120000
+- tapOn: "0 comments"
+- extendedWaitUntil:
+    visible: "No comments yet."
+    timeout: 60000
+- assertVisible: "Open on Hacker News"

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -86,6 +87,7 @@ private object RowText {
 /**
  * One story in a list (port of JS `card(h)`): flat, with a divider below. [rank] (1-based) adds the
  * rank column, whose heat bar shows the story's share of [maxPoints], the highest score in the list.
+ * [testId] names the row for UI automation; its buttons are `<testId>-save` and `<testId>-comments`.
  */
 @Composable
 fun StoryRow(
@@ -98,6 +100,7 @@ fun StoryRow(
     rank: Int? = null,
     maxPoints: Int = card.story.points,
     title: AnnotatedString = AnnotatedString(card.story.title),
+    testId: String? = null,
 ) {
     val compact = LocalDensityMode.current == Density.COMPACT
     val verticalPadding = if (compact) 7.dp else 11.dp
@@ -118,6 +121,7 @@ fun StoryRow(
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {
                     contentDescription = description
+                    if (testId != null) testTag = testId
                     if (rowActions.isNotEmpty()) customActions = rowActions
                 }.clickable(onClickLabel = stringResource(Res.string.story_row_open), onClick = onOpen)
                 .padding(start = 16.dp),
@@ -143,9 +147,14 @@ fun StoryRow(
                 )
                 if (card.why.isNotEmpty()) WhyLine(card.why)
                 Spacer(Modifier.height(6.dp))
-                MetaLine(card, nowEpochSec, verticalPadding, onOpenComments)
+                MetaLine(card, nowEpochSec, verticalPadding, onOpenComments, testId?.let { "$it-comments" })
             }
-            BookmarkToggle(card.isSaved, onToggleLater, iconTop = verticalPadding + 2.dp)
+            BookmarkToggle(
+                card.isSaved,
+                onToggleLater,
+                iconTop = verticalPadding + 2.dp,
+                testId = testId?.let { "$it-save" },
+            )
         }
         HorizontalDivider(color = colors.outlineVariant)
     }
@@ -221,6 +230,7 @@ private fun MetaLine(
     nowEpochSec: Long,
     bottomInset: Dp,
     onOpenComments: () -> Unit,
+    commentsTestId: String?,
 ) {
     val colors = MaterialTheme.colorScheme
     val story = card.story
@@ -233,7 +243,7 @@ private fun MetaLine(
             maxLines = 1,
             modifier = Modifier.semantics { contentDescription = pointsLabel },
         )
-        CommentsButton(story.numComments, bottomInset, onOpenComments)
+        CommentsButton(story.numComments, bottomInset, onOpenComments, commentsTestId)
         Text(
             text = shortAge(timeAgo(story.createdAtEpochSec, nowEpochSec)),
             style = MaterialTheme.typography.meta,
@@ -260,6 +270,7 @@ private fun CommentsButton(
     count: Int,
     bottomInset: Dp,
     onClick: () -> Unit,
+    testId: String?,
 ) {
     val label = pluralStringResource(Res.plurals.card_comments, count, count)
     val color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -272,7 +283,10 @@ private fun CommentsButton(
                     onClickLabel = stringResource(Res.string.story_row_open_comments),
                     role = Role.Button,
                     onClick = onClick,
-                ).semantics { contentDescription = label },
+                ).semantics {
+                    contentDescription = label
+                    if (testId != null) testTag = testId
+                },
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(Modifier.padding(bottom = bottomInset), verticalAlignment = Alignment.CenterVertically) {
@@ -309,6 +323,7 @@ private fun BookmarkToggle(
     isSaved: Boolean,
     onToggle: () -> Unit,
     iconTop: Dp,
+    testId: String?,
 ) {
     val interactions = remember { MutableInteractionSource() }
     Box(
@@ -321,7 +336,7 @@ private fun BookmarkToggle(
                     indication = ripple(bounded = false, radius = 20.dp),
                     role = Role.Checkbox,
                     onValueChange = { onToggle() },
-                ),
+                ).semantics { if (testId != null) testTag = testId },
         contentAlignment = Alignment.TopCenter,
     ) {
         Icon(

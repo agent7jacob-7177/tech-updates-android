@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -143,8 +144,10 @@ private fun SaveItem(
         Modifier
             .clip(ItemShape)
             .toggleable(value = isSaved, role = Role.Checkbox, onValueChange = { onToggle() })
-            .semantics { contentDescription = label }
-            .touchArea(),
+            .semantics {
+                contentDescription = label
+                testTag = "reader-save"
+            }.touchArea(),
         contentAlignment = Alignment.Center,
     ) {
         DockContent(
@@ -167,8 +170,10 @@ private fun CommentsItem(
         Modifier
             .clip(ItemShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }
-            .touchArea(),
+            .semantics {
+                contentDescription = label
+                testTag = "reader-comments"
+            }.touchArea(),
         contentAlignment = Alignment.Center,
     ) {
         DockContent(Res.drawable.ic_chat, count.toString())
@@ -237,8 +242,10 @@ private fun PrimaryButton(
                 onClickLabel = clickLabel,
                 role = Role.Button,
                 onClick = onClick,
-            ).semantics { contentDescription = description }
-            .touchArea(),
+            ).semantics {
+                contentDescription = description
+                testTag = "reader-primary"
+            }.touchArea(),
         contentAlignment = Alignment.Center,
     ) {
         Box(

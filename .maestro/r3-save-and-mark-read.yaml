@@ -1,0 +1,84 @@
+# R3. Save and mark read from the feed.
+appId: com.code7.techupdates
+tags:
+  - smoke
+---
+- runFlow: subflows/fresh-start.yaml
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments"
+    index: 0
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: first
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments"
+    index: 1
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: second
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments"
+    index: 2
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: third
+
+# Swipe right saves; Undo removes the bookmark.
+- swipe:
+    from:
+      id: "news-item-0"
+    direction: RIGHT
+- tapOn: "Undo"
+- assertVisible:
+    text: "Read later"
+    rightOf:
+      id: "news-item-0"
+- swipe:
+    from:
+      id: "news-item-0"
+    direction: RIGHT
+- assertVisible: "Saved to Read later"
+
+# Swipe left marks read and removes the row; Undo puts it back.
+- swipe:
+    from:
+      id: "news-item-1"
+    direction: LEFT
+- assertNotVisible:
+    text: ${output.second}
+- tapOn: "Undo"
+- assertVisible:
+    text: ${output.second}
+- swipe:
+    from:
+      id: "news-item-1"
+    direction: LEFT
+- assertVisible: "Marked as read"
+- assertNotVisible:
+    text: ${output.second}
+
+# Bookmark the third story, now in second place.
+- assertVisible:
+    text: ${output.third}
+    below:
+      text: ${output.first}
+- tapOn:
+    id: "news-item-1-save"
+
+- tapOn:
+    id: "nav-library"
+- runFlow: subflows/check-library.yaml
+
+- stopApp
+- launchApp
+- runFlow: subflows/wait-feed.yaml
+- assertVisible:
+    text: ${output.first}
+- assertNotVisible:
+    text: ${output.second}
+- tapOn:
+    id: "nav-library"
+- runFlow: subflows/check-library.yaml

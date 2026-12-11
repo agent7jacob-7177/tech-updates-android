@@ -1,0 +1,57 @@
+# R5 steps 3 to 6, with the network off.
+appId: com.code7.techupdates
+---
+- extendedWaitUntil:
+    visible: "Offline: showing saved stories from .*"
+    timeout: 60000
+- tapOn:
+    text: ${output.article}
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- assertNotVisible: "Couldn't fetch the article text.*"
+- tapOn:
+    id: "reader-comments"
+- extendedWaitUntil:
+    visible: "Couldn't load comments"
+    timeout: 60000
+- assertVisible: "Try again"
+- tapOn:
+    id: "comments-back"
+- tapOn:
+    id: "reader-back"
+
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    text: ${output.saved}
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- assertVisible:
+    text: ${output.saved}
+- tapOn:
+    id: "reader-back"
+
+# A topic that was never loaded (the chip row scrolls sideways; AI is on screen).
+- tapOn:
+    id: "nav-news"
+- tapOn:
+    id: "news-topic-ai"
+- extendedWaitUntil:
+    visible: "Couldn't load the news"
+    timeout: 60000
+
+- setAirplaneMode: disabled
+- repeat:
+    times: 10
+    while:
+      visible: "Try again"
+    commands:
+      - tapOn: "Try again"
+      - waitForAnimationToEnd:
+          timeout: 5000
+- runFlow: wait-feed.yaml
+- assertNotVisible: "Offline: showing saved stories from .*"

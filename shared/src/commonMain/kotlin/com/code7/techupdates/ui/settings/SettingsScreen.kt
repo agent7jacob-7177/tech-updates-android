@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -183,6 +184,7 @@ private fun AppearanceSection(
             items = ThemeMode.entries.map { stringResource(it.labelRes) },
             selected = state.themeMode.ordinal,
             onSelect = { actions.onSelectTheme(ThemeMode.entries[it]) },
+            testIds = ThemeMode.entries.map { "settings-theme-${it.name.lowercase()}" },
         )
         // Only Android has wallpaper colours; elsewhere the row would only say what is missing.
         if (DynamicColor.offered) {
@@ -195,6 +197,7 @@ private fun AppearanceSection(
             items = Density.entries.map { stringResource(it.labelRes) },
             selected = state.density.ordinal,
             onSelect = { actions.onSelectDensity(Density.entries[it]) },
+            testIds = Density.entries.map { "settings-density-${it.name.lowercase()}" },
         ) {
             DensityPreview(state.density, Modifier.padding(top = 4.dp, bottom = 5.dp))
         }
@@ -219,7 +222,7 @@ private fun DynamicColorRow(
                 },
             ),
         modifier =
-            Modifier.toggleable(
+            Modifier.testTag("settings-dynamic-color").toggleable(
                 value = dynamicOn,
                 enabled = supported,
                 role = Role.Switch,
@@ -242,6 +245,7 @@ private fun DownloadsSection(
             summary = stringResource(Res.string.settings_background_download_summary),
             checked = state.backgroundDownload,
             onChange = actions.onBackgroundDownloadChange,
+            modifier = Modifier.testTag("settings-background-download"),
         )
         CardDivider()
         SwitchRow(
@@ -250,6 +254,7 @@ private fun DownloadsSection(
             checked = state.backgroundDownload && state.downloadOnMobileData,
             enabled = state.backgroundDownload,
             onChange = actions.onMobileDataChange,
+            modifier = Modifier.testTag("settings-mobile-data"),
         )
     }
 }
@@ -261,7 +266,7 @@ private fun ForYouSection(onRequestReset: () -> Unit) {
         SettingsRow(
             title = stringResource(Res.string.settings_reset_row),
             summary = stringResource(Res.string.settings_reset_row_summary),
-            modifier = Modifier.clickable(role = Role.Button, onClick = onRequestReset),
+            modifier = Modifier.testTag("settings-reset").clickable(role = Role.Button, onClick = onRequestReset),
         ) {
             RowIcon(rememberVectorPainter(ChevronIcon))
         }

@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -268,7 +269,8 @@ private fun ArticleScrollColumn(
             .graphicsLayer {
                 translationY =
                     -endPull.contentShift(endThresholdPx) + topPull.contentShift(topThresholdPx)
-            }.padding(
+            }.testTag("reader-content")
+            .padding(
                 start = padding.calculateStartPadding(direction),
                 top = padding.calculateTopPadding(),
                 end = padding.calculateEndPadding(direction),

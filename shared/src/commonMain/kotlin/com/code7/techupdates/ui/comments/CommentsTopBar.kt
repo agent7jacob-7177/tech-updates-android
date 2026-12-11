@@ -12,6 +12,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
@@ -46,7 +47,10 @@ internal fun CommentsTopBar(actions: CommentsActions) {
                 )
             },
             navigationIcon = {
-                IconButton(onClick = actions.onBack, modifier = Modifier.size(TouchTarget)) {
+                IconButton(
+                    onClick = actions.onBack,
+                    modifier = Modifier.size(TouchTarget).testTag("comments-back"),
+                ) {
                     Icon(
                         painterResource(Res.drawable.ic_back),
                         stringResource(Res.string.icon_back),
@@ -55,7 +59,10 @@ internal fun CommentsTopBar(actions: CommentsActions) {
                 }
             },
             actions = {
-                IconButton(onClick = actions.onShare, modifier = Modifier.size(TouchTarget)) {
+                IconButton(
+                    onClick = actions.onShare,
+                    modifier = Modifier.size(TouchTarget).testTag("comments-share"),
+                ) {
                     Icon(
                         painterResource(Res.drawable.ic_share),
                         stringResource(Res.string.comments_share),

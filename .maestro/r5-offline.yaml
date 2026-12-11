@@ -1,0 +1,63 @@
+# R5. Use the app offline. The network can only be switched off on Android; on iOS this covers
+# the online half and the cold restart.
+appId: com.code7.techupdates
+tags:
+  - smoke
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - setAirplaneMode: disabled
+---
+- runFlow: subflows/fresh-start.yaml
+
+# Article A: the first story that links to an article. Story B: saved without opening it.
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: article
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments"
+    index: 3
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: saved
+- tapOn:
+    id: "news-item-3-save"
+- tapOn:
+    text: ${output.article}
+- extendedWaitUntil:
+    visible: "Reading progress"
+    timeout: 60000
+- swipe:
+    start: "50%, 70%"
+    end: "50%, 40%"
+- tapOn:
+    id: "reader-back"
+
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+- stopApp
+- launchApp
+- runFlow: subflows/wait-feed.yaml
+- runFlow:
+    when:
+      platform: Android
+    file: subflows/offline-checks.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: ${output.article}
+      - tapOn:
+          id: "nav-library"
+      - assertVisible:
+          text: ${output.saved}

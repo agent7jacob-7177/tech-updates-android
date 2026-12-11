@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -46,11 +47,15 @@ private val TouchSize = 48.dp
 private val ChipShape = RoundedCornerShape(9.dp)
 private val FadeWidth = 24.dp
 
-/** One scrolling row of topic filters; [selectedId] is a [Topic.id]. */
+/**
+ * One scrolling row of topic filters; [selectedId] is a [Topic.id]. The chips are named
+ * `<testPrefix>-topic-<name>` for UI automation.
+ */
 @Composable
 fun TopicChips(
     selectedId: String,
     onSelect: (String) -> Unit,
+    testPrefix: String = "news",
 ) {
     val listState = rememberLazyListState()
     LazyRow(
@@ -79,7 +84,12 @@ fun TopicChips(
                 },
     ) {
         items(Topic.entries, key = { it.name }) { topic ->
-            TopicChip(topic, isSelected = topic.id == selectedId, onClick = { onSelect(topic.id) })
+            TopicChip(
+                topic,
+                isSelected = topic.id == selectedId,
+                onClick = { onSelect(topic.id) },
+                modifier = Modifier.testTag("$testPrefix-topic-${topic.name.lowercase()}"),
+            )
         }
     }
 }
@@ -89,11 +99,12 @@ private fun TopicChip(
     topic: Topic,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier =
-            Modifier
+            modifier
                 .heightIn(min = TouchSize)
                 .clip(ChipShape)
                 .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick),

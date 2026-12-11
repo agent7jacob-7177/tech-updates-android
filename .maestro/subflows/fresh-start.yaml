@@ -1,0 +1,9 @@
+# A fresh install, waiting for the first page of the live feed.
+appId: com.code7.techupdates
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000

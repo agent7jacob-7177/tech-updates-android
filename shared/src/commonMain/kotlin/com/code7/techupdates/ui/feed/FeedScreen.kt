@@ -124,6 +124,7 @@ fun FeedScreen(
                         selected = state.tab.ordinal,
                         onSelect = { actions.onSelectTab(FeedTab.entries[it]) },
                         modifier = Modifier.padding(horizontal = 16.dp),
+                        testIds = FeedTab.entries.map { "news-tab-${it.name.lowercase().replace('_', '-')}" },
                     )
                 }
                 TopicChips(state.topicId, actions.onSelectTopic)
@@ -218,6 +219,7 @@ private fun StoryList(
                         onToggleLater = { actions.onToggleLater(card.story) },
                         modifier = Modifier.riseIn(index),
                         rank = index + 1,
+                        testId = "news-item-$index",
                         maxPoints = content.maxPoints,
                         title =
                             remember(card.story.title, query, colors) {
