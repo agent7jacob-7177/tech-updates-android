@@ -13,6 +13,11 @@ on:
         description: 'Marketing version (X.Y.Z). Empty: MARKETING_VERSION from iosApp/project.yml.'
         required: false
         default: ''
+      revoke_orphaned_certs:
+        description: 'Revoke "Created via API" certificates whose key is not on the Mac that runs this job (also the other Mac''s). Use only to recover from a lost key.'
+        type: boolean
+        required: false
+        default: false
 
 # One release at a time; never cancel a running upload.
 concurrency:
@@ -109,6 +114,13 @@ jobs:
           security list-keychains -d user -s "$keychain"
           security default-keychain -d user -s "$keychain"
           echo "RELEASE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      - name: Revoke orphaned API certificates
+        if: inputs.revoke_orphaned_certs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: python3 -I .github/scripts/asc_revoke_api_certs.py
 
       - name: Generate the Xcode project
         working-directory: iosApp
