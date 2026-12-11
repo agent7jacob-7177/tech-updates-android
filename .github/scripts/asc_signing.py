@@ -71,7 +71,26 @@ def api(method: str, path: str, payload: dict | None = None) -> dict:
 
 
 def run(*cmd: str, inp: bytes | None = None) -> str:
-    return subprocess.run(cmd, input=inp, capture_output=True, check=True).stdout.decode()
+    r = subprocess.run(cmd, input=inp, capture_output=True)
+    if r.returncode:  # never echo the arguments: they can hold a passphrase
+        raise RuntimeError(f"{' '.join(cmd[:2])} failed ({r.returncode}): {r.stderr.decode()[-400:]}")
+    return r.stdout.decode()
+
+
+WWDR_G3 = "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer"
+
+
+def ensure_wwdr() -> None:
+    """The Apple WWDR G3 intermediate must be findable, or the identity is not 'valid' for codesign."""
+    if "Apple Worldwide Developer Relations" in subprocess.run(
+            ["security", "find-certificate", "-a", "-c", "Apple Worldwide Developer Relations", KC],
+            capture_output=True, text=True).stdout:
+        return
+    f = TMP / "wwdr.cer"
+    with urllib.request.urlopen(WWDR_G3, timeout=60) as r:
+        f.write_bytes(r.read())
+    subprocess.run(["security", "import", str(f), "-k", KC], capture_output=True)
+    f.unlink(missing_ok=True)
 
 
 def keychain_identities() -> dict[str, str]:
@@ -99,23 +118,35 @@ def ensure_certificate() -> tuple[str, str]:
         if serial in local:
             print(f"certificate: reusing Apple Distribution …{serial[-6:]} on {HOST}")
             return c["id"], local[serial]
+    if os.environ.get("REVOKE_UNKNOWN_DIST") == "1":
+        for c in certs:  # one-off recovery: certificates whose private key no build Mac has
+            api("DELETE", f"/v1/certificates/{c['id']}")
+            print(f"certificate: revoked orphaned …{(c['attributes'].get('serialNumber') or '')[-6:]}")
+        certs = []
     print(f"certificate: none usable on {HOST}; creating one ({len(certs)} distribution certs on the account)")
-    key, csr, crt, p12 = (TMP / n for n in ("dist.key", "dist.csr", "dist.cer", "dist.p12"))
+    key, csr, crt, pem, p12 = (TMP / n for n in ("dist.key", "dist.csr", "dist.cer", "dist.pem", "dist.p12"))
+    res = None
     try:
         run(OPENSSL, "genrsa", "-out", str(key), "2048")
         run(OPENSSL, "req", "-new", "-key", str(key), "-out", str(csr), "-subj", f"/CN=CI {HOST}/O=code7")
         res = api("POST", "/v1/certificates", {"data": {"type": "certificates", "attributes": {
             "certificateType": "DISTRIBUTION", "csrContent": csr.read_text()}}})["data"]
         crt.write_bytes(base64.b64decode(res["attributes"]["certificateContent"]))
+        run(OPENSSL, "x509", "-inform", "DER", "-in", str(crt), "-out", str(pem))
         p12pass = b64url(os.urandom(18))
-        run(OPENSSL, "pkcs12", "-export", "-inkey", str(key), "-in", str(crt), "-inform", "DER",
+        run(OPENSSL, "pkcs12", "-export", "-inkey", str(key), "-in", str(pem),
             "-out", str(p12), "-passout", "pass:" + p12pass)
         kcpass = Path(os.environ["KEYCHAIN_PASS_FILE"]).read_text().strip()
         run("security", "import", str(p12), "-k", KC, "-P", p12pass, "-f", "pkcs12",
             "-T", "/usr/bin/codesign", "-T", "/usr/bin/security", "-T", "/usr/bin/productbuild")
         run("security", "set-key-partition-list", "-S", "apple-tool:,apple:,codesign:", "-s", "-k", kcpass, KC)
+    except Exception:
+        if res is not None:  # don't leave a certificate on the account whose key we are about to delete
+            api("DELETE", f"/v1/certificates/{res['id']}")
+            print("certificate: setup failed; revoked the certificate just created")
+        raise
     finally:
-        for f in (key, csr, crt, p12):
+        for f in (key, csr, crt, pem, p12):
             f.unlink(missing_ok=True)
     serial = (res["attributes"].get("serialNumber") or "").upper().lstrip("0")
     sha1 = keychain_identities().get(serial)
@@ -158,7 +189,12 @@ def make_profile(bundle: str, bundle_rid: str, cert_id: str) -> str:
 
 
 def main() -> int:
+    import fcntl
+
     bundle = os.environ["BUNDLE_ID"]
+    lock = open(Path.home() / ".config/ci/signing.lock", "w")  # three runners share this Mac's keychain
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    ensure_wwdr()
     cert_id, sha1 = ensure_certificate()
     profile = make_profile(bundle, ensure_bundle_id(bundle), cert_id)
     with open(os.environ["GITHUB_ENV"], "a") as f:
