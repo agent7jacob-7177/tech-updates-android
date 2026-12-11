@@ -2,6 +2,8 @@ package com.code7.techupdates.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +19,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +61,8 @@ import com.code7.techupdates.resources.settings_theme
 import com.code7.techupdates.resources.settings_theme_dark
 import com.code7.techupdates.resources.settings_theme_light
 import com.code7.techupdates.resources.settings_theme_system_short
+import com.code7.techupdates.ui.common.AdaptiveContainer
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.DynamicColor
@@ -129,15 +134,21 @@ fun SettingsScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(Res.string.nav_settings),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-            )
+            AdaptiveContainer { sideMargin ->
+                TopAppBar(
+                    windowInsets =
+                        TopAppBarDefaults.windowInsets.add(
+                            WindowInsets(left = sideMargin, right = sideMargin),
+                        ),
+                    title = {
+                        Text(
+                            stringResource(Res.string.nav_settings),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -146,6 +157,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .contentWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
             if (!state.isLoading) {

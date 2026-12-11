@@ -92,6 +92,13 @@ Every screen uses these. Do not restyle them inside a screen.
 | `AppBottomBar.kt` | `AppBottomBar(items, selectedRoute, onSelect)` | 4 items; the selected one has a 28x3dp indicator on the top edge and a `primary` icon. No pill. |
 | `Motion.kt` | `rememberReduceMotion()`, `Modifier.riseIn(index)` | |
 
+## Wide windows
+
+iPad, Android tablets and landscape keep one centred column (`ui/common/ContentWidth.kt`): lists, bars
+and forms stop at 840 dp (`ContentMaxWidth`), the article at 720 dp (`ReadingMaxWidth`). Use
+`Modifier.contentWidth()`, or `AdaptiveContainer` where the element itself stays full width (lazy lists,
+bars with a background). `TabletScreenshotTest` covers 834x1194 and 1280x800 dp.
+
 ## Screens
 
 | # in `main.html` | Screen | Files | Issue |

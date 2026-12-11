@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +50,8 @@ import com.code7.techupdates.resources.feed_loading_latest
 import com.code7.techupdates.resources.feed_offline_banner
 import com.code7.techupdates.resources.feed_retry
 import com.code7.techupdates.resources.ic_cloud_off
+import com.code7.techupdates.ui.common.AdaptiveContainer
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.components.CountLine
 import com.code7.techupdates.ui.components.rememberReduceMotion
 import com.code7.techupdates.ui.theme.LocalDensityMode
@@ -147,7 +150,7 @@ internal fun ScrollableMessage(
     onAction: () -> Unit = {},
 ) {
     // Scrollable so pull-to-refresh works on this state too.
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).contentWidth()) {
         FeedMessage(title, message, actionLabel = actionLabel, onAction = onAction)
     }
 }
@@ -156,11 +159,13 @@ internal fun ScrollableMessage(
 @Composable
 internal fun SkeletonList(status: String = stringResource(Res.string.feed_loading_latest)) {
     val pulse = skeletonPulse()
-    LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "status") {
-            Box(Modifier.padding(top = 10.dp)) { CountLine(AnnotatedString(status)) }
+    AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = sideMargin)) {
+            item(key = "status") {
+                Box(Modifier.padding(top = 10.dp)) { CountLine(AnnotatedString(status)) }
+            }
+            items(Skeleton.COUNT) { SkeletonRow(Modifier.graphicsLayer { alpha = pulse.value }) }
         }
-        items(Skeleton.COUNT) { SkeletonRow(Modifier.graphicsLayer { alpha = pulse.value }) }
     }
 }
 

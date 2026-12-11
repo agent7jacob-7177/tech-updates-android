@@ -56,6 +56,8 @@ import com.code7.techupdates.resources.reader_story_error_subtitle
 import com.code7.techupdates.resources.reader_story_error_title
 import com.code7.techupdates.resources.reader_undo
 import com.code7.techupdates.ui.common.MessageState
+import com.code7.techupdates.ui.common.ReadingMaxWidth
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.rememberCustomTabsUriHandler
 import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -271,6 +273,7 @@ private fun ArticleScrollColumn(
                 top = padding.calculateTopPadding(),
                 end = padding.calculateEndPadding(direction),
             ).verticalScroll(scrollState)
+            .contentWidth(ReadingMaxWidth)
             .padding(horizontal = 20.dp, vertical = 18.dp)
             .padding(bottom = padding.calculateBottomPadding()),
     ) {

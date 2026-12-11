@@ -34,6 +34,7 @@ import com.code7.techupdates.resources.ic_library
 import com.code7.techupdates.resources.ic_news
 import com.code7.techupdates.resources.nav_library
 import com.code7.techupdates.resources.nav_news
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.theme.Code7Theme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -53,6 +54,7 @@ fun AppBottomBar(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 Modifier
+                    .contentWidth()
                     .windowInsetsPadding(
                         WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     ).padding(horizontal = 6.dp)

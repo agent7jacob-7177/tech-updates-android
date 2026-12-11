@@ -30,6 +30,7 @@ import com.code7.techupdates.domain.safeUrl
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.comments_count
 import com.code7.techupdates.resources.comments_share
+import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.rememberCustomTabsUriHandler
 import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.components.CountLine
@@ -83,16 +84,20 @@ fun CommentsScreen(
         topBar = { CommentsTopBar(actions) },
     ) { padding ->
         CompositionLocalProvider(LocalUriHandler provides rememberCustomTabsUriHandler()) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding =
-                    PaddingValues(
-                        bottom =
-                            16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                    ),
-            ) {
-                headerItem(state, actions)
-                threadItems(state, actions, rising)
+            AdaptiveContainer(Modifier.fillMaxSize().padding(padding)) { sideMargin ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding =
+                        PaddingValues(
+                            start = sideMargin,
+                            end = sideMargin,
+                            bottom =
+                                16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                        ),
+                ) {
+                    headerItem(state, actions)
+                    threadItems(state, actions, rising)
+                }
             }
         }
     }
