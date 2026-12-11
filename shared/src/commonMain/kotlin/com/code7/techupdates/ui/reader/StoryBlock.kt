@@ -34,9 +34,9 @@ internal sealed interface StoryBlock {
 }
 
 private val PreBlock =
-    Regex("<pre[^>]*>(.*?)</pre>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    Regex("(?s)<pre[^>]*>(.*?)</pre>", RegexOption.IGNORE_CASE)
 private val Tag = Regex("<[^>]*>")
-private val InlineCode = Regex("<code[^>]*>(.*?)</code>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+private val InlineCode = Regex("(?s)<code[^>]*>(.*?)</code>", RegexOption.IGNORE_CASE)
 private val ParagraphTag = Regex("</?p(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
 
 /**

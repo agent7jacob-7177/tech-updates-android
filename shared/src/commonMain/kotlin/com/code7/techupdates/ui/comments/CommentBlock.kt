@@ -27,7 +27,7 @@ private object Html {
 }
 
 private val PreBlock =
-    Regex("<pre(?:\\s[^>]*)?>.*?</pre>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    Regex("(?s)<pre(?:\\s[^>]*)?>.*?</pre>", RegexOption.IGNORE_CASE)
 private val ParagraphTag = Regex("</?(?:p|div)(?:\\s[^>]*)?>", RegexOption.IGNORE_CASE)
 private val LineBreak = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
 
