@@ -1,0 +1,381 @@
+# Regression suite: critical user journeys
+
+Twelve journeys through the app on Android and iOS. Run all of them before a release. Run the five
+**smoke** journeys (R1 to R5) on every build.
+
+The UI is shared Compose code (`shared/src/commonMain`), so the steps are the same on both platforms
+unless a platform note says otherwise.
+
+## How to run
+
+| | Android | iOS |
+|---|---|---|
+| Build | `./gradlew installDebug` | `cd iosApp && xcodegen`, then run the `iosApp` scheme |
+| Fresh install | `adb uninstall com.code7.techupdates` | delete the app, or `xcrun simctl uninstall <udid> com.code7.techupdates` |
+| Cold restart | `adb shell am force-stop com.code7.techupdates`, then open | swipe the app away, then open |
+| Go offline | airplane mode | device: airplane mode. Simulator: turn off the Mac's network |
+| Jump to a screen | not available | launch argument `-screen <route>` (`news`, `foryou`, `library`, `settings`, `story/<id>`, `comments/<id>`) |
+
+- **Phone** means a narrow window. **Tablet/iPad** keeps the same bottom bar and puts the content in one
+  centred column: at most 840 dp wide, 720 dp for the reader.
+- **Online** data is the live Hacker News (Algolia) API, the Jina reader (`r.jina.ai`) and DuckDuckGo
+  favicons. No account or API key. Live titles and counts change, so check behaviour, not exact text. The
+  reader can be rate limited; a "reader service is busy" note is correct behaviour, not a failed run.
+- **Fixtures** for automated runs: `FakeAppRule` (`app/src/androidTest`) and `NavigationTest`
+  (`app/src/test`) run the real app on canned HTTP with an in-memory database.
+
+## Summary
+
+| ID | Journey | Smoke | Network | Automated today |
+|---|---|---|---|---|
+| R1 | Launch and browse the news feeds | yes | online | partial |
+| R2 | Read an article and come back | yes | online | partial |
+| R3 | Save and mark read from the feed | yes | online to load | partial |
+| R4 | Read the discussion | yes | online | partial |
+| R5 | Use the app offline | yes | online, then offline | pieces only |
+| R6 | Search and filter by topic | | online | partial |
+| R7 | Manage the library | | offline is enough once seeded | partial |
+| R8 | Finish an article | | online or cached | partial |
+| R9 | For you: teach, rank, reset | | online | partial |
+| R10 | Settings persist and apply | | offline is enough | partial |
+| R11 | Open a web reader link | | online | Android only |
+| R12 | Background download, then read offline | | both | logic only |
+
+## Journeys
+
+Test names are `Class.method` (`Class.*` means the whole class). "Screenshot" names are goldens in
+`app/src/test/screenshots`; most have `_light` and `_dark` variants.
+
+### R1. Launch and browse the news feeds (smoke)
+
+**Data:** online. Fresh install. Check the error state with a second fresh install while offline.
+
+**Steps**
+1. Open the app.
+2. Select **Latest**, then **This week**, then **Top**.
+3. Scroll to the bottom of Top.
+4. Pull down to refresh.
+5. Open **For you**, **Library** and **Settings**, then go back to **News**.
+6. Error state: fresh install, go offline, open the app. Go online and tap **Retry**.
+
+**Expected**
+- Skeleton rows, then ranked stories with title, source, points and comment count. No crash.
+- Each tab shows its own list. The next page loads at the bottom without duplicate stories.
+- Refresh keeps the current rows visible while it loads.
+- News keeps the selected feed when you come back to it, and after a cold restart.
+- Offline with nothing saved: "Couldn't load the news" and **Retry**, which loads the feed once online.
+
+**Platforms:** Android system Back from another tab returns to News. iOS has no system Back button, and
+the content must stay clear of the notch and home indicator.
+**Tablet/iPad:** centred column in portrait and landscape; rotate and check the tab and list survive.
+
+**Covered by**
+- `ScreenSmokeTests.launch_showsNewsFeed`, `.launch_offline_showsErrorState`, `.bottomBar_opensSettings` (Android emulator)
+- `NavigationTest.bottomBar_hasFourTabsInOrder_andOpensEach`, `.tabState_isRestoredPerTab`
+- `FeedScreenTest.tabs_switchFeeds`, `.error_retryReloads`; `FeedViewModelTest.loadMore_appendsNextPage_dedupesAndTracksPages`
+- Screenshots `feed_list`, `feed_loading`, `feed_error`, `tablet_portrait_feed`, `tablet_landscape_feed`
+- iOS: `scripts/ios-screenshots.sh` checks that the main screens launch and stay running
+
+### R2. Read an article and come back (smoke)
+
+**Data:** online. A story that links to an article, and an Ask HN post (no link).
+
+**Steps**
+1. On News, tap a story with a link.
+2. Scroll part of the way. Tap **Share**, then dismiss the sheet.
+3. Tap the back arrow.
+4. Tap an Ask HN story, then go back.
+
+**Expected**
+- Full-screen reader without the bottom bar: title, byline, article text, a progress bar that follows
+  scrolling, and a dock with **Save**, the comment count and the article's site.
+- Share offers the title and the link.
+- Back returns to the same feed and list position. The story stays unread and in the list.
+- The Ask HN post shows its own text, and the main dock button opens the discussion.
+- If the reader copy fails, a note says why and the original can still be opened.
+
+**Platforms:** Android: also use system Back; Share opens the Android chooser. iOS: use the back arrow;
+Share opens the system share sheet.
+**Tablet/iPad:** text column at most 720 dp. On iPad the share sheet is a popover in the middle of the
+screen; it must appear and not crash.
+
+**Covered by**
+- `ScreenSmokeTests.openFirstStory_showsReader_andBackReturnsToNews`; `NavigationTest.cardTap_opensReader_andBackReturnsToNews`
+- `ReaderScreenTest.article_rendersHeadlineAndText`, `.articleFailure_offersOpenInBrowser`; `ReaderDockTest.*`
+- `ReaderViewModelTest.askHn_withoutUrl_showsStoryTextWithoutFetching`
+- Screenshots `reader_article`, `reader_note`, `tablet_portrait_reader`, `tablet_landscape_reader`
+- Not covered: share sheet on either platform
+
+### R3. Save and mark read from the feed (smoke)
+
+**Data:** online to load the feed. Empty library.
+
+**Steps**
+1. Swipe a story **right**. Tap **Undo**. Swipe it right again.
+2. Swipe a second story **left**. Tap **Undo**. Swipe it left again.
+3. Tap the bookmark on a third story.
+4. Open **Library** and look at **Read later** and **Read**.
+5. Cold restart and check News and Library again.
+
+**Expected**
+- Right swipe saves ("Saved to Read later") and the row stays, bookmarked. Undo removes the bookmark.
+- Left swipe removes the row ("Marked as read"). Undo puts it back in the same place.
+- Read later holds stories one and three, Read holds story two, and the tab badges match.
+- After the restart the lists are unchanged and the read story is still hidden from News.
+
+**Platforms:** same. Check the swipe does not fight the system back gesture at the screen edges
+(Android gesture navigation, iOS).
+**Tablet/iPad:** the swipe works across the centred column, not the full window.
+
+**Covered by**
+- `FeedScreenTest.swipeRight_saves_andUndoReverts`, `.swipeLeft_marksRead_andUndoBringsTheRowBackInPlace`, `.bookmark_toggles_andUndoReverts`
+- `SwipeActionsTest.*`; `LibraryRepositoryTest.toggleLater_flipsStateAndSaveSignal`, `.markRead_movesOutOfLaterAndRecordsRead`
+- Screenshot `feed_swipe`
+- Not covered: persistence across a real process restart
+
+### R4. Read the discussion (smoke)
+
+**Data:** online. A story with nested replies, and one with no comments (usually found in Latest).
+
+**Steps**
+1. On News, tap the comment count of a busy story.
+2. Expand a folded reply, then collapse a top-level comment.
+3. Tap the story header. In the reader, tap the comment count, then tap the header again.
+4. Go back to News. Open the discussion of a story with no comments.
+
+**Expected**
+- Story header, comment count and thread. Deeper replies with children start folded. The story author's
+  comments are marked.
+- Collapsing hides the whole subtree and shows how many replies are hidden.
+- From a feed discussion the header opens the reader. From a discussion opened in the reader it goes
+  back to that reader, without stacking another one.
+- No comments: "No comments yet." and a link to Hacker News.
+
+**Platforms:** links open in a Custom Tab on Android and an in-app Safari view on iOS.
+**Tablet/iPad:** one centred column; indentation stays readable.
+
+**Covered by**
+- `CommentsScreenTest.nestedComments_render_andDeepRepliesExpand`, `.tappingComment_collapsesSubtree_withReplyCount`, `.noComments_showsEmptyText`, `.opBadge_isShownOnlyOnTheStoryAuthorsComments`
+- `OpenReaderFromCommentsTest.*`; `CommentThreadTest`
+- Screenshots `comments`, `comments_deep`, `comments_empty`, `tablet_portrait_comments`, `tablet_landscape_comments`
+- Not covered: no emulator or end-to-end test opens a discussion from a story
+
+### R5. Use the app offline (smoke)
+
+**Data:** online first, then offline.
+
+**Steps**
+1. Online: load Top. Open article A, scroll a little, go back. Save story B without opening it.
+2. Go offline and cold restart.
+3. On News, open article A and go back. Open its discussion.
+4. In Library, open story B.
+5. Switch to a topic chip that was never loaded.
+6. Go online and pull to refresh (or tap **Retry**).
+
+**Expected**
+- News shows the saved Top stories under "Offline: showing saved stories from …".
+- Article A opens in full from the cache.
+- The discussion shows "Couldn't load comments" with **Retry**. Discussions are not stored.
+- Story B opens with its title. Its text appears only if it was downloaded (see R12); otherwise the
+  reader shows the fetch-failed note.
+- The unloaded topic shows "Couldn't load the news", not a crash or an endless skeleton.
+- Back online, the banner disappears and fresh stories load.
+
+**Platforms:** same behaviour. **Tablet/iPad:** the banner sits in the centred column.
+
+**Covered by**
+- `PageSnapshotsTest.repository_opensFromTheSavedCopyWhenOffline`; `ArticleRepositoryTest.article_writesCache_thenServesItOffline`
+- `FeedScreenTest.offlinePage_showsBannerAboveSavedStories`; `IosPlatformTest.pageSnapshots_roundTripOnTheFileSystem`
+- Screenshots `feed_empty_offline` (banner), `comments_error`
+- Not covered: the whole journey on a device, including the cold restart
+
+### R6. Search and filter by topic
+
+**Data:** online. A search word with results (for example `linux`) and one with none.
+
+**Steps**
+1. Pick a topic chip, for example **AI**.
+2. Open search and type the word. Change feed after closing, with the chip still selected.
+3. Clear the field, type a nonsense word, then close search.
+4. On For you, search and pick a chip.
+5. Cold restart.
+
+**Expected**
+- The list and the count line follow the topic and the query. Matches are highlighted in titles.
+- No results shows the empty state. Closing search restores the unfiltered list.
+- For you filters its own picks and keeps its own topic and query, separate from News.
+- News remembers its feed and topic after the restart.
+
+**Platforms:** Android system Back closes search. On iOS use the close arrow.
+**Tablet/iPad:** the search bar and chips align with the column.
+
+**Covered by**
+- `FeedScreenTest.search_replacesTheTopBar_andBackArrowClosesAndClears`, `.topicChip_selectsTopicAndReloads`, `.search_highlightsMatchesInTitles`
+- `FeedCountLineTest.*`; `FeedViewModelTest.search_isDebounced400ms_trimmed_andDisablesFeatured`
+- `ForYouScreenTest.search_filtersThePicks_andClosingRestoresThem`; `NavigationTest.tabState_isRestoredPerTab`
+- Screenshot `feed_search`
+
+### R7. Manage the library
+
+**Data:** at least two stories in Read later and two in Read (seed with R3). Works offline.
+
+**Steps**
+1. In Read later, swipe one story **right**, then **Undo**.
+2. Swipe one **left**, then **Undo**.
+3. In Read, swipe one **left**, then **Undo**. Try swiping right.
+4. In Read, tap **Clear all**, cancel, then tap it again, confirm and **Undo**.
+5. Empty both tabs.
+
+**Expected**
+- Read later: right marks read (moves to Read), left removes. Note this differs from the feed.
+- Read: left removes; right does nothing.
+- Clear all asks first, and Undo restores the history.
+- Every change updates the badges, and Undo restores the original order. Each tab has its own empty state.
+
+**Platforms:** same. **Tablet/iPad:** centred tabs and list.
+
+**Covered by**
+- `LibraryScreenTest.*`; `LibraryViewModelTest.*`; `LibraryRepositoryTest.clearRead_thenRestore`
+- Screenshots `library_list`, `library_empty`, `tablet_portrait_library`, `tablet_landscape_library`
+
+### R8. Finish an article
+
+**Data:** a long article, online or already cached.
+
+**Steps**
+1. Open it, wait longer than the reading threshold (6 to 45 s by length), scroll to the end.
+2. Tap **Undo**.
+3. Pull up past the end and let go.
+4. Open another story and pull down past the top and let go.
+5. Open another and tap the site button, then return to the app.
+
+**Expected**
+- Reaching the end after the threshold shows "Finished. Moved to Read". Reaching it sooner does nothing.
+- Pulling past the end marks read and closes; the list shows "Marked as read" with Undo.
+- A short pull, or a fling that merely hits the end, does not close.
+- Pulling down at the top closes without marking read.
+- The site button opens the original and counts the story as read.
+
+**Platforms:** check both pulls on real devices. iOS overscroll behaves differently from Android's.
+Haptics need a real phone. TalkBack and VoiceOver should offer the close actions.
+**Tablet/iPad:** a long window may show the whole article without scrolling; the pulls must still work.
+
+**Covered by**
+- `ReaderScreenTest.pullPastEnd_marksReadAndCloses`, `.shortPull_showsAffordanceButDoesNotClose`, `.accessibilityAction_marksReadAndCloses`
+- `ReaderTopPullTest.*`; `ReaderViewModelTest.reachingEndAfterDelay_marksReadAutomatically`, `.continueOnSite_marksReadImmediately_andUndoRestores`
+- Screenshot `reader_end_pull`
+- Not covered: iOS gestures
+
+### R9. For you: teach, rank, reset
+
+**Data:** online. Fresh install, or reset learning first.
+
+**Steps**
+1. Open **For you**.
+2. Open or save three different stories.
+3. Go to another tab and back.
+4. Swipe a pick right and another left, using Undo once.
+5. Reset learning from the panel and cancel, then confirm. Check Library.
+
+**Expected**
+- Cold start: "Teach this feed what you like", progress 0 of 3, popular stories.
+- After three stories: "Ranking is on", learned interests, and "Because you read about …" on some picks.
+- The list does not reorder while you read it. It reranks on re-entering the tab or pull to refresh.
+- Reset returns to the cold start. Read later and Read are unchanged.
+- Offline: an error with Retry (picks are not stored).
+
+**Platforms:** same. **Tablet/iPad:** panel and rows stay in the column.
+
+**Covered by**
+- `ForYouViewModelTest.*`; `ForYouScreenTest.*`; `ForYouListTest.*`
+- `NavigationTest.forYou_opensReader_backReturnsToIt_andEnteringTheTabCountsTheOpen`; `ScreenSmokeTests.forYouTab_showsColdStartPanel`
+- `RecommenderParityTest`; screenshots `for_you_learning`, `for_you_insights`, `tablet_portrait_for_you`, `tablet_landscape_for_you`
+
+### R10. Settings persist and apply
+
+**Data:** none (works offline).
+
+**Steps**
+1. Set the theme to **Dark**, then **Light**, then **System** and change the system theme.
+2. Set density to **Compact** and look at News.
+3. Android 12+: turn **Dynamic colour** on.
+4. Turn background downloads off. Then turn them back on, with "Also on mobile data".
+5. Cold restart. Check the version in the About section and open its links.
+
+**Expected**
+- Theme, system bar icons and density apply at once. Compact titles take one line.
+- "Also on mobile data" is disabled while background downloads are off.
+- All choices survive the restart, and launch does not flash the wrong theme.
+
+**Platforms:** dynamic colour is enabled on Android 12+, disabled below it, and hidden on iOS.
+**Tablet/iPad:** cards in a centred column.
+
+**Covered by**
+- `SettingsScreenTest.*`; `SettingsViewModelTest.*`; `SettingsStoreTest`; `IosPlatformTest.settings_dataStore_persistsTheFeed`
+- `BackgroundFetchSchedulerTest.sync_appliesTheSettingsNowAndOnEveryChange`
+- Screenshots `settings`, `settings_compact`, `settings_no_dynamic_color`, `tablet_portrait_settings`, `tablet_landscape_settings`
+
+### R11. Open a web reader link
+
+**Data:** online. A real story id.
+
+**Steps (Android)**
+1. With the app closed, run:
+   `adb shell "am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://agent7jacob-7177.github.io/code7/#story/<id>' com.code7.techupdates"`
+2. Tap back.
+3. With the app open on another tab, run it again.
+
+**Expected**
+- The reader opens that story, both cold and warm. Back goes to News, not out of the app.
+- A `/code7/` link without `#story/<id>` just opens the app.
+
+**Platforms**
+- Android: the link is not a verified App Link, so a tapped link opens the app only if the user enables
+  it in system settings.
+- iOS: **web links do not open the app today.** `iOSApp.swift` handles `onOpenURL`, but the project
+  declares no URL scheme and no associated domain. Check only the `-screen story/<id>` launch argument.
+
+**Tablet/iPad:** same as R2.
+
+**Covered by**
+- `NavigationTest.deepLink_opensReader_andBackGoesToNews`, `.deepLink_whileRunning_opensReader`, `.deepLink_fromForYou_opensReader_andBackGoesToNews`
+- `DeepLinkTest`; `ScreenRouteTest` (iOS launch argument)
+
+### R12. Background download, then read offline
+
+**Data:** online on Wi-Fi, then offline. Fresh install.
+
+**Steps**
+1. Open the app online with background downloads on, then leave it.
+2. Force a run. Android: find the job id with `adb shell dumpsys jobscheduler | grep techupdates`, then
+   `adb shell cmd jobscheduler run -f com.code7.techupdates <id>`. iOS: on a device under the Xcode
+   debugger, simulate the launch of `com.code7.techupdates.prefetch`, or leave it overnight.
+3. Go offline, cold restart, and open several top stories you have not opened before.
+4. Turn downloads off and confirm no job remains.
+
+**Expected**
+- Downloaded stories open with their text while offline.
+- At most 30 articles per run, none for read stories or self posts.
+- Without "Also on mobile data", nothing downloads on mobile data.
+
+**Platforms:** Android runs about every 3 h (later in Doze) and not on low battery. iOS chooses the time
+itself and skips runs in Low Power Mode. **Tablet/iPad:** same; on a Wi-Fi-only device the mobile data
+switch has no effect.
+
+**Covered by**
+- `ArticlePrefetcherTest.*`; `PrefetchWorkerTest.*`; `BackgroundFetchSchedulerTest.*`
+- Not covered: a real scheduled run on either platform; the iOS scheduler has no tests
+
+## Automation gaps
+
+What "smoke on every build" still needs. None of this exists yet.
+
+1. **Smoke coverage:** `ScreenSmokeTests` covers most of R1 and R2. R3, R4 and R5 have no end-to-end
+   test.
+2. **Triggers:** `emulator.yml` runs on pull requests only when `app/**` or that workflow changes. A
+   change in `shared/**`, where the UI lives, gets no emulator run until it reaches `main`.
+3. **iOS:** the UI, ViewModel and screenshot tests in `app/src/test` run on Android only. iOS CI runs the
+   shared module tests and checks that screens launch; it does not drive any journey.
+
+Until these close, run R1 to R5 by hand on one Android phone and one iPhone for each build, and add a
+tablet and an iPad before a release.
