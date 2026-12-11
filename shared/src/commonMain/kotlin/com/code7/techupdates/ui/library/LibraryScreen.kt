@@ -220,6 +220,7 @@ private fun LibraryTabs(
         onSelect = { onSelect(LibraryTab.entries[it]) },
         modifier = Modifier.contentWidth(),
         badges = badgeLabels,
+        testIds = LibraryTab.entries.map { "library-tab-${it.name.lowercase()}" },
     )
 }
 

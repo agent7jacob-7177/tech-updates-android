@@ -37,6 +37,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -86,10 +87,11 @@ internal fun FeedTopBar(
     onSearchTextChange: (String) -> Unit,
     onOpenSearch: () -> Unit,
     onCloseSearch: () -> Unit,
+    testPrefix: String = "news",
 ) {
     if (searching) {
         Bar {
-            IconButton(onClick = onCloseSearch) {
+            IconButton(onClick = onCloseSearch, modifier = Modifier.testTag("$testPrefix-search-close")) {
                 Icon(
                     painterResource(Res.drawable.ic_back),
                     stringResource(Res.string.feed_search_close),
@@ -97,12 +99,17 @@ internal fun FeedTopBar(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            SearchField(searchText, onSearchTextChange, Modifier.weight(1f).padding(end = 6.dp))
+            SearchField(
+                searchText,
+                onSearchTextChange,
+                Modifier.weight(1f).padding(end = 6.dp),
+                testPrefix,
+            )
         }
     } else {
         Bar {
             Wordmark(Modifier.weight(1f).padding(start = 12.dp))
-            IconButton(onClick = onOpenSearch) {
+            IconButton(onClick = onOpenSearch, modifier = Modifier.testTag("$testPrefix-search")) {
                 Icon(
                     painterResource(Res.drawable.ic_search),
                     stringResource(Res.string.feed_search_open),
@@ -158,6 +165,7 @@ private fun SearchField(
     text: String,
     onTextChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    testPrefix: String = "news",
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -183,10 +191,16 @@ private fun SearchField(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .focusRequester(focusRequester),
+                    .focusRequester(focusRequester)
+                    .testTag("$testPrefix-search-field"),
             decorationBox = { input -> SearchFieldFrame(hint.takeIf { text.isEmpty() }, input) },
         )
-        if (text.isNotEmpty()) ClearButton(onClick = { onTextChange("") }, Modifier.align(Alignment.CenterEnd))
+        if (text.isNotEmpty()) {
+            ClearButton(
+                onClick = { onTextChange("") },
+                modifier = Modifier.align(Alignment.CenterEnd).testTag("$testPrefix-search-clear"),
+            )
+        }
     }
 }
 

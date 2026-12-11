@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,7 +46,10 @@ private val ThumbInset = 3.dp
 private val TrackShape = RoundedCornerShape(12.dp)
 private val ThumbShape = RoundedCornerShape(9.dp)
 
-/** Equal-width tabs with a sliding thumb; [badges] are optional counts shown after the labels. */
+/**
+ * Equal-width tabs with a sliding thumb; [badges] are optional counts shown after the labels and
+ * [testIds] optional UI automation ids, both by tab index.
+ */
 @Composable
 fun SegmentedControl(
     items: List<String>,
@@ -52,6 +57,7 @@ fun SegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     badges: List<String?> = emptyList(),
+    testIds: List<String> = emptyList(),
 ) {
     val colors = MaterialTheme.colorScheme
     Box(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -77,7 +83,11 @@ fun SegmentedControl(
                     badge = badges.getOrNull(index),
                     isSelected = index == selected,
                     onClick = { onSelect(index) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics { testIds.getOrNull(index)?.let { testTag = it } },
                 )
             }
         }

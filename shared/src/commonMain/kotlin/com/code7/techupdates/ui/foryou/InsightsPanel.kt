@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -92,7 +93,14 @@ fun InsightsPanel(
                     .heightIn(min = RingSize + PanelPadding)
                     .padding(start = 12.dp, top = PanelPadding),
             )
-            if (insights.isReady) ResetButton(onReset) else Spacer(Modifier.width(PanelPadding))
+            if (insights.isReady) {
+                ResetButton(
+                    onReset,
+                    Modifier.testTag("foryou-reset"),
+                )
+            } else {
+                Spacer(Modifier.width(PanelPadding))
+            }
         }
         Details(insights, Modifier.padding(PanelPadding))
     }
@@ -151,9 +159,12 @@ private fun Note(text: AnnotatedString) {
 
 /** A full touch target in the panel's corner. */
 @Composable
-private fun ResetButton(onClick: () -> Unit) {
+private fun ResetButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        Modifier
+        modifier
             .sizeIn(minWidth = TouchSize, minHeight = TouchSize)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 12.dp, top = PanelPadding, end = PanelPadding),

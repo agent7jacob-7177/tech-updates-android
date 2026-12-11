@@ -129,12 +129,15 @@ fun ForYouScreen(
                 onSearchTextChange = cardActions.onSearchTextChange,
                 onOpenSearch = { searching = true },
                 onCloseSearch = closeSearch,
+                testPrefix = "foryou",
             )
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.contentWidth()) { TopicChips(browse.filter.topicId, cardActions.onSelectTopic) }
+            Box(Modifier.contentWidth()) {
+                TopicChips(browse.filter.topicId, cardActions.onSelectTopic, testPrefix = "foryou")
+            }
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = actions.onRefresh,

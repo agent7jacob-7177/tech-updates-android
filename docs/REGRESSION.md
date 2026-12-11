@@ -24,6 +24,52 @@ unless a platform note says otherwise.
 - **Fixtures** for automated runs: `FakeAppRule` (`app/src/androidTest`) and `NavigationTest`
   (`app/src/test`) run the real app on canned HTTP with an in-memory database.
 
+## Running the regression flows
+
+The smoke journeys (R1 to R5) are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/`, one set
+for Android and iOS. They use the live services, so they need a network connection.
+
+```sh
+curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/bin/maestro, needs a JDK
+```
+
+**Android** (an emulator: the flows switch airplane mode on and off):
+
+```sh
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+~/.maestro/bin/maestro test .maestro/                           # all five
+~/.maestro/bin/maestro test .maestro/r3-save-and-mark-read.yaml  # one journey
+```
+
+With more than one device attached, add `--device <serial>` before `test`.
+
+**iOS** (a simulator on a Mac):
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home)
+(cd iosApp && xcodegen && xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination "platform=iOS Simulator,name=iPhone 18 Pro" -derivedDataPath ../build/dd CODE_SIGNING_ALLOWED=NO build)
+xcrun simctl boot "iPhone 18 Pro"
+xcrun simctl install booted build/dd/Build/Products/Debug-iphonesimulator/iosApp.app
+~/.maestro/bin/maestro --device booted hierarchy > /dev/null    # first run: starts the XCTest driver
+~/.maestro/bin/maestro --device booted test .maestro/
+```
+
+If Maestro does not accept `booted`, pass the simulator's UDID (`xcrun simctl list devices booted`).
+
+What the flows leave to a manual run:
+
+- iOS cannot switch the network off, so R1's error state and R5's offline steps run on Android only.
+- R2 checks that Share covers the reader, not what the sheet offers.
+- R4 does not expand a folded reply, and only checks folding when the first comment has replies.
+- Rotation, tablet/iPad layouts, haptics, system Back on every screen and swipes at the screen edges.
+
+**Test ids.** `Modifier.testTag` in `shared/` is the resource id on Android and the accessibility identifier
+on iOS, matched with `id:`. Names are kebab-case and start with the screen: `news-item-0` (rows also have
+`-save` and `-comments`), `nav-library`, `reader-share`, `comment-item-0`, `settings-reset`. Match a
+story's title by text, not through the row's id: Android puts the row description on a child node.
+
 ## Summary
 
 | ID | Journey | Smoke | Network | Automated today |
@@ -368,14 +414,13 @@ switch has no effect.
 
 ## Automation gaps
 
-What "smoke on every build" still needs. None of this exists yet.
+What "smoke on every build" still needs.
 
-1. **Smoke coverage:** `ScreenSmokeTests` covers most of R1 and R2. R3, R4 and R5 have no end-to-end
-   test.
+1. **CI:** the Maestro flows cover R1 to R5 (see above), but no workflow runs them yet.
 2. **Triggers:** `emulator.yml` runs on pull requests only when `app/**` or that workflow changes. A
    change in `shared/**`, where the UI lives, gets no emulator run until it reaches `main`.
 3. **iOS:** the UI, ViewModel and screenshot tests in `app/src/test` run on Android only. iOS CI runs the
-   shared module tests and checks that screens launch; it does not drive any journey.
+   shared module tests and checks that screens launch.
 
-Until these close, run R1 to R5 by hand on one Android phone and one iPhone for each build, and add a
+Until these close, run the flows by hand for each build (R5's offline steps on iOS manually), and add a
 tablet and an iPad before a release.

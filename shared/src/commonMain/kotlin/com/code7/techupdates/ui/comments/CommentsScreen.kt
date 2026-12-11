@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -150,7 +151,8 @@ private fun LazyListScope.threadItems(
                     collapsed = node.id in content.collapsed,
                     nowEpochSec = state.nowEpochSec,
                     onToggle = actions.onToggle,
-                    modifier = if (node.id in rising) Modifier.riseIn(index) else Modifier,
+                    modifier =
+                        (if (node.id in rising) Modifier.riseIn(index) else Modifier).testTag("comment-item-$index"),
                     storyAuthor = state.story?.author,
                 )
             }

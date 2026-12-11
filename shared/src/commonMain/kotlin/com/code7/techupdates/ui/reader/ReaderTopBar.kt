@@ -23,10 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -74,6 +76,7 @@ internal fun ReaderTopBar(
                         onClick = actions.onBack,
                         modifier =
                             Modifier.size(TouchTarget).semantics {
+                                testTag = "reader-back"
                                 if (closeActions.isNotEmpty()) {
                                     customActions =
                                         closeActions
@@ -89,7 +92,10 @@ internal fun ReaderTopBar(
                 },
                 actions = {
                     if (state.story != null) {
-                        IconButton(onClick = actions.onShare, modifier = Modifier.size(TouchTarget)) {
+                        IconButton(
+                            onClick = actions.onShare,
+                            modifier = Modifier.size(TouchTarget).testTag("reader-share"),
+                        ) {
                             Icon(
                                 painterResource(Res.drawable.ic_share),
                                 stringResource(Res.string.reader_share),

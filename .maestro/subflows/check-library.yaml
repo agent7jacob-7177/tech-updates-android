@@ -1,0 +1,21 @@
+# R3: Read later holds stories one and three, Read holds story two.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "library-tab-later"
+- assertVisible:
+    text: ${output.first}
+- assertVisible:
+    text: ${output.third}
+- assertVisible:
+    id: "later-item-1"
+- assertNotVisible:
+    id: "later-item-2"
+- tapOn:
+    id: "library-tab-read"
+- assertVisible:
+    text: ${output.second}
+- assertVisible:
+    id: "read-item-0"
+- assertNotVisible:
+    id: "read-item-1"

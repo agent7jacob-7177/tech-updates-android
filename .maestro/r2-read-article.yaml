@@ -1,0 +1,84 @@
+# R2. Read an article and come back.
+appId: com.code7.techupdates
+tags:
+  - smoke
+---
+- runFlow: subflows/fresh-start.yaml
+
+# The first story that links to an article (self posts show news.ycombinator.com).
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: article
+- tapOn:
+    text: ${output.article}
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- assertVisible:
+    id: "reader-save"
+- assertVisible:
+    id: "reader-comments"
+- assertVisible:
+    id: "reader-primary"
+- assertNotVisible:
+    id: "nav-news"
+- swipe:
+    start: "50%, 70%"
+    end: "50%, 40%"
+
+- tapOn:
+    id: "reader-share"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The chooser covers the reader.
+      - assertNotVisible:
+          id: "reader-primary"
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "Copy"
+      - tapOn: "Close"
+
+- tapOn:
+    id: "reader-back"
+- assertVisible:
+    id: "news-tab-top"
+    selected: true
+- assertVisible:
+    text: ${output.article}
+
+# An Ask HN post has no link: the main dock button opens the discussion.
+- tapOn:
+    id: "news-tab-week"
+- tapOn:
+    id: "news-search"
+- inputText: "Ask HN"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "Ask HN.*· news\\.ycombinator\\.com ·.*"
+    timeout: 60000
+- tapOn: "Ask HN.*· news\\.ycombinator\\.com ·.*"
+- extendedWaitUntil:
+    visible: "Discuss on HN.*"
+    timeout: 60000
+- tapOn:
+    id: "reader-primary"
+- extendedWaitUntil:
+    visible:
+      id: "comments-header"
+    timeout: 60000
+- tapOn:
+    id: "comments-back"
+- tapOn:
+    id: "reader-back"
+- assertVisible:
+    id: "news-search-field"
