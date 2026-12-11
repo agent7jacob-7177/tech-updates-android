@@ -93,33 +93,28 @@ def ensure_wwdr() -> None:
     f.unlink(missing_ok=True)
 
 
-def keychain_identities() -> dict[str, str]:
-    """serial (upper hex, no leading zeros) -> SHA-1 for every Apple Distribution identity in KC."""
+def keychain_identities() -> set[str]:
+    """SHA-1 fingerprints (upper hex) of valid Apple Distribution identities in KC."""
     out = run("security", "find-identity", "-v", "-p", "codesigning", KC)
-    ids = {}
-    for line in out.splitlines():
-        parts = line.split()
-        if len(parts) > 2 and '"Apple Distribution' in line:
-            sha1 = parts[1]
-            pem = run("security", "find-certificate", "-a", "-Z", "-p", KC)
-            for block in pem.split("SHA-1 hash: ")[1:]:
-                h, _, rest = block.partition("\n")
-                if h.strip().upper() == sha1.upper():
-                    serial = run(OPENSSL, "x509", "-noout", "-serial", inp=rest.encode()).strip().split("=", 1)[1]
-                    ids[serial.upper().lstrip("0")] = sha1
-    return ids
+    return {line.split()[1].upper() for line in out.splitlines()
+            if '"Apple Distribution' in line and len(line.split()) > 2}
+
+
+def cert_sha1(c: dict) -> str:
+    import hashlib
+
+    return hashlib.sha1(base64.b64decode(c["attributes"]["certificateContent"])).hexdigest().upper()
 
 
 def ensure_certificate() -> tuple[str, str]:
     local = keychain_identities()
     certs = api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=200")["data"]
     for c in certs:
-        serial = (c["attributes"].get("serialNumber") or "").upper().lstrip("0")
-        if serial in local:
-            print(f"certificate: reusing Apple Distribution …{serial[-6:]} on {HOST}")
-            return c["id"], local[serial]
+        if cert_sha1(c) in local:
+            print(f"certificate: reusing Apple Distribution …{cert_sha1(c)[-6:]} on {HOST}")
+            return c["id"], cert_sha1(c)
     if os.environ.get("REVOKE_UNKNOWN_DIST") == "1":
-        for c in certs:  # one-off recovery: certificates whose private key no build Mac has
+        for c in [c for c in certs if cert_sha1(c) not in local]:  # one-off recovery: certificates whose private key no build Mac has
             api("DELETE", f"/v1/certificates/{c['id']}")
             print(f"certificate: revoked orphaned …{(c['attributes'].get('serialNumber') or '')[-6:]}")
         certs = []
@@ -148,11 +143,11 @@ def ensure_certificate() -> tuple[str, str]:
     finally:
         for f in (key, csr, crt, pem, p12):
             f.unlink(missing_ok=True)
-    serial = (res["attributes"].get("serialNumber") or "").upper().lstrip("0")
-    sha1 = keychain_identities().get(serial)
-    if not sha1:
-        sys.exit("certificate imported but no matching identity in the keychain")
-    print(f"certificate: created Apple Distribution …{serial[-6:]} for {HOST}")
+    sha1 = cert_sha1(res)
+    if sha1 not in keychain_identities():
+        api("DELETE", f"/v1/certificates/{res['id']}")
+        raise RuntimeError("certificate imported but not a valid identity in the keychain; revoked it")
+    print(f"certificate: created Apple Distribution …{sha1[-6:]} for {HOST}")
     return res["id"], sha1
 
 
