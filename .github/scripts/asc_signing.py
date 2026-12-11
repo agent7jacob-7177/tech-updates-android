@@ -107,7 +107,11 @@ def cert_sha1(c: dict) -> str:
 
 
 def ensure_certificate() -> tuple[str, str]:
-    local = keychain_identities()
+    local = keychain_identities(valid_only=False)
+    valid = keychain_identities()
+    print(f"keychain on {HOST}: {len(local)} distribution identities, {len(valid)} valid")
+    if local - valid:
+        print(run("security", "find-identity", "-p", "codesigning", KC))
     certs = api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=200")["data"]
     for c in certs:
         if cert_sha1(c) in local:
