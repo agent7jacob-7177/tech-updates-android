@@ -20,7 +20,10 @@ app="$work/Payload/$(basename "$app")"
 cp "$SIGN_PROFILE_PATH" "$app/embedded.mobileprovision"
 
 # Entitlements from the profile, with the wildcard keychain group made explicit (as Xcode does).
-security cms -D -i "$SIGN_PROFILE_PATH" > "$work/profile.plist"
+# (`security cms -D` tries to import the signer certs and fails with "Write permissions error" here;
+#  the plist sits in the profile as plain bytes, so cut it out.)
+/usr/bin/python3 -I -c 'import sys; b=open(sys.argv[1],"rb").read(); i=b.index(b"<?xml"); j=b.index(b"</plist>")+8; open(sys.argv[2],"wb").write(b[i:j])' \
+  "$SIGN_PROFILE_PATH" "$work/profile.plist"
 plutil -extract Entitlements xml1 -o "$work/ent.plist" "$work/profile.plist"
 if plutil -extract keychain-access-groups raw "$work/ent.plist" >/dev/null 2>&1; then
   plutil -replace keychain-access-groups -json "[\"$APPLE_TEAM_ID.$BUNDLE_ID\"]" "$work/ent.plist"
