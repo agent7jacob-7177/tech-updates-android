@@ -49,8 +49,8 @@ jobs:
             echo "Required SDK packages already installed."
           fi
 
-      - name: Build, lint and test
-        run: ./gradlew assembleDebug lintDebug :shared:lintAndroidMain ktlintCheck detekt testDebugUnitTest :shared:testAndroidHostTest --stacktrace
+      - name: Full build (incl. shared metadata), lint and test
+        run: ./gradlew build assembleDebug lintDebug :shared:lintAndroidMain ktlintCheck detekt testDebugUnitTest :shared:testAndroidHostTest --stacktrace
 
       - name: Upload debug APK
         if: always()
