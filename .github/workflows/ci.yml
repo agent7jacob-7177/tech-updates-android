@@ -49,6 +49,9 @@ jobs:
             echo "Required SDK packages already installed."
           fi
 
+      - name: Compile common metadata
+        run: ./gradlew :shared:compileCommonMainKotlinMetadata
+
       - name: Build, lint and test
         run: ./gradlew assembleDebug lintDebug :shared:lintAndroidMain ktlintCheck detekt testDebugUnitTest :shared:testAndroidHostTest --stacktrace
 
