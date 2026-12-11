@@ -13,11 +13,6 @@ on:
         description: 'Marketing version (X.Y.Z). Empty: MARKETING_VERSION from iosApp/project.yml.'
         required: false
         default: ''
-      revoke_orphaned_certs:
-        description: 'Revoke "Created via API" certificates whose key is not on the Mac that runs this job (also the other Mac''s). Use only to recover from a lost key.'
-        type: boolean
-        required: false
-        default: false
 
 # One release at a time; never cancel a running upload.
 concurrency:
@@ -115,12 +110,13 @@ jobs:
           security default-keychain -d user -s "$keychain"
           echo "RELEASE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
 
-      - name: Revoke orphaned API certificates
-        if: inputs.revoke_orphaned_certs
+      - name: Set up signing (certificate and App Store profile via the API)
+        # Manual signing: Xcode's automatic signing can't install certificates from a launchd runner
+        # (DVTSecErrorDomain -61). See .github/scripts/asc_signing.py.
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: python3 -I .github/scripts/asc_revoke_api_certs.py
+        run: BUNDLE_ID="$(grep -m1 PRODUCT_BUNDLE_IDENTIFIER iosApp/project.yml | awk '{print $2}')" KEYCHAIN_PASS_FILE="$HOME/.config/ci/keychain-pass" python3 -I .github/scripts/asc_signing.py
 
       - name: Generate the Xcode project
         working-directory: iosApp
@@ -138,12 +134,10 @@ jobs:
           -destination 'generic/platform=iOS'
           -archivePath "$ARCHIVE_PATH"
           -derivedDataPath ../build/release/dd
-          -allowProvisioningUpdates
-          -authenticationKeyPath "$ASC_KEY_PATH"
-          -authenticationKeyID "$ASC_KEY_ID"
-          -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
-          CODE_SIGN_STYLE=Automatic
+          CODE_SIGN_STYLE=Manual
+          CODE_SIGN_IDENTITY="$SIGN_IDENTITY_SHA1"
+          PROVISIONING_PROFILE_SPECIFIER="$SIGN_PROFILE_NAME"
           OTHER_CODE_SIGN_FLAGS="--keychain $RELEASE_KEYCHAIN"
           MARKETING_VERSION="$MARKETING_VERSION"
           CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
@@ -154,6 +148,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          BUNDLE_ID="$(grep -m1 PRODUCT_BUNDLE_IDENTIFIER iosApp/project.yml | awk '{print $2}')"
           options="$RUNNER_TEMP/ExportOptions.plist"
           cat > "$options" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -163,7 +158,10 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>$SIGN_IDENTITY_SHA1</string>
+            <key>provisioningProfiles</key>
+            <dict><key>$BUNDLE_ID</key><string>$SIGN_PROFILE_NAME</string></dict>
             <key>uploadSymbols</key><true/>
             <key>manageAppVersionAndBuildNumber</key><false/>
             <key>testFlightInternalTestingOnly</key><false/>
@@ -175,7 +173,6 @@ jobs:
             -archivePath "$ARCHIVE_PATH" \
             -exportOptionsPlist "$options" \
             -exportPath "$EXPORT_PATH" \
-            -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
