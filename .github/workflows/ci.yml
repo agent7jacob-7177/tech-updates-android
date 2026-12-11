@@ -52,6 +52,14 @@ jobs:
       - name: Build, lint and test
         run: ./gradlew assembleDebug lintDebug ktlintCheck detekt testDebugUnitTest --stacktrace
 
+      - name: Compile Kotlin metadata (commonMain)
+        run: |
+          if [ -d shared/src/commonMain ]; then
+            ./gradlew :shared:compileKotlinMetadata --stacktrace
+          else
+            echo "No shared KMP module found; skipping metadata compile."
+          fi
+
       - name: Upload debug APK
         if: always()
         uses: actions/upload-artifact@v7
