@@ -170,7 +170,7 @@ def ensure_bundle_id(bundle: str) -> str:
         "identifier": bundle, "name": bundle.replace(".", " "), "platform": "IOS"}}})["data"]["id"]
 
 
-def make_profile(bundle: str, bundle_rid: str, cert_id: str) -> str:
+def make_profile(bundle: str, bundle_rid: str, cert_id: str) -> tuple[str, str]:
     prefix = f"CI {bundle} {HOST}"
     old = api("GET", f"/v1/bundleIds/{bundle_rid}/profiles?limit=200").get("data", [])
     for p in old:
@@ -186,10 +186,10 @@ def make_profile(bundle: str, bundle_rid: str, cert_id: str) -> str:
     for f in d.glob("*.mobileprovision"):  # drop this host's older CI profiles for the bundle
         if prefix.encode() in f.read_bytes():
             f.unlink()
-    (d / f"{res['attributes']['uuid']}.mobileprovision").write_bytes(
-        base64.b64decode(res["attributes"]["profileContent"]))
+    path = d / f"{res['attributes']['uuid']}.mobileprovision"
+    path.write_bytes(base64.b64decode(res["attributes"]["profileContent"]))
     print(f"profile: {name}")
-    return name
+    return name, str(path)
 
 
 def main() -> int:
@@ -200,9 +200,10 @@ def main() -> int:
     fcntl.flock(lock, fcntl.LOCK_EX)
     ensure_wwdr()
     cert_id, sha1 = ensure_certificate()
-    profile = make_profile(bundle, ensure_bundle_id(bundle), cert_id)
+    profile, path = make_profile(bundle, ensure_bundle_id(bundle), cert_id)
     with open(os.environ["GITHUB_ENV"], "a") as f:
-        f.write(f"SIGN_PROFILE_NAME={profile}\nSIGN_IDENTITY_SHA1={sha1}\n")
+        f.write(f"SIGN_PROFILE_NAME={profile}\nSIGN_PROFILE_PATH={path}\nSIGN_IDENTITY_SHA1={sha1}\n"
+                f"BUNDLE_ID={bundle}\n")
     return 0
 
 
