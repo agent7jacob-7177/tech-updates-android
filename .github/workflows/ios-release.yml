@@ -2,8 +2,10 @@ name: iOS release
 
 # Signed Release build of com.code7.techupdates, uploaded to TestFlight, on our own Mac (ADR 0002).
 # Setup and the four secrets: docs/IOS_RELEASE.md.
-# Signing: automatic provisioning through the App Store Connect API key (no certificates or profiles in
-# the repository). Upload: `xcodebuild -exportArchive` with `destination=upload` (no fastlane, no altool).
+# Signing: manual, through the App Store Connect API key. .github/scripts/asc_signing.py keeps one Apple
+# Distribution certificate per build Mac (key never leaves it) and makes an App Store profile per run; the
+# archive is built unsigned and .github/scripts/sign_and_upload.sh signs it with codesign and uploads with
+# altool. Xcode's own signing does not work on launchd runners (task 844).
 on:
   push:
     tags: ['ios-v*']
