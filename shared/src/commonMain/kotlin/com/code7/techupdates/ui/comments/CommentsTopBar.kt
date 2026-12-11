@@ -1,5 +1,7 @@
 package com.code7.techupdates.ui.comments
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -20,6 +22,7 @@ import com.code7.techupdates.resources.comments_title
 import com.code7.techupdates.resources.ic_back
 import com.code7.techupdates.resources.ic_share
 import com.code7.techupdates.resources.icon_back
+import com.code7.techupdates.ui.common.AdaptiveContainer
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -31,34 +34,37 @@ private val TouchTarget = DpSize(width = 48.dp, height = 52.dp)
 @Composable
 internal fun CommentsTopBar(actions: CommentsActions) {
     val colors = MaterialTheme.colorScheme
-    TopAppBar(
-        title = {
-            Text(
-                stringResource(Res.string.comments_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = colors.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = actions.onBack, modifier = Modifier.size(TouchTarget)) {
-                Icon(
-                    painterResource(Res.drawable.ic_back),
-                    stringResource(Res.string.icon_back),
-                    tint = colors.onSurfaceVariant,
+    AdaptiveContainer { sideMargin ->
+        TopAppBar(
+            windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = sideMargin, right = sideMargin)),
+            title = {
+                Text(
+                    stringResource(Res.string.comments_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface,
+                    modifier = Modifier.semantics { heading() },
                 )
-            }
-        },
-        actions = {
-            IconButton(onClick = actions.onShare, modifier = Modifier.size(TouchTarget)) {
-                Icon(
-                    painterResource(Res.drawable.ic_share),
-                    stringResource(Res.string.comments_share),
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
-    )
+            },
+            navigationIcon = {
+                IconButton(onClick = actions.onBack, modifier = Modifier.size(TouchTarget)) {
+                    Icon(
+                        painterResource(Res.drawable.ic_back),
+                        stringResource(Res.string.icon_back),
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+            },
+            actions = {
+                IconButton(onClick = actions.onShare, modifier = Modifier.size(TouchTarget)) {
+                    Icon(
+                        painterResource(Res.drawable.ic_share),
+                        stringResource(Res.string.comments_share),
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
+        )
+    }
 }

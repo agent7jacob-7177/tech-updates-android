@@ -26,10 +26,14 @@ import java.util.Locale
 import java.util.TimeZone
 import androidx.compose.ui.graphics.Color as ComposeColor
 
-/** The Robolectric SDK and the phone-sized, en-US screen every UI test renders on. */
+/** The Robolectric SDK and the en-US screens UI tests render on: the phone unless a test says otherwise. */
 object UiTestDevice {
     const val SDK = 35
     const val PHONE = "en-rUS-w393dp-h851dp-normal-long-notround-any-xhdpi-keyshidden-nonav"
+
+    /** An 11" tablet upright and a small one on its side, at mdpi to keep the goldens small. */
+    const val TABLET_PORTRAIT = "en-rUS-w834dp-h1194dp-xlarge-notlong-notround-port-mdpi-keyshidden-nonav"
+    const val TABLET_LANDSCAPE = "en-rUS-w1280dp-h800dp-xlarge-long-notround-land-mdpi-keyshidden-nonav"
 }
 
 private object Await {

@@ -1,6 +1,7 @@
 package com.code7.techupdates.ui.foryou
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,6 +33,7 @@ import com.code7.techupdates.resources.feed_retry
 import com.code7.techupdates.resources.for_you_count
 import com.code7.techupdates.resources.for_you_loading
 import com.code7.techupdates.resources.for_you_status_cold
+import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.MessageState
 import com.code7.techupdates.ui.components.CountLine
 import com.code7.techupdates.ui.components.StoryRow
@@ -74,33 +76,39 @@ fun ForYouList(
         SkeletonList(stringResource(Res.string.for_you_loading))
         return
     }
-    LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
-        state.insights?.let { insights ->
-            item(key = "insights") {
-                InsightsPanel(
-                    insights = insights,
-                    onReset = { confirmingReset = true },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp).riseIn(0),
-                )
-            }
-        }
-        when (content) {
-            is ForYouContent.Picks -> {
-                item(key = "status") { StatusLine(content, state.insights?.isReady == true, nowEpochSec) }
-                if (content.cards.isEmpty()) item(key = "empty") { EmptyPicks(allRead = content.hiddenCount > 0) }
-                itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
-                    PickRow(card, index, content, cardActions)
+    AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(horizontal = sideMargin),
+        ) {
+            state.insights?.let { insights ->
+                item(key = "insights") {
+                    InsightsPanel(
+                        insights = insights,
+                        onReset = { confirmingReset = true },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp).riseIn(0),
+                    )
                 }
             }
+            when (content) {
+                is ForYouContent.Picks -> {
+                    item(key = "status") { StatusLine(content, state.insights?.isReady == true, nowEpochSec) }
+                    if (content.cards.isEmpty()) item(key = "empty") { EmptyPicks(allRead = content.hiddenCount > 0) }
+                    itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
+                        PickRow(card, index, content, cardActions)
+                    }
+                }
 
-            else -> {
-                item(key = "error") {
-                    MessageState(
-                        title = stringResource(Res.string.feed_error_title),
-                        message = stringResource(Res.string.feed_error_subtitle),
-                        actionLabel = stringResource(Res.string.feed_retry),
-                        onAction = actions.onRetry,
-                    )
+                else -> {
+                    item(key = "error") {
+                        MessageState(
+                            title = stringResource(Res.string.feed_error_title),
+                            message = stringResource(Res.string.feed_error_subtitle),
+                            actionLabel = stringResource(Res.string.feed_retry),
+                            onAction = actions.onRetry,
+                        )
+                    }
                 }
             }
         }

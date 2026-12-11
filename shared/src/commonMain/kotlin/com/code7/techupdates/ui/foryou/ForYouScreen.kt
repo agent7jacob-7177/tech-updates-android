@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.foryou
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.ui.common.BackHandler
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.components.TopicChips
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedEventsEffect
@@ -132,7 +134,7 @@ fun ForYouScreen(
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TopicChips(browse.filter.topicId, cardActions.onSelectTopic)
+            Box(Modifier.contentWidth()) { TopicChips(browse.filter.topicId, cardActions.onSelectTopic) }
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = actions.onRefresh,

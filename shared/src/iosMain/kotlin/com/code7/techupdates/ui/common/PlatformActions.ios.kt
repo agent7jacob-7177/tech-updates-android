@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.uikit.LocalUIViewController
 import com.code7.techupdates.domain.safeUrl
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
+import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSURL
 import platform.Foundation.setValue
 import platform.SafariServices.SFSafariViewController
@@ -27,6 +30,7 @@ private class IosPlatformActions(
     }
 
     /** iOS's share sheet has no title, so [chooserTitle] is unused; [subject] is the e-mail subject. */
+    @OptIn(ExperimentalForeignApi::class)
     override fun shareText(
         subject: String,
         text: String,
@@ -35,8 +39,13 @@ private class IosPlatformActions(
         val sheet = UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
         sheet.setValue(subject, forKey = "subject")
         val presenter = presenter()
-        // iPad shows the sheet as a popover, which needs an anchor.
-        sheet.popoverPresentationController?.sourceView = presenter.view
+        // iPad shows the sheet as a popover, which needs an anchor: the middle of the screen, no arrow.
+        sheet.popoverPresentationController?.let { popover ->
+            popover.sourceView = presenter.view
+            popover.sourceRect =
+                presenter.view.bounds.useContents { CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0) }
+            popover.permittedArrowDirections = 0uL
+        }
         presenter.presentViewController(sheet, animated = true, completion = null)
     }
 

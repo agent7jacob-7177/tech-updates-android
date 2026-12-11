@@ -1,7 +1,10 @@
 package com.code7.techupdates.ui.library
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +19,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,7 +55,9 @@ import com.code7.techupdates.resources.library_tab_later
 import com.code7.techupdates.resources.library_tab_read
 import com.code7.techupdates.resources.library_undo
 import com.code7.techupdates.resources.nav_library
+import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.feed.PreviewData
@@ -157,22 +163,28 @@ fun LibraryScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(Res.string.nav_library),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                actions = {
-                    if (state.canClear) {
-                        TextButton(
-                            onClick = actions.onRequestClear,
-                        ) { Text(stringResource(Res.string.library_clear_all)) }
-                    }
-                },
-            )
+            AdaptiveContainer { sideMargin ->
+                TopAppBar(
+                    windowInsets =
+                        TopAppBarDefaults.windowInsets.add(
+                            WindowInsets(left = sideMargin, right = sideMargin),
+                        ),
+                    title = {
+                        Text(
+                            stringResource(Res.string.nav_library),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    },
+                    actions = {
+                        if (state.canClear) {
+                            TextButton(
+                                onClick = actions.onRequestClear,
+                            ) { Text(stringResource(Res.string.library_clear_all)) }
+                        }
+                    },
+                )
+            }
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -206,6 +218,7 @@ private fun LibraryTabs(
         items = tabTitles,
         selected = selectedIndex,
         onSelect = { onSelect(LibraryTab.entries[it]) },
+        modifier = Modifier.contentWidth(),
         badges = badgeLabels,
     )
 }
@@ -249,29 +262,32 @@ private fun LibraryList(
     val isLater = state.tab == LibraryTab.LATER
     val hint = stringResource(if (isLater) Res.string.library_hint_later else Res.string.library_hint_read)
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        state = listState,
-    ) {
-        itemsIndexed(state.cards, key = { _, card -> "${state.tab}-${card.story.id}" }) { index, card ->
-            SwipeableCard(
-                card = card,
-                index = index,
-                nowEpochSec = state.nowEpochSec,
-                canMarkRead = isLater,
-                actions = actions,
-                modifier = Modifier.animateItem(),
-            )
-        }
-        item {
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = hint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            Spacer(Modifier.height(16.dp))
+    AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(horizontal = sideMargin),
+        ) {
+            itemsIndexed(state.cards, key = { _, card -> "${state.tab}-${card.story.id}" }) { index, card ->
+                SwipeableCard(
+                    card = card,
+                    index = index,
+                    nowEpochSec = state.nowEpochSec,
+                    canMarkRead = isLater,
+                    actions = actions,
+                    modifier = Modifier.animateItem(),
+                )
+            }
+            item {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                Spacer(Modifier.height(16.dp))
+            }
         }
     }
 }

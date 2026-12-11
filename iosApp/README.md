@@ -1,7 +1,7 @@
 # iosApp
 
 The iOS shell around `:shared` (ADR 0002): a SwiftUI `@main` app that hosts `MainViewController()`
-full-screen. Bundle id `com.code7.techupdates`, iOS 18.0.
+full-screen. Bundle id `com.code7.techupdates`, iOS 18.0, iPhone and iPad (all four orientations on iPad).
 
 `project.yml` is the source of truth; `iosApp.xcodeproj` is generated and not committed.
 

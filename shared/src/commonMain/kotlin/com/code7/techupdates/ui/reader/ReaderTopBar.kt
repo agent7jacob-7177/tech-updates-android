@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -35,6 +37,8 @@ import com.code7.techupdates.resources.ic_share
 import com.code7.techupdates.resources.icon_back
 import com.code7.techupdates.resources.reader_progress
 import com.code7.techupdates.resources.reader_share
+import com.code7.techupdates.ui.common.AdaptiveContainer
+import com.code7.techupdates.ui.common.ReadingMaxWidth
 import com.code7.techupdates.ui.components.Favicon
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -59,43 +63,46 @@ internal fun ReaderTopBar(
 ) {
     val colors = MaterialTheme.colorScheme
     Column {
-        TopAppBar(
-            title = { state.story?.let { Source(it) } },
-            navigationIcon = {
-                val closeActions =
-                    markReadAndCloseActions(state.isRead || state.story == null, actions.onMarkReadAndClose)
-                IconButton(
-                    onClick = actions.onBack,
-                    modifier =
-                        Modifier.size(TouchTarget).semantics {
-                            if (closeActions.isNotEmpty()) {
-                                customActions =
-                                    closeActions
-                            }
-                        },
-                ) {
-                    Icon(
-                        painterResource(Res.drawable.ic_back),
-                        stringResource(Res.string.icon_back),
-                        tint = colors.onSurfaceVariant,
-                    )
-                }
-            },
-            actions = {
-                if (state.story != null) {
-                    IconButton(onClick = actions.onShare, modifier = Modifier.size(TouchTarget)) {
+        AdaptiveContainer(max = ReadingMaxWidth) { sideMargin ->
+            TopAppBar(
+                windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = sideMargin, right = sideMargin)),
+                title = { state.story?.let { Source(it) } },
+                navigationIcon = {
+                    val closeActions =
+                        markReadAndCloseActions(state.isRead || state.story == null, actions.onMarkReadAndClose)
+                    IconButton(
+                        onClick = actions.onBack,
+                        modifier =
+                            Modifier.size(TouchTarget).semantics {
+                                if (closeActions.isNotEmpty()) {
+                                    customActions =
+                                        closeActions
+                                }
+                            },
+                    ) {
                         Icon(
-                            painterResource(Res.drawable.ic_share),
-                            stringResource(Res.string.reader_share),
+                            painterResource(Res.drawable.ic_back),
+                            stringResource(Res.string.icon_back),
                             tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
                         )
                     }
-                }
-            },
-            expandedHeight = BarHeight,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
-        )
+                },
+                actions = {
+                    if (state.story != null) {
+                        IconButton(onClick = actions.onShare, modifier = Modifier.size(TouchTarget)) {
+                            Icon(
+                                painterResource(Res.drawable.ic_share),
+                                stringResource(Res.string.reader_share),
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                },
+                expandedHeight = BarHeight,
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
+            )
+        }
         if (state.story != null && state.body is ReaderBody.Ready) {
             ReadingProgressBar(progress)
         } else {

@@ -63,6 +63,7 @@ import com.code7.techupdates.resources.feed_wordmark_path
 import com.code7.techupdates.resources.ic_back
 import com.code7.techupdates.resources.ic_close
 import com.code7.techupdates.resources.ic_search
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.MonoFamily
 import com.code7.techupdates.ui.theme.PreviewUiMode
@@ -119,7 +120,7 @@ private fun Bar(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier =
             Modifier
-                .fillMaxWidth()
+                .contentWidth()
                 .windowInsetsPadding(TopAppBarDefaults.windowInsets)
                 .heightIn(min = BarHeight)
                 .padding(horizontal = 4.dp),

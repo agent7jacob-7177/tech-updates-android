@@ -1,6 +1,7 @@
 package com.code7.techupdates.ui.feed
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,8 +36,10 @@ import com.code7.techupdates.resources.feed_empty_title
 import com.code7.techupdates.resources.feed_error_subtitle
 import com.code7.techupdates.resources.feed_error_title
 import com.code7.techupdates.resources.feed_retry
+import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.BackHandler
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.components.StoryRow
 import com.code7.techupdates.ui.components.SwipeActions
@@ -114,17 +117,19 @@ fun FeedScreen(
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if (!searching) {
-                SegmentedControl(
-                    items = FeedTab.entries.map { stringResource(it.labelRes) },
-                    selected = state.tab.ordinal,
-                    onSelect = { actions.onSelectTab(FeedTab.entries[it]) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+            Column(Modifier.contentWidth()) {
+                if (!searching) {
+                    SegmentedControl(
+                        items = FeedTab.entries.map { stringResource(it.labelRes) },
+                        selected = state.tab.ordinal,
+                        onSelect = { actions.onSelectTab(FeedTab.entries[it]) },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                TopicChips(state.topicId, actions.onSelectTopic)
+                FeedCountLine(state)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            TopicChips(state.topicId, actions.onSelectTopic)
-            FeedCountLine(state)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = actions.onRefresh,
@@ -171,56 +176,58 @@ private fun StoryList(
     swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
     val colors = MaterialTheme.colorScheme
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        content.offlineSinceEpochSec?.let { since ->
-            item(key = "offline") {
-                OfflineBanner(timeAgo(since, content.nowEpochSec))
+    AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = sideMargin)) {
+            content.offlineSinceEpochSec?.let { since ->
+                item(key = "offline") {
+                    OfflineBanner(timeAgo(since, content.nowEpochSec))
+                }
             }
+            if (content.isEmpty) {
+                item(key = "empty") {
+                    val allRead = content.hiddenCount > 0
+                    FeedMessage(
+                        title =
+                            stringResource(
+                                if (allRead) Res.string.feed_all_read_title else Res.string.feed_empty_title,
+                            ),
+                        message =
+                            stringResource(
+                                if (allRead) Res.string.feed_all_read_subtitle else Res.string.feed_empty_subtitle,
+                            ),
+                    )
+                }
+            }
+            itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
+                LaunchedEffect(card.story.id) {
+                    delay(FeedViewModel.IMPRESSION_DELAY_MS)
+                    actions.onCardShown(card.story)
+                }
+                SwipeActions(
+                    onSwipeStart = { actions.onToggleLater(card.story) },
+                    onSwipeEnd = { actions.onMarkRead(card.story) },
+                    startAction = laterSwipeAction(card.isSaved),
+                    endAction = readSwipeAction(),
+                    state = swipeStates[card.story.id] ?: rememberSwipeActionsState(),
+                ) {
+                    StoryRow(
+                        card = card,
+                        nowEpochSec = content.nowEpochSec,
+                        onOpen = { actions.onOpen(card.story) },
+                        onOpenComments = { actions.onOpenComments(card.story) },
+                        onToggleLater = { actions.onToggleLater(card.story) },
+                        modifier = Modifier.riseIn(index),
+                        rank = index + 1,
+                        maxPoints = content.maxPoints,
+                        title =
+                            remember(card.story.title, query, colors) {
+                                highlightMatches(card.story.title, query, colors)
+                            },
+                    )
+                }
+            }
+            item(key = "footer") { ListFooter(content, actions.onLoadMore) }
         }
-        if (content.isEmpty) {
-            item(key = "empty") {
-                val allRead = content.hiddenCount > 0
-                FeedMessage(
-                    title =
-                        stringResource(
-                            if (allRead) Res.string.feed_all_read_title else Res.string.feed_empty_title,
-                        ),
-                    message =
-                        stringResource(
-                            if (allRead) Res.string.feed_all_read_subtitle else Res.string.feed_empty_subtitle,
-                        ),
-                )
-            }
-        }
-        itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
-            LaunchedEffect(card.story.id) {
-                delay(FeedViewModel.IMPRESSION_DELAY_MS)
-                actions.onCardShown(card.story)
-            }
-            SwipeActions(
-                onSwipeStart = { actions.onToggleLater(card.story) },
-                onSwipeEnd = { actions.onMarkRead(card.story) },
-                startAction = laterSwipeAction(card.isSaved),
-                endAction = readSwipeAction(),
-                state = swipeStates[card.story.id] ?: rememberSwipeActionsState(),
-            ) {
-                StoryRow(
-                    card = card,
-                    nowEpochSec = content.nowEpochSec,
-                    onOpen = { actions.onOpen(card.story) },
-                    onOpenComments = { actions.onOpenComments(card.story) },
-                    onToggleLater = { actions.onToggleLater(card.story) },
-                    modifier = Modifier.riseIn(index),
-                    rank = index + 1,
-                    maxPoints = content.maxPoints,
-                    title =
-                        remember(card.story.title, query, colors) {
-                            highlightMatches(card.story.title, query, colors)
-                        },
-                )
-            }
-        }
-        item(key = "footer") { ListFooter(content, actions.onLoadMore) }
     }
 }
 

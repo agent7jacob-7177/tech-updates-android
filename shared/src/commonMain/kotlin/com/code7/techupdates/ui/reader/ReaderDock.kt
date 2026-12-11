@@ -53,6 +53,8 @@ import com.code7.techupdates.resources.reader_open_on_hn
 import com.code7.techupdates.resources.reader_open_original
 import com.code7.techupdates.resources.reader_save
 import com.code7.techupdates.resources.reader_unsave
+import com.code7.techupdates.ui.common.ReadingMaxWidth
+import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.components.Motion
 import com.code7.techupdates.ui.components.rememberEntrance
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -98,6 +100,7 @@ internal fun ReaderDock(
             .background(
                 Brush.verticalGradient(0f to Color.Transparent, DockLayout.FADE_END to colors.background),
             ).windowInsetsPadding(WindowInsets.navigationBars)
+            .contentWidth(ReadingMaxWidth)
             .padding(start = 16.dp, top = 28.dp, end = 16.dp, bottom = 18.dp)
             .graphicsLayer {
                 alpha = entrance.value
