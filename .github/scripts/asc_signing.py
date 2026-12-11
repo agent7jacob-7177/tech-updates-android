@@ -93,9 +93,9 @@ def ensure_wwdr() -> None:
     f.unlink(missing_ok=True)
 
 
-def keychain_identities() -> set[str]:
-    """SHA-1 fingerprints (upper hex) of valid Apple Distribution identities in KC."""
-    out = run("security", "find-identity", "-v", "-p", "codesigning", KC)
+def keychain_identities(valid_only: bool = True) -> set[str]:
+    """SHA-1 fingerprints (upper hex) of Apple Distribution identities (cert + private key) in KC."""
+    out = run("security", "find-identity", *(["-v"] if valid_only else []), "-p", "codesigning", KC)
     return {line.split()[1].upper() for line in out.splitlines()
             if '"Apple Distribution' in line and len(line.split()) > 2}
 
@@ -144,7 +144,12 @@ def ensure_certificate() -> tuple[str, str]:
         for f in (key, csr, crt, pem, p12):
             f.unlink(missing_ok=True)
     sha1 = cert_sha1(res)
-    if sha1 not in keychain_identities():
+    # A fresh import can take a moment to show as "valid" (trust evaluation); key + cert present is enough.
+    for _ in range(6):
+        if sha1 in keychain_identities():
+            break
+        time.sleep(5)
+    if sha1 not in keychain_identities(valid_only=False):
         api("DELETE", f"/v1/certificates/{res['id']}")
         raise RuntimeError("certificate imported but not a valid identity in the keychain; revoked it")
     print(f"certificate: created Apple Distribution …{sha1[-6:]} for {HOST}")
