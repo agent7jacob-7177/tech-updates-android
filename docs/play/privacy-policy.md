@@ -35,7 +35,7 @@ The browser you use to open links has its own privacy policy.
 
 The app stores the following only in its private storage on your phone: your Read later list and reading history (story titles, links and basic details), what the "For you" feature has learned from what you open, read and save, saved copies of the latest feeds, downloaded article text (kept up to 7 days), and your settings (theme, density, feed and topic, background-download switches). The "For you" model runs on the device and is not sent anywhere. We cannot see any of this.
 
-Android Auto Backup is enabled for the app (no exclusions are configured), so if you use Android's backup, Android may include this on-device data in your Google backup. That is handled by Google under your Google account, not by us.
+Android Auto Backup is limited to your Read later list, reading history and settings, so if you use Android's backup, Android may include them in your Google backup. That is handled by Google under your Google account, not by us.
 
 ## Your choices and deleting data
 
