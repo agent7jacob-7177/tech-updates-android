@@ -1,0 +1,17 @@
+Play Store screenshots - tech-updates (task 255)
+Rules: PNG, 24-bit RGB no alpha, sides 320-3840 px, long side <= 2x short side; tablet short side >= 1080.
+tablet7/ is an identical copy of tablet10/.
+
+phone/01-news-top.png  1080x1920  mode=RGB  OK  screen: news top
+phone/02-reader.png  1080x1920  mode=RGB  OK  screen: reader
+phone/03-discussion.png  1080x1920  mode=RGB  OK  screen: discussion
+phone/04-search.png  1080x1920  mode=RGB  OK  screen: search
+phone/05-for-you.png  1080x1920  mode=RGB  OK  screen: for you
+tablet10/01-news-top.png  2560x1600  mode=RGB  OK  screen: news top
+tablet10/02-reader.png  2560x1600  mode=RGB  OK  screen: reader
+tablet10/03-discussion.png  2560x1600  mode=RGB  OK  screen: discussion
+tablet10/04-for-you.png  2560x1600  mode=RGB  OK  screen: for you
+tablet7/01-news-top.png  2560x1600  mode=RGB  OK  screen: news top
+tablet7/02-reader.png  2560x1600  mode=RGB  OK  screen: reader
+tablet7/03-discussion.png  2560x1600  mode=RGB  OK  screen: discussion
+tablet7/04-for-you.png  2560x1600  mode=RGB  OK  screen: for you
