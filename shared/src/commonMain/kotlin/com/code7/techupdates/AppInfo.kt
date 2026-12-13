@@ -9,5 +9,7 @@ fun versionLabel(
 /** Links shown on the Settings / About screen. */
 object AppLinks {
     const val SOURCE_REPO = "https://github.com/agent7jacob-7177/tech-updates-android"
-    const val PRIVACY_POLICY = "https://agent7jacob-7177.github.io/tech-updates-android/privacy.html"
+
+    /** The published policy, same URL as the Play and App Store listings (task 1004; the old Pages URL was 404). */
+    const val PRIVACY_POLICY = "https://agent7jacob.com/privacy/techupdates"
 }

@@ -2,7 +2,7 @@
 
 Effective date: 2026-12-12
 
-This policy covers the Android app "Code7 Tech Updates" (package `com.code7.techupdates`). It is published at https://agent7jacob.com/privacy/techupdates.
+This policy covers the app "Code7 Tech Updates" on Android (package `com.code7.techupdates`) and on iPhone and iPad (App Store, bundle ID `com.code7.techupdates`). It is published at https://agent7jacob.com/privacy/techupdates. Last updated 2026-12-12: added the iPhone and iPad section.
 
 ## Who we are
 
@@ -43,6 +43,17 @@ Android Auto Backup is enabled for the app (no exclusions are configured), so if
 - "Reset learning" in Settings clears what For you has learned. "Clear all" in the Read list clears reading history. You can remove Read later items one by one.
 - Uninstalling the app, or clearing its storage in Android settings, removes all data the app stores on your device.
 - Because we hold no data about you, there is nothing for us to delete on our side. Requests to the third parties above go to them.
+
+## iPhone and iPad
+The iOS version (App Store bundle ID `com.code7.techupdates`) works the same way as the Android version and handles your data the same way. Everything above applies to it, with these iOS details:
+- Same services. It contacts the same services listed in the table above, for the same reasons, and sends nothing to us.
+- Links. Open original, Discuss on Hacker News and Settings links open in an in-app Safari view provided by Apple. The page you open there is governed by that site's privacy policy.
+- Background downloads. When "Download articles in the background" is on, iOS decides when the app may refresh in the background. The app skips the download in Low Power Mode and on mobile data unless you allowed mobile data. You can also turn off Background App Refresh for the app in iOS Settings.
+- Permissions. The iOS app asks for no permissions (no notifications, location, contacts, photos, camera or microphone).
+- No tracking. The app does not use Apple's advertising identifier, does not link anything about you with other companies' data, and does not track you as Apple defines it, so it never shows the "Allow to track" prompt. Its privacy manifest (`PrivacyInfo.xcprivacy`, part of the app) declares that the app does not track and contacts no tracking domains; the only system interfaces it lists are on-device ones that Apple asks apps to declare (reading the app's own settings, file dates inside the app's storage, and the time since the device started, used to measure time inside the app).
+- Backups. The app keeps its data in its private storage on your device. If you use iCloud Backup or back up your device to a computer, iOS may include that data in the backup. That is handled by Apple under your Apple Account, and we cannot see it.
+- Apple. The App Store and TestFlight are run by Apple, and Apple's privacy policy applies to downloading and updating the app: https://www.apple.com/legal/privacy/. If you turn on "Share With App Developers" in your device's privacy settings, Apple may pass us crash reports and usage statistics; that is Apple's feature, controlled by you, and not code in the app.
+- Deleting data. Deleting the app from your iPhone or iPad removes everything it stored on the device.
 
 ## Children
 

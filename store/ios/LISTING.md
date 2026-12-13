@@ -69,8 +69,8 @@ Questions or feedback: support@agent7jacob.com
 
 Notes:
 - `https://agent7jacob.com/support` answers 200 but is the "coming soon" placeholder, so it is **not** usable as the Support URL yet. The issue tracker works; a real support page on agent7jacob.com would be nicer (Jacob's call).
-- **Blocker before submission:** the in-app privacy link (`shared/src/commonMain/kotlin/com/code7/techupdates/AppInfo.kt:12`, `https://agent7jacob-7177.github.io/tech-updates-android/privacy.html`) returns **404** (checked 2026-12-12). Guideline 5.1.1 wants a working policy link inside the app as well, and the Android build shows the same link. Fix: point the constant at `https://agent7jacob.com/privacy/techupdates` (one-line code task).
-- The published policy talks about the Android app (Android Auto Backup, Custom Tabs). Add an iOS paragraph before submission: iOS device/iCloud backups may include the app's on-device data; links open in Safari View Controller; background refresh is scheduled by iOS.
+- Done (task 1004): the in-app privacy link (`AppLinks.PRIVACY_POLICY` in `shared/src/commonMain/kotlin/com/code7/techupdates/AppInfo.kt`) now opens `https://agent7jacob.com/privacy/techupdates` on Android and iOS; it used to point at a GitHub Pages file that returned 404. `AppLinksTest` pins it.
+- Done (task 1004): the published policy has an "iPhone and iPad" section (iCloud/device backups, Safari View Controller, background refresh scheduled by iOS, privacy manifest with no tracking).
 
 ## Category
 - Primary: **News**. Secondary: **Reference**.
@@ -177,7 +177,7 @@ Guidelines to watch: 4.2 (minimum functionality: the native features above), 1.2
 
 ## Open items before entering this in App Store Connect
 1. Jacob approves or edits the text above (name, subtitle, keywords, description).
-2. Fix the in-app privacy link (404) and add the iOS paragraph to the privacy policy.
+2. ~~Fix the in-app privacy link (404) and add the iOS paragraph to the privacy policy.~~ Done in task 1004.
 3. Decide App Privacy: conservative "Search History + Browsing History" (recommended, then update `PrivacyInfo.xcprivacy`) or "Data Not Collected".
 4. Decide on the UGC report/hide option (guideline 1.2) before the first review.
 5. Produce the 6.9" iPhone set and the iPad 13" set, flatten to RGB, then upload (only after Jacob's OK).

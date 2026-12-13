@@ -13,4 +13,4 @@
 
 Screenshots: produced separately (docs/play/screenshots/, other task)
 
-Open items for the owner are marked `UNVERIFIED` in the files. The main ones: the privacy URL in the app differs from the Console URL, `allowBackup` is true, and the Data safety answers rest on a judgement about third-party API traffic (see `data-safety.md` section 4).
+Open items for the owner are marked `UNVERIFIED` in the files. The main ones: `allowBackup` is true, and the Data safety answers rest on a judgement about third-party API traffic (see `data-safety.md` section 4).
