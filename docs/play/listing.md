@@ -64,7 +64,7 @@ Play lets you pick up to 5 tags that vary by category; suggest, if offered: News
 | Website | https://agent7jacob.com |
 | Privacy policy URL | https://agent7jacob.com/privacy/techupdates |
 
-NOTE: the app's own Settings screen links to a different privacy URL, `https://agent7jacob-7177.github.io/tech-updates-android/privacy.html` (`shared/src/commonMain/kotlin/com/code7/techupdates/AppInfo.kt:12`). Before release, either make both URLs serve the same policy (docs/play/privacy-policy.md) or change the constant. Play requires the in-app link and the Console link to agree in substance.
+The app's own Settings screen links the same URL (`AppLinks.PRIVACY_POLICY` in `shared/src/commonMain/kotlin/com/code7/techupdates/AppInfo.kt`, fixed in task 1004; `AppLinksTest` pins it).
 
 ## Claims audit (each sentence of the description and where the code backs it)
 
