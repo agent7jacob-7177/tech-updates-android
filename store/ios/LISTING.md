@@ -1,0 +1,183 @@
+# App Store listing draft: Code7 Tech Updates (iOS)
+
+Status: **DRAFT for Jacob's review. Nothing has been entered in or uploaded to App Store Connect.**
+Task #242 (tech-updates phase "4 iOS App Store"). Bundle ID `com.code7.techupdates`, app record "Code7 Tech Updates" (SKU `techupdates-ios`). Character counts computed with
+Python `len()`; every text field below is ASCII, so Apple's counts match.
+Source copy: `docs/play/listing.md` (Play listing), adapted for iOS (no Android-only features, "iPhone and iPad").
+Shared iOS guide: agent-notes `02_Technical_Guides/iOS_Build_and_Release.md`.
+
+## Text fields
+
+### Name (18/30)
+```
+Code7 Tech Updates
+```
+
+### Subtitle (27/30)
+```
+Hacker News reader, offline
+```
+
+### Promotional text (153/170, can be changed without a new build)
+```
+Top, Latest and This week stories from Hacker News, filtered by topic, with clean offline reader copies and the discussion alongside. No account, no ads.
+```
+
+### Keywords (98/100, comma-separated, no spaces after commas)
+```
+tech news,read later,startup,programming,ai,security,developer,technology,articles,coding,comments
+```
+Name and subtitle words are indexed already, so they are not repeated here. "Hacker News" stays out of the keywords on purpose (it is Y Combinator's mark; guideline 2.3.7) and appears only descriptively in the subtitle and description, as other HN readers on the store do. If review objects, change the subtitle to `Tech news reader, offline`.
+
+### Description (2473/4000)
+```
+Code7 Tech Updates is a reader for Hacker News. It shows the current Top, Latest and This week stories, lets you filter them by topic or search them, and opens a clean reader copy of each article with the Hacker News discussion alongside.
+
+WHAT YOU CAN DO
+- Browse Top, Latest and This week stories, filter by topic (AI, Machine Learning, Security, Programming, Hardware, Space, Startups) and search.
+- Read a reader copy of the linked article with a reading-progress bar, or open the original page.
+- Read the Hacker News discussion with foldable replies.
+- Swipe a story to save it for later or mark it as read. Both can be undone. Library keeps your Read later and Read lists on your iPhone or iPad.
+- For you: a small model that runs on your device learns from the stories you open, read or save and ranks new stories. It is not sent anywhere, and you can reset it in Settings.
+- Light, dark or system theme, and Comfortable or Compact density.
+- Works on iPhone and iPad.
+
+OFFLINE
+The app keeps a saved copy of each feed, so it opens with your last stories when you have no connection. With background downloads on, iOS lets the app fetch the article text of the top 30 stories from time to time, so they open without a network. Downloaded articles are kept for up to 7 days. You can turn this off in Settings. Articles you have not downloaded, the discussion and search need a connection.
+
+NO ACCOUNT, NO ADS, NO ANALYTICS
+There is no sign-in. The app has no ads and no analytics or crash-reporting SDKs. Your Read later list, reading history and learned preferences are stored only on your device. To get stories and articles the app contacts a few services, which receive your IP address and the request they answer: your search words go to the Algolia Hacker News API, the address of an article goes to the Jina Reader service to get its text, and site domains go to DuckDuckGo for small site icons. Images inside an article load from the sites that host them. Details are in the privacy policy.
+
+DATA SOURCES AND CREDITS
+- Stories and comments: Hacker News, via the public Algolia Hacker News Search API.
+- Article text: Jina Reader. Article content belongs to its original publishers.
+- Site icons: DuckDuckGo.
+- Fonts: Inter and JetBrains Mono, under the SIL Open Font License.
+
+Code7 Tech Updates is not affiliated with or endorsed by Y Combinator or Hacker News. The source code is open on GitHub (MIT licence).
+
+Questions or feedback: support@agent7jacob.com
+```
+
+## URLs
+
+| Field | Value | Checked 2026-12-12 |
+|---|---|---|
+| Support URL (required) | https://github.com/agent7jacob-7177/tech-updates-android/issues | Public issue tracker; works today |
+| Marketing URL (optional) | https://github.com/agent7jacob-7177/tech-updates-android | |
+| Privacy Policy URL (required) | https://agent7jacob.com/privacy/techupdates | HTTP 200 |
+
+Notes:
+- `https://agent7jacob.com/support` answers 200 but is the "coming soon" placeholder, so it is **not** usable as the Support URL yet. The issue tracker works; a real support page on agent7jacob.com would be nicer (Jacob's call).
+- **Blocker before submission:** the in-app privacy link (`shared/src/commonMain/kotlin/com/code7/techupdates/AppInfo.kt:12`, `https://agent7jacob-7177.github.io/tech-updates-android/privacy.html`) returns **404** (checked 2026-12-12). Guideline 5.1.1 wants a working policy link inside the app as well, and the Android build shows the same link. Fix: point the constant at `https://agent7jacob.com/privacy/techupdates` (one-line code task).
+- The published policy talks about the Android app (Android Auto Backup, Custom Tabs). Add an iOS paragraph before submission: iOS device/iCloud backups may include the app's on-device data; links open in Safari View Controller; background refresh is scheduled by iOS.
+
+## Category
+- Primary: **News**. Secondary: **Reference**.
+- Same reasoning as the Play listing (`docs/play/listing.md`, Category): a reader for a news aggregator.
+
+## Copyright and contact
+- Copyright: `2026 Jacob Benny John`
+- App Review contact: Jacob (name, phone, email entered by him in App Store Connect; not stored here).
+- Sign-in required for review: **No** (no accounts).
+
+## Age rating questionnaire (App Store Connect, 2025 questionnaire)
+Question wording UNVERIFIED against the live form: match each answer to the nearest question. Basis:
+`docs/play/content-rating.md` and the code.
+
+| Section / item | Answer | Why |
+|---|---|---|
+| In-app controls: parental controls | No | None |
+| In-app controls: age assurance | No | None |
+| Capabilities: **unrestricted web access** | **Yes** | Article links (any site) open in Safari View Controller inside the app (`shared/src/iosMain/kotlin/com/code7/techupdates/ui/common/PlatformActions.ios.kt:29`), and reader copies show arbitrary third-party text and images |
+| Capabilities: **user-generated content** | **Yes** | Hacker News comments and story text by HN users are shown unmoderated (read-only; no posting) |
+| Capabilities: messaging and chat | No | No posting or messaging |
+| Capabilities: advertising | No | No ad SDK |
+| Profanity or crude humour | Infrequent/mild | Only inside HN comments and linked articles; none in app-authored text |
+| Horror/fear, alcohol/tobacco/drugs, mature/suggestive themes | None (app-authored); third-party text may mention them, covered by the two Yes answers above | |
+| Medical or wellness topics | None | |
+| Sexual content or nudity, graphic sexual content | None | |
+| Violence (cartoon, realistic, prolonged/graphic) | None | |
+| Gambling, simulated gambling, contests, loot boxes | None | No purchases or chance mechanics |
+
+Expected result: **18+** is likely because of unrestricted web access (it was 17+ in the old scheme).
+UNVERIFIED until the form computes it. The Play listing already targets 13+/not children.
+
+**App Review risk (guideline 1.2, user-generated content):** apps that show UGC are expected to offer a way to
+report offensive content and block users. Tech Updates only displays HN comments. Options before submitting:
+(a) add "Hide comment" / "Hide user" (local) plus "Report on Hacker News" (opens the item on HN) in the comment
+menu; (b) submit as is and explain in the review notes that the app is a read-only reader of a moderated public
+site. (a) is safer; it is a small shared-UI task that also helps Android.
+
+## App Privacy ("nutrition label")
+Derived from `docs/play/data-safety.md` (section 6) and `iosApp/iosApp/PrivacyInfo.xcprivacy`.
+
+Apple's definition: data is "collected" when it is sent off the device in a way that lets the developer or
+its third-party partners access it longer than needed to answer the request in real time. The developer runs no
+server and receives nothing. The third parties (Algolia, Jina Reader, DuckDuckGo) receive search words, article
+URLs and site domains, and their retention is unknown, so the conservative answer (matching Play) is:
+
+| Question | Answer |
+|---|---|
+| Do you or your third-party partners collect data from this app? | **Yes** |
+| Search History | Collected. Linked to the user: **No**. Used for tracking: **No**. Purpose: **App Functionality** |
+| Browsing History | Collected. Linked: **No**. Tracking: **No**. Purpose: **App Functionality** (article URLs sent to Jina Reader, including the background prefetch) |
+| Contact info, health, financial, location, sensitive info, contacts, user content, identifiers, purchases, usage data, diagnostics, other | Not collected |
+| Tracking (App Tracking Transparency) | No tracking; no ATT prompt needed |
+
+**Mismatch to fix if this answer is chosen:** `PrivacyInfo.xcprivacy` has an empty `NSPrivacyCollectedDataTypes`.
+Add `NSPrivacyCollectedDataTypeSearchHistory` and `NSPrivacyCollectedDataTypeBrowsingHistory` (linked false,
+tracking false, purpose `NSPrivacyCollectedDataTypePurposeAppFunctionality`) so the manifest and the label agree.
+Alternative Jacob can choose: "Data Not Collected", arguing the third parties only serve each request in real time;
+weaker, because their retention is not known, and it would contradict the Play Data safety answers.
+Required-reason APIs already declared in the manifest: UserDefaults `CA92.1`, file timestamps `C617.1`,
+system boot time `35F9.1`.
+
+## Screenshot plan
+Screens the CI job captures (`scripts/ios-screenshots.sh`, launch argument `-screen <route>`):
+`ios-news.png`, `ios-foryou.png`, `ios-library.png`, `ios-settings.png`, `ios-reader.png` (a live HN front-page
+story), `ios-comments.png`.
+
+Order for the listing (first three show in search results):
+1. `news`: the Top feed with topics. Caption idea: "Top, Latest and This week from Hacker News".
+2. `reader`: clean reader copy. "Read the article, not the clutter".
+3. `comments`: discussion with foldable replies. "Follow the discussion".
+4. `foryou`: on-device ranking. "For you, learned on your phone".
+5. `library`: Read later and Read. "Save for later, read offline".
+6. `settings`: theme and density (optional).
+
+The reader and comments shots show whatever story is on the HN front page at run time; check the story is
+neutral before uploading (no offensive title or comment in view), or pin `STORY_ID` in the script for the store run.
+
+### Required sizes (App Store Connect screenshot specifications, fetched 2026-12-12)
+| Set | Simulator | Pixels | Status |
+|---|---|---|---|
+| iPhone with Dynamic Island, medium (listed as the required iPhone size) | iPhone 18 Pro (what `ios.yml` uses) | 1206 x 2622 | CI artifact `ios-screenshots` on every iOS run |
+| iPhone 6.9" (Dynamic Island, large; the brief's "6.9 inch required") | iPhone 18 Pro Max | 1320 x 2868 | **Not produced yet**: one manual run with `SIMULATOR: iPhone 18 Pro Max` (workflow_dispatch on a branch, or `mac-build`) |
+| iPad 13" (required: the app is universal, `TARGETED_DEVICE_FAMILY "1,2"`) | iPad Pro 13-inch (M5) | 2064 x 2752 | `docs/screenshots/ipad/ipad-13-news.png` (news only, task 845); take the other screens with the same simulator |
+
+Upload both iPhone sets so the listing is complete under either reading of Apple's rules.
+
+**Alpha channel:** every PNG from `xcrun simctl io screenshot` in `docs/screenshots/` is RGBA, and App Store
+Connect refuses screenshots with an alpha channel. Flatten before upload, e.g. on a Mac:
+`for f in *.png; do sips -s format jpeg -s formatOptions 95 "$f" --out "${f%.png}.jpg"; done`
+(or Python Pillow `Image.open(f).convert("RGB").save(...)`).
+Status bar is already 9:41 / full battery (the script overrides it).
+
+## App Review notes (draft for the submission row #241)
+```
+Code7 Tech Updates is a native reader for Hacker News built with Kotlin Multiplatform and Compose. It is more than
+a wrapper around a website: it keeps offline reader copies of articles (background download of the top stories),
+a Read later and Read library on the device, and an on-device "For you" ranking that learns from what the user
+opens and saves. No account is needed; there are no ads, purchases or analytics. Comments are shown read-only from
+Hacker News, a moderated public site; the app has no posting. Links open in Safari View Controller.
+```
+Guidelines to watch: 4.2 (minimum functionality: the native features above), 1.2 (UGC, see the age-rating section),
+5.2.2 (third-party content: credits in the description and in Settings > About).
+
+## Open items before entering this in App Store Connect
+1. Jacob approves or edits the text above (name, subtitle, keywords, description).
+2. Fix the in-app privacy link (404) and add the iOS paragraph to the privacy policy.
+3. Decide App Privacy: conservative "Search History + Browsing History" (recommended, then update `PrivacyInfo.xcprivacy`) or "Data Not Collected".
+4. Decide on the UGC report/hide option (guideline 1.2) before the first review.
+5. Produce the 6.9" iPhone set and the iPad 13" set, flatten to RGB, then upload (only after Jacob's OK).
