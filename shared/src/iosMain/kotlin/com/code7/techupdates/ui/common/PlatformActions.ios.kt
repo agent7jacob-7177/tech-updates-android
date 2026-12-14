@@ -3,6 +3,7 @@ package com.code7.techupdates.ui.common
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.uikit.LocalUIViewController
+import com.code7.techupdates.domain.safeMailto
 import com.code7.techupdates.domain.safeUrl
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -11,6 +12,7 @@ import platform.Foundation.NSURL
 import platform.Foundation.setValue
 import platform.SafariServices.SFSafariViewController
 import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
 
@@ -27,6 +29,12 @@ private class IosPlatformActions(
     override fun openInBrowser(url: String) {
         val nsUrl = safeUrl(url)?.let { NSURL.URLWithString(it) } ?: return
         presenter().presentViewController(SFSafariViewController(uRL = nsUrl), animated = true, completion = null)
+    }
+
+    /** Hands the `mailto:` link to the system, which opens the Mail app (or does nothing without a mail account). */
+    override fun openMail(mailto: String) {
+        val nsUrl = safeMailto(mailto)?.let { NSURL.URLWithString(it) } ?: return
+        UIApplication.sharedApplication.openURL(nsUrl, options = emptyMap<Any?, Any>(), completionHandler = null)
     }
 
     /** iOS's share sheet has no title, so [chooserTitle] is unused; [subject] is the e-mail subject. */

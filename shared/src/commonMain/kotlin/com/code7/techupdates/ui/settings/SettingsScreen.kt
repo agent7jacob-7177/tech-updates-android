@@ -2,10 +2,15 @@ package com.code7.techupdates.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -24,12 +29,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +48,12 @@ import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.nav_settings
 import com.code7.techupdates.resources.settings_background_download
 import com.code7.techupdates.resources.settings_background_download_summary
+import com.code7.techupdates.resources.settings_blocked_close
+import com.code7.techupdates.resources.settings_blocked_empty
+import com.code7.techupdates.resources.settings_blocked_row
+import com.code7.techupdates.resources.settings_blocked_row_summary
+import com.code7.techupdates.resources.settings_blocked_row_summary_none
+import com.code7.techupdates.resources.settings_blocked_title
 import com.code7.techupdates.resources.settings_cancel
 import com.code7.techupdates.resources.settings_density
 import com.code7.techupdates.resources.settings_density_comfortable
@@ -56,12 +70,15 @@ import com.code7.techupdates.resources.settings_reset_row
 import com.code7.techupdates.resources.settings_reset_row_summary
 import com.code7.techupdates.resources.settings_reset_title
 import com.code7.techupdates.resources.settings_section_appearance
+import com.code7.techupdates.resources.settings_section_comments
 import com.code7.techupdates.resources.settings_section_downloads
 import com.code7.techupdates.resources.settings_section_for_you
 import com.code7.techupdates.resources.settings_theme
 import com.code7.techupdates.resources.settings_theme_dark
 import com.code7.techupdates.resources.settings_theme_light
 import com.code7.techupdates.resources.settings_theme_system_short
+import com.code7.techupdates.resources.settings_unblock
+import com.code7.techupdates.resources.settings_unblock_description
 import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.rememberPlatformActions
@@ -70,6 +87,7 @@ import com.code7.techupdates.ui.theme.DynamicColor
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val ThemeMode.labelRes: StringResource
@@ -113,6 +131,9 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
                 onDismissReset = viewModel::dismissReset,
                 onConfirmReset = viewModel::confirmReset,
                 onOpenLink = platform::openInBrowser,
+                onOpenBlocked = viewModel::openBlocked,
+                onCloseBlocked = viewModel::closeBlocked,
+                onUnblock = viewModel::unblock,
             )
         }
     SettingsScreen(state, actions, snackbarHostState)
@@ -123,7 +144,8 @@ internal object CardIndex {
     const val APPEARANCE = 0
     const val DOWNLOADS = 1
     const val FOR_YOU = 2
-    const val ABOUT = 3
+    const val COMMENTS = 3
+    const val ABOUT = 4
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -166,10 +188,12 @@ fun SettingsScreen(
                 DownloadsSection(state, actions)
             }
             ForYouSection(actions.onRequestReset)
+            CommentsSection(state.blockedAuthors.size, actions.onOpenBlocked)
             AboutSection(state.versionLabel, actions.onOpenLink)
         }
     }
     if (state.confirmingReset) ResetDialog(actions)
+    if (state.showingBlocked) BlockedUsersDialog(state.blockedAuthors, actions)
 }
 
 @Composable

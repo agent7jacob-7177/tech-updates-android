@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -32,7 +33,7 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate1To2_keepsLibraryAndAddsArticleCache() =
+    fun migrateFrom1_keepsLibraryAndAddsArticleCache() =
         runTest {
             createFromSchema(version = 1).use { db ->
                 db.execSQL(
@@ -42,21 +43,72 @@ class MigrationTest {
                 )
             }
 
-            val app =
-                Room
-                    .databaseBuilder(context, AppDatabase::class.java, DB)
-                    .allowMainThreadQueries()
-                    .build()
+            val app = openCurrent()
             try {
                 val saved = app.laterDao().later("1")
                 assertEquals("Story 1", saved?.story?.title)
                 app.articleDao().upsert(ArticleEntity("https://example.com/1", "Hello", 5, 5))
                 assertEquals("Hello", app.articleDao().fresh("https://example.com/1", 0)?.markdown)
-                assertEquals(2, app.openHelper.readableDatabase.version)
+                assertEquals(3, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
+
+    @Test
+    fun migrate2To3_keepsDataAndAddsHiddenCommentsAndBlockedAuthors() =
+        runTest {
+            createFromSchema(version = 2).use { db ->
+                db.execSQL(
+                    "INSERT INTO read_later (story_id, saved_at, title, url, author, points, num_comments, " +
+                        "created_at, story_text) " +
+                        "VALUES ('1', 10, 'Story 1', 'https://example.com/1', 'pg', 42, 7, 0, NULL)",
+                )
+                db.execSQL("INSERT INTO article_cache (url, markdown, fetched_at, size_bytes) VALUES ('u', 'md', 1, 2)")
+            }
+
+            val app = openCurrent()
+            try {
+                assertEquals(
+                    "Story 1",
+                    app
+                        .laterDao()
+                        .later("1")
+                        ?.story
+                        ?.title,
+                )
+                assertEquals("md", app.articleDao().fresh("u", 0)?.markdown)
+                assertEquals(emptyList<Long>(), app.moderationDao().hiddenIds().first())
+                assertEquals(emptyList<String>(), app.moderationDao().blockedAuthors().first())
+                app.moderationDao().hide(HiddenCommentEntity(42, 1))
+                app.moderationDao().block(BlockedAuthorEntity("pg", 2))
+                assertEquals(listOf(42L), app.moderationDao().hiddenIds().first())
+                assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
+                assertEquals(3, app.openHelper.readableDatabase.version)
+            } finally {
+                app.close()
+            }
+        }
+
+    @Test
+    fun migrate1To3_runsBothMigrations() =
+        runTest {
+            createFromSchema(version = 1).close()
+            val app = openCurrent()
+            try {
+                app.moderationDao().block(BlockedAuthorEntity("pg", 2))
+                assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
+                assertEquals(3, app.openHelper.readableDatabase.version)
+            } finally {
+                app.close()
+            }
+        }
+
+    private fun openCurrent(): AppDatabase =
+        Room
+            .databaseBuilder(context, AppDatabase::class.java, DB)
+            .allowMainThreadQueries()
+            .build()
 
     /** A database file exactly as Room created it at [version], from `shared/schemas/.../<version>.json`. */
     private fun createFromSchema(version: Int): SQLiteDatabase {

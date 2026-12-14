@@ -13,11 +13,14 @@ import androidx.room.RoomDatabaseConstructor
         LearnerEventEntity::class,
         ImpressionEntity::class,
         ArticleEntity::class,
+        HiddenCommentEntity::class,
+        BlockedAuthorEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     // 1 -> 2: adds the article_cache table (#331).
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    // 2 -> 3: adds hidden_comments and blocked_authors (task 1116).
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +33,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun impressionDao(): ImpressionDao
 
     abstract fun articleDao(): ArticleDao
+
+    abstract fun moderationDao(): ModerationDao
 
     companion object {
         /** File name of the database on every platform (Android: the app's `databases/` directory). */

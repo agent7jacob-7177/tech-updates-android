@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.comments
 
+import com.code7.techupdates.domain.ReportDraft
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.ThreadNode
 import com.code7.techupdates.domain.domainOf
@@ -32,6 +33,8 @@ data class CommentsUiState(
     val story: Story? = null,
     val content: CommentsContent = CommentsContent.Loading,
     val nowEpochSec: Long = 0,
+    /** The comment whose "Report comment" dialog is open. */
+    val reporting: ReportDraft? = null,
 ) {
     val domain: String get() = domainOf(story?.url)
 

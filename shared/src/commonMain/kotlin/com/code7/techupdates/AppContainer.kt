@@ -5,9 +5,11 @@ import androidx.datastore.preferences.core.Preferences
 import com.code7.techupdates.data.ArticleCache
 import com.code7.techupdates.data.ArticlePrefetcher
 import com.code7.techupdates.data.ArticleRepository
+import com.code7.techupdates.data.CommentModeration
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.LibraryRepository
 import com.code7.techupdates.data.PageSnapshots
+import com.code7.techupdates.data.RoomCommentModeration
 import com.code7.techupdates.data.RoomLearnerStore
 import com.code7.techupdates.data.StoryRepository
 import com.code7.techupdates.data.local.AppDatabase
@@ -42,6 +44,7 @@ class AppContainer(
     val articleRepository: ArticleRepository by lazy { ArticleRepository(readerApi, articleCache) }
     val learnerStore: LearnerStore by lazy { RoomLearnerStore(database) }
     val libraryRepository: LibraryRepository by lazy { LibraryRepository(database, learnerStore) }
+    val commentModeration: CommentModeration by lazy { RoomCommentModeration(database) }
     val settings: SettingsStore by lazy { SettingsStore(createSettingsDataStore()) }
     val articlePrefetcher: ArticlePrefetcher by lazy {
         ArticlePrefetcher(

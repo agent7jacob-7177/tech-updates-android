@@ -87,3 +87,17 @@ data class ArticleEntity(
     @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
     @ColumnInfo(name = "size_bytes") val sizeBytes: Int,
 )
+
+/** A comment the user hid or reported (task 1116, App Store guideline 1.2); Hacker News item ids are global. */
+@Entity(tableName = "hidden_comments")
+data class HiddenCommentEntity(
+    @PrimaryKey @ColumnInfo(name = "comment_id") val commentId: Long,
+    @ColumnInfo(name = "hidden_at") val hiddenAt: Long,
+)
+
+/** An author whose comments the user does not want to see (task 1116). */
+@Entity(tableName = "blocked_authors")
+data class BlockedAuthorEntity(
+    @PrimaryKey val author: String,
+    @ColumnInfo(name = "blocked_at") val blockedAt: Long,
+)

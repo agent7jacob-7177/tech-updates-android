@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.AppGraph
+import com.code7.techupdates.data.CommentModeration
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.local.AppearanceSettings
 import com.code7.techupdates.data.local.BackgroundFetchSettings
@@ -25,38 +26,45 @@ import kotlinx.coroutines.launch
  * Settings / About: theme, dynamic colour, density, background downloads, and resetting the "For you"
  * learner (JS `Learner.reset`). The background job follows the stored switches (`syncBackgroundFetch`).
  */
+@Suppress("TooManyFunctions") // one function per settings action
 class SettingsViewModel(
     private val settings: AppearanceSettings,
     private val background: BackgroundFetchSettings,
     private val learner: LearnerStore,
+    private val moderation: CommentModeration,
     private val dynamicColorSupported: Boolean,
     private val versionLabel: String,
 ) : ViewModel() {
     private val confirmingReset = MutableStateFlow(false)
+    private val showingBlocked = MutableStateFlow(false)
     private val events = Channel<SettingsEvent>(Channel.BUFFERED)
 
     val uiEvents: Flow<SettingsEvent> = events.receiveAsFlow()
 
     val uiState: StateFlow<SettingsUiState> =
         combine(
-            settings.themeMode,
-            settings.dynamicColor,
-            settings.density,
-            background.backgroundFetch,
-            confirmingReset,
-        ) { theme, dynamic, density, fetch, confirming ->
-            SettingsUiState(
-                isLoading = false,
-                themeMode = theme,
-                dynamicColor = dynamic,
-                dynamicColorSupported = dynamicColorSupported,
-                density = density,
-                backgroundDownload = fetch.enabled,
-                downloadOnMobileData = fetch.onMobileData,
-                confirmingReset = confirming,
-                versionLabel = versionLabel,
-            )
-        }.stateIn(
+            combine(
+                settings.themeMode,
+                settings.dynamicColor,
+                settings.density,
+                background.backgroundFetch,
+                confirmingReset,
+            ) { theme, dynamic, density, fetch, confirming ->
+                SettingsUiState(
+                    isLoading = false,
+                    themeMode = theme,
+                    dynamicColor = dynamic,
+                    dynamicColorSupported = dynamicColorSupported,
+                    density = density,
+                    backgroundDownload = fetch.enabled,
+                    downloadOnMobileData = fetch.onMobileData,
+                    confirmingReset = confirming,
+                    versionLabel = versionLabel,
+                )
+            },
+            moderation.blockedAuthors,
+            showingBlocked,
+        ) { base, blocked, showing -> base.copy(blockedAuthors = blocked, showingBlocked = showing) }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             SettingsUiState(dynamicColorSupported = dynamicColorSupported, versionLabel = versionLabel),
@@ -100,6 +108,19 @@ class SettingsViewModel(
         }
     }
 
+    /** "Blocked users": opens the list. */
+    fun openBlocked() {
+        showingBlocked.value = true
+    }
+
+    fun closeBlocked() {
+        showingBlocked.value = false
+    }
+
+    fun unblock(author: String) {
+        viewModelScope.launch { moderation.unblock(author) }
+    }
+
     companion object {
         private const val STOP_TIMEOUT_MS = 5_000L
 
@@ -111,6 +132,7 @@ class SettingsViewModel(
                         settings = container.settings,
                         background = container.settings,
                         learner = container.learnerStore,
+                        moderation = container.commentModeration,
                         dynamicColorSupported = DynamicColor.supported,
                         versionLabel = container.versionLabel,
                     )
