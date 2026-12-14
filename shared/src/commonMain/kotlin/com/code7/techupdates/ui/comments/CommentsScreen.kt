@@ -67,6 +67,19 @@ fun CommentsRoute(
                 onOpenOnHn = { platform.openInBrowser(current.hnUrl) },
                 onRetry = viewModel::retry,
                 onToggle = viewModel::toggle,
+                onReport = viewModel::report,
+                onHide = viewModel::hide,
+                onBlock = viewModel::block,
+                onShowHidden = viewModel::show,
+                onDismissReport = viewModel::dismissReport,
+                onEmailReport = { draft ->
+                    platform.openMail(draft.mailto)
+                    viewModel.finishReport()
+                },
+                onFlagReport = { draft ->
+                    platform.openInBrowser(draft.hnUrl)
+                    viewModel.finishReport()
+                },
             )
         }
     CommentsScreen(state, actions)
@@ -102,6 +115,7 @@ fun CommentsScreen(
             }
         }
     }
+    state.reporting?.let { ReportDialog(it, actions.onEmailReport, actions.onFlagReport, actions.onDismissReport) }
 }
 
 private fun LazyListScope.headerItem(
@@ -151,6 +165,10 @@ private fun LazyListScope.threadItems(
                     collapsed = node.id in content.collapsed,
                     nowEpochSec = state.nowEpochSec,
                     onToggle = actions.onToggle,
+                    onReport = actions.onReport,
+                    onHide = actions.onHide,
+                    onBlock = actions.onBlock,
+                    onShow = actions.onShowHidden,
                     modifier =
                         (if (node.id in rising) Modifier.riseIn(index) else Modifier).testTag("comment-item-$index"),
                     storyAuthor = state.story?.author,

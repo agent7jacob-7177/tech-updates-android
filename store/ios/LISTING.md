@@ -104,10 +104,10 @@ Expected result: **18+** is likely because of unrestricted web access (it was 17
 UNVERIFIED until the form computes it. The Play listing already targets 13+/not children.
 
 **App Review risk (guideline 1.2, user-generated content):** apps that show UGC are expected to offer a way to
-report offensive content and block users. Tech Updates only displays HN comments. Options before submitting:
-(a) add "Hide comment" / "Hide user" (local) plus "Report on Hacker News" (opens the item on HN) in the comment
-menu; (b) submit as is and explain in the review notes that the app is a read-only reader of a moderated public
-site. (a) is safer; it is a small shared-UI task that also helps Android.
+report offensive content and block users. Done (task 1116, option (a)): every comment has a menu with "Report
+comment" (email to support@agent7jacob.com or flag on Hacker News; the comment is hidden locally), "Hide comment"
+and "Block <user>"; blocked users are listed in Settings > Comments > Blocked users. The App Review notes below
+say where these are.
 
 ## App Privacy ("nutrition label")
 Derived from `docs/play/data-safety.md` (section 6) and `iosApp/iosApp/PrivacyInfo.xcprivacy`.
@@ -169,6 +169,10 @@ a wrapper around a website: it keeps offline reader copies of articles (backgrou
 a Read later and Read library on the device, and an on-device "For you" ranking that learns from what the user
 opens and saves. No account is needed; there are no ads, purchases or analytics. Comments are shown read-only from
 Hacker News, a moderated public site; the app has no posting. Links open in Safari View Controller.
+User-generated content controls (guideline 1.2): every comment has a "..." button (or long-press) in the
+discussion screen with "Report comment", "Hide comment" and "Block <user>". Reports go to support@agent7jacob.com
+(pre-filled email) and the comment can also be flagged on Hacker News; reporting hides the comment on the device.
+Blocked users are managed in Settings > Comments > Blocked users, where each can be unblocked.
 ```
 Guidelines to watch: 4.2 (minimum functionality: the native features above), 1.2 (UGC, see the age-rating section),
 5.2.2 (third-party content: credits in the description and in Settings > About).

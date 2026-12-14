@@ -16,4 +16,23 @@
     <string name="comments_open_story">Open story</string>
     <!-- Between the parts of the header's spoken description -->
     <string name="comments_description_separator"> · </string>
+    <!-- Per-comment menu (report / hide / block; App Store guideline 1.2) -->
+    <!-- TalkBack: name of the overflow button on a comment -->
+    <string name="comments_menu">More actions for this comment</string>
+    <!-- TalkBack: "double tap and hold to ..." on a comment -->
+    <string name="comments_menu_long_click">open the comment menu</string>
+    <string name="comments_report">Report comment</string>
+    <string name="comments_hide">Hide comment</string>
+    <!-- %1$s is the author's user name -->
+    <string name="comments_block">Block %1$s</string>
+    <!-- Collapsed row for a hidden comment, and its action -->
+    <string name="comments_hidden">Comment hidden</string>
+    <string name="comments_show">Show</string>
+    <!-- Row for a comment by a blocked user -->
+    <string name="comments_blocked">Comment from a blocked user</string>
+    <!-- Report dialog -->
+    <string name="comments_report_title">Report comment</string>
+    <string name="comments_report_message">Email a report to support, or flag the comment on Hacker News. Either way the comment is hidden on this device.</string>
+    <string name="comments_report_email">Email a report</string>
+    <string name="comments_report_flag">Flag on Hacker News</string>
 </resources>

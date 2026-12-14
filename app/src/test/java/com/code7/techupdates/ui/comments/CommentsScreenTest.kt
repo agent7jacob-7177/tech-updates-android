@@ -13,28 +13,41 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.data.Discussion
 import com.code7.techupdates.domain.Comment
 import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.comments_block
+import com.code7.techupdates.resources.comments_blocked
 import com.code7.techupdates.resources.comments_collapse
 import com.code7.techupdates.resources.comments_count
 import com.code7.techupdates.resources.comments_deleted
 import com.code7.techupdates.resources.comments_empty
 import com.code7.techupdates.resources.comments_error_title
 import com.code7.techupdates.resources.comments_expand
+import com.code7.techupdates.resources.comments_hidden
+import com.code7.techupdates.resources.comments_hide
+import com.code7.techupdates.resources.comments_menu
 import com.code7.techupdates.resources.comments_op
 import com.code7.techupdates.resources.comments_open_on_hn
 import com.code7.techupdates.resources.comments_open_story
 import com.code7.techupdates.resources.comments_replies_hidden
+import com.code7.techupdates.resources.comments_report
+import com.code7.techupdates.resources.comments_report_email
+import com.code7.techupdates.resources.comments_report_flag
+import com.code7.techupdates.resources.comments_report_title
 import com.code7.techupdates.resources.comments_retry
 import com.code7.techupdates.resources.comments_share
+import com.code7.techupdates.resources.comments_show
 import com.code7.techupdates.ui.feed.story
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
@@ -44,7 +57,9 @@ import com.code7.techupdates.uitest.string
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,6 +79,7 @@ class CommentsScreenTest {
     val compose = createComposeRule()
 
     private val source = FakeDiscussions()
+    private val moderation = FakeModeration()
 
     private fun comment(
         id: Long,
@@ -89,7 +105,7 @@ class CommentsScreenTest {
     private val openedStories = mutableListOf<String>()
 
     private fun launch() {
-        val viewModel = CommentsViewModel("1", source, nowMillis = { 2_000_000L })
+        val viewModel = CommentsViewModel("1", source, moderation, nowMillis = { 2_000_000L })
         compose.setContent {
             Code7Theme(dynamicColor = false) {
                 CommentsRoute(onBack = {}, onOpenStory = { openedStories += it }, viewModel = viewModel)
@@ -164,8 +180,15 @@ class CommentsScreenTest {
         succeed(listOf(Comment(1, "pg", "by the author", 500, emptyList()), comment(2, "by someone else")))
         launch()
         compose.onNodeWithText("by someone else").assertIsDisplayed()
-        compose.onAllNodesWithText(string(Res.string.comments_op)).assertCountEquals(1)
-        val op = compose.onNodeWithText(string(Res.string.comments_op)).fetchSemanticsNode().boundsInRoot
+        compose.onAllNodesWithText(string(Res.string.comments_op), useUnmergedTree = true).assertCountEquals(1)
+        // The row is clickable (it has a menu), so its text is merged: look at the badge itself.
+        val op =
+            compose
+                .onNodeWithText(
+                    string(Res.string.comments_op),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNode()
+                .boundsInRoot
         // The first "pg" is in the story header.
         val author = compose.onAllNodesWithText("pg", useUnmergedTree = true)[1].fetchSemanticsNode()
         assertEquals(author.boundsInRoot.center.y, op.center.y, 2f)
@@ -219,6 +242,115 @@ class CommentsScreenTest {
         compose.onNodeWithText(string(Res.string.comments_open_on_hn)).performClick()
         val intent = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
         assertEquals("https://news.ycombinator.com/item?id=1", intent.dataString)
+    }
+
+    private fun comment1Menu() =
+        compose.onAllNodesWithContentDescription(string(Res.string.comments_menu))[0].performClick()
+
+    private fun blockLabel(author: String) = runBlocking { getString(Res.string.comments_block, author) }
+
+    @Test
+    fun everyComment_hasAMenuButton_thatIsATouchTarget() {
+        succeed(thread)
+        launch()
+        // Comments 1 and 2 are shown (3 is folded); comments 5 is deleted and 6 is the orphaned reply.
+        compose.onAllNodesWithContentDescription(string(Res.string.comments_menu)).assertCountEquals(3)
+        compose
+            .onAllNodesWithContentDescription(string(Res.string.comments_menu))[0]
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun menu_offersReportHideAndBlockWithTheAuthor() {
+        succeed(thread)
+        launch()
+        comment1Menu()
+        compose.onNodeWithText(string(Res.string.comments_report)).assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.comments_hide)).assertIsDisplayed()
+        compose.onNodeWithText(blockLabel("user1")).assertIsDisplayed()
+    }
+
+    @Test
+    fun longPress_opensTheSameMenu() {
+        succeed(thread)
+        launch()
+        compose.onNodeWithText("first comment").performTouchInput { longClick() }
+        compose.onNodeWithText(string(Res.string.comments_hide)).assertIsDisplayed()
+    }
+
+    @Test
+    fun hide_collapsesTheCommentToAPlaceholder_repliesStay_andShowBringsItBack() {
+        succeed(thread)
+        launch()
+        comment1Menu()
+        compose.onNodeWithText(string(Res.string.comments_hide)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("first comment").assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.comments_hidden)).assertIsDisplayed()
+        compose.onNodeWithText("a reply").assertIsDisplayed()
+        assertEquals(setOf(1L), moderation.hidden.value)
+
+        compose.onNodeWithText(string(Res.string.comments_show)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("first comment").assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.comments_hidden)).assertDoesNotExist()
+        assertEquals(emptySet<Long>(), moderation.hidden.value)
+    }
+
+    @Test
+    fun block_replacesTheAuthorsCommentsWithABlockedRow() {
+        succeed(thread)
+        launch()
+        comment1Menu()
+        compose.onNodeWithText(blockLabel("user1")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("first comment").assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.comments_blocked)).assertIsDisplayed()
+        compose.onNodeWithText("a reply").assertIsDisplayed()
+        assertEquals(setOf("user1"), moderation.blocked.value)
+    }
+
+    @Test
+    fun report_asksFirst_thenEmailsSupport_andHidesTheComment() {
+        succeed(thread)
+        launch()
+        comment1Menu()
+        compose.onNodeWithText(string(Res.string.comments_report)).performClick()
+        compose.onNodeWithText(string(Res.string.comments_report_title)).assertIsDisplayed()
+        compose.onNodeWithText("first comment").assertIsDisplayed() // nothing hidden before choosing
+
+        compose.onNodeWithText(string(Res.string.comments_report_email)).performClick()
+        compose.waitForIdle()
+        val intent = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        assertEquals(Intent.ACTION_SENDTO, intent.action)
+        val uri = intent.data.toString()
+        assertTrue(uri, uri.startsWith("mailto:support@agent7jacob.com?subject=Report%20comment%201&body="))
+        assertTrue(uri, "https%3A%2F%2Fnews.ycombinator.com%2Fitem%3Fid%3D1" in uri)
+        assertTrue(uri, "first%20comment" in uri)
+        compose.onNodeWithText(string(Res.string.comments_report_title)).assertDoesNotExist()
+        compose.onNodeWithText(string(Res.string.comments_hidden)).assertIsDisplayed()
+        assertEquals(setOf(1L), moderation.hidden.value)
+    }
+
+    @Test
+    fun report_flagOnHackerNews_opensTheItem_andHidesTheComment() {
+        succeed(thread)
+        launch()
+        comment1Menu()
+        compose.onNodeWithText(string(Res.string.comments_report)).performClick()
+        compose.onNodeWithText(string(Res.string.comments_report_flag)).performClick()
+        compose.waitForIdle()
+        val intent = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        assertEquals("https://news.ycombinator.com/item?id=1", intent.dataString)
+        assertEquals(setOf(1L), moderation.hidden.value)
+    }
+
+    @Test
+    fun deletedComments_haveNoMenu() {
+        succeed(listOf(comment(5, null, comment(6, "orphaned reply"))))
+        launch()
+        compose.onAllNodesWithContentDescription(string(Res.string.comments_menu)).assertCountEquals(1)
     }
 
     private fun hasClickLabel(label: StringResource) =

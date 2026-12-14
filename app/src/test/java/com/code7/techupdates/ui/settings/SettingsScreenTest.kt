@@ -30,6 +30,10 @@ import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.icon_back
 import com.code7.techupdates.resources.nav_settings
 import com.code7.techupdates.resources.settings_background_download
+import com.code7.techupdates.resources.settings_blocked_close
+import com.code7.techupdates.resources.settings_blocked_empty
+import com.code7.techupdates.resources.settings_blocked_row
+import com.code7.techupdates.resources.settings_blocked_row_summary_none
 import com.code7.techupdates.resources.settings_cancel
 import com.code7.techupdates.resources.settings_density_comfortable
 import com.code7.techupdates.resources.settings_density_compact
@@ -49,14 +53,18 @@ import com.code7.techupdates.resources.settings_source
 import com.code7.techupdates.resources.settings_theme_dark
 import com.code7.techupdates.resources.settings_theme_light
 import com.code7.techupdates.resources.settings_theme_system_short
+import com.code7.techupdates.resources.settings_unblock_description
 import com.code7.techupdates.resources.settings_version_footer
+import com.code7.techupdates.ui.comments.FakeModeration
 import com.code7.techupdates.ui.foryou.FakeLearnerData
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitText
 import com.code7.techupdates.uitest.string
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -77,9 +85,17 @@ class SettingsScreenTest {
     private val appearance = FakeAppearance()
     private val learner = FakeLearnerData()
     private val background = FakeBackgroundFetch()
+    private val moderation = FakeModeration()
 
     private fun viewModel(dynamicColorSupported: Boolean) =
-        SettingsViewModel(appearance, background, learner, dynamicColorSupported, versionLabel = "v1.2.3 (4)")
+        SettingsViewModel(
+            appearance,
+            background,
+            learner,
+            moderation,
+            dynamicColorSupported,
+            versionLabel = "v1.2.3 (4)",
+        )
 
     private fun launch(dynamicColorSupported: Boolean = true) {
         val viewModel = viewModel(dynamicColorSupported)
@@ -239,4 +255,40 @@ class SettingsScreenTest {
         compose.awaitText(string(Res.string.settings_reset_done))
         assertEquals(1, learner.resets)
     }
+
+    @Test
+    fun blockedUsers_rowOpensTheList_andUnblockRemovesTheAuthor() {
+        moderation.blocked.value = setOf("pg", "alice")
+        launch()
+        compose
+            .onNodeWithText(
+                string(Res.string.settings_blocked_row),
+            ).performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        compose.onNodeWithText("alice").assertIsDisplayed()
+        compose.onNodeWithText("pg").assertIsDisplayed()
+        compose.onNodeWithContentDescription(unblockLabel("alice")).assertHeightIsAtLeast(48.dp).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("alice").assertDoesNotExist()
+        compose.onNodeWithText("pg").assertIsDisplayed()
+        assertEquals(setOf("pg"), moderation.blocked.value)
+        dialogButton(Res.string.settings_blocked_close).performClick()
+        compose.onNodeWithText("pg").assertDoesNotExist()
+    }
+
+    @Test
+    fun blockedUsers_emptyListSaysSo() {
+        launch()
+        compose
+            .onNodeWithText(
+                string(Res.string.settings_blocked_row_summary_none),
+            ).performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.settings_blocked_row)).performScrollTo().performClick()
+        compose.onNodeWithText(string(Res.string.settings_blocked_empty)).assertIsDisplayed()
+    }
+
+    private fun unblockLabel(author: String) =
+        runBlocking { getString(Res.string.settings_unblock_description, author) }
 }

@@ -6,6 +6,7 @@ import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
+import com.code7.techupdates.ui.comments.FakeModeration
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.MainDispatcherRule
 import kotlinx.coroutines.test.runTest
@@ -31,9 +32,10 @@ class SettingsViewModelTest {
     private val appearance = FakeAppearance()
     private val learner = CountingLearner()
     private val background = FakeBackgroundFetch()
+    private val moderation = FakeModeration()
 
     private fun viewModel(dynamicSupported: Boolean = true) =
-        SettingsViewModel(appearance, background, learner, dynamicSupported, versionLabel = "v1.2.3 (4)")
+        SettingsViewModel(appearance, background, learner, moderation, dynamicSupported, versionLabel = "v1.2.3 (4)")
 
     private suspend fun ReceiveTurbine<SettingsUiState>.awaitUntil(
         predicate: (SettingsUiState) -> Boolean,
@@ -222,5 +224,35 @@ class SettingsViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
             assertEquals(1, learner.resets)
+        }
+
+    @Test
+    fun blockedAuthors_areListed_andUnblockRemovesThem() =
+        runTest {
+            moderation.blocked.value = setOf("pg", "alice")
+            val vm = viewModel()
+            vm.uiState.test {
+                assertEquals(
+                    listOf("alice", "pg"),
+                    awaitUntil { !it.isLoading && it.blockedAuthors.size == 2 }.blockedAuthors,
+                )
+                vm.unblock("alice")
+                assertEquals(listOf("pg"), awaitUntil { it.blockedAuthors.size == 1 }.blockedAuthors)
+                cancelAndIgnoreRemainingEvents()
+            }
+            assertEquals(setOf("pg"), moderation.blocked.value)
+        }
+
+    @Test
+    fun blockedList_opensAndCloses() =
+        runTest {
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitUntil { !it.isLoading }
+                vm.openBlocked()
+                assertTrue(awaitItem().showingBlocked)
+                vm.closeBlocked()
+                assertFalse(awaitItem().showingBlocked)
+            }
         }
 }

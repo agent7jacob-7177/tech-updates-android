@@ -17,6 +17,10 @@ data class SettingsUiState(
     val downloadOnMobileData: Boolean = false,
     val confirmingReset: Boolean = false,
     val versionLabel: String = "",
+    /** Authors blocked from comments (task 1116), sorted. */
+    val blockedAuthors: List<String> = emptyList(),
+    /** The "Blocked users" list is open. */
+    val showingBlocked: Boolean = false,
 )
 
 /** One-off events (snackbars). */
@@ -36,4 +40,7 @@ data class SettingsActions(
     val onDismissReset: () -> Unit = {},
     val onConfirmReset: () -> Unit = {},
     val onOpenLink: (String) -> Unit = {},
+    val onOpenBlocked: () -> Unit = {},
+    val onCloseBlocked: () -> Unit = {},
+    val onUnblock: (String) -> Unit = {},
 )

@@ -3,7 +3,7 @@ package com.code7.techupdates.ui.comments
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +17,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -28,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,14 +42,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.code7.techupdates.domain.CommentMask
 import com.code7.techupdates.domain.ThreadNode
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.comments_blocked
 import com.code7.techupdates.resources.comments_collapse
 import com.code7.techupdates.resources.comments_deleted
 import com.code7.techupdates.resources.comments_expand
+import com.code7.techupdates.resources.comments_hidden
+import com.code7.techupdates.resources.comments_menu_long_click
 import com.code7.techupdates.resources.comments_op
 import com.code7.techupdates.resources.comments_replies_hidden
+import com.code7.techupdates.resources.comments_show
 import com.code7.techupdates.resources.ic_arrow_up
 import com.code7.techupdates.ui.components.rememberEntrance
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -95,7 +106,9 @@ internal fun isOriginalPoster(
 /**
  * One comment row (port of JS `commentNode`): author · time, the comment text, and "N replies hidden"
  * when its replies are folded. Nesting is shown with one coloured rail per level, capped at
- * [Thread.MAX_VISUAL_LEVEL]. Tapping a comment with replies folds / unfolds them.
+ * [Thread.MAX_VISUAL_LEVEL]. Tapping a comment with replies folds / unfolds them. Every comment has a
+ * "⋮" menu (also opened by a long press) to report, hide or block; hidden and blocked comments become
+ * a placeholder row ([CommentMask]) whose replies stay in the list.
  */
 @Composable
 fun CommentItem(
@@ -105,26 +118,64 @@ fun CommentItem(
     onToggle: (Long) -> Unit,
     modifier: Modifier = Modifier,
     storyAuthor: String? = null,
+    onReport: (Long) -> Unit = {},
+    onHide: (Long) -> Unit = {},
+    onBlock: (String) -> Unit = {},
+    onShow: (Long) -> Unit = {},
+    initialMenuOpen: Boolean = false,
 ) {
     val level = visualLevel(node.depth)
     val toggleLabel = stringResource(if (collapsed) Res.string.comments_expand else Res.string.comments_collapse)
+    val menuLabel = stringResource(Res.string.comments_menu_long_click)
+    var menuOpen by remember { mutableStateOf(initialMenuOpen) }
+    val hasMenu = node.mask == CommentMask.NONE && node.html != null
+    val folds = node.hasReplies
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .then(
-                    if (node.hasReplies) {
-                        Modifier.clickable(onClickLabel = toggleLabel, role = Role.Button) { onToggle(node.id) }
-                    } else {
-                        Modifier
-                    },
+                .commentClicks(
+                    foldLabel = toggleLabel.takeIf { folds },
+                    menuLabel = menuLabel.takeIf { hasMenu },
+                    onFold = { onToggle(node.id) },
+                    onMenu = { menuOpen = true },
                 ).rails(level, MaterialTheme.colorScheme)
                 .heightIn(min = MinTouchHeight)
-                .padding(start = commentIndent(node.depth), end = 16.dp, top = 9.dp, bottom = 9.dp),
+                .padding(start = commentIndent(node.depth), end = 4.dp, bottom = 9.dp),
     ) {
-        CommentHeader(node, level, isOriginalPoster(node.author, storyAuthor), nowEpochSec)
-        CommentBody(node.html)
-        if (collapsed && node.hasReplies) FoldChip(node.replyCount, level, Modifier.padding(top = 7.dp))
+        when (node.mask) {
+            CommentMask.NONE -> {
+                CommentHeader(
+                    node = node,
+                    level = level,
+                    isOp = isOriginalPoster(node.author, storyAuthor),
+                    nowEpochSec = nowEpochSec,
+                ) {
+                    if (hasMenu) {
+                        CommentMenuButton(
+                            expanded = menuOpen,
+                            onExpandedChange = { menuOpen = it },
+                            author = node.author,
+                            onReport = { onReport(node.id) },
+                            onHide = { onHide(node.id) },
+                            onBlock = onBlock,
+                        )
+                    }
+                }
+                Column(Modifier.padding(end = 12.dp)) { CommentBody(node.html) }
+            }
+
+            CommentMask.HIDDEN -> {
+                HiddenRow { onShow(node.id) }
+            }
+
+            CommentMask.BLOCKED -> {
+                PlaceholderRow(stringResource(Res.string.comments_blocked))
+            }
+        }
+        if (collapsed && node.hasReplies) {
+            FoldChip(node.replyCount, level, Modifier.padding(top = 7.dp, end = 12.dp))
+        }
     }
 }
 
@@ -154,30 +205,37 @@ private fun CommentHeader(
     level: Int,
     isOp: Boolean,
     nowEpochSec: Long,
+    menu: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.padding(bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = MenuButtonSize),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = node.author ?: stringResource(Res.string.comments_deleted),
-            style = MaterialTheme.typography.metaStrong,
-            color = if (node.author == null) colors.onSurfaceVariant else colors.commentRailText(level),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        if (isOp) OpBadge()
-        if (node.createdAtEpochSec > 0) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                text = timeAgo(node.createdAtEpochSec, nowEpochSec).removeSuffix(" ago"),
-                style = MaterialTheme.typography.meta,
-                color = colors.onSurfaceVariant,
+                text = node.author ?: stringResource(Res.string.comments_deleted),
+                style = MaterialTheme.typography.metaStrong,
+                color = if (node.author == null) colors.onSurfaceVariant else colors.commentRailText(level),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
+            if (isOp) OpBadge()
+            if (node.createdAtEpochSec > 0) {
+                Text(
+                    text = timeAgo(node.createdAtEpochSec, nowEpochSec).removeSuffix(" ago"),
+                    style = MaterialTheme.typography.meta,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
+        menu()
     }
 }
 

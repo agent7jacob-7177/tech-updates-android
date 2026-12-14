@@ -14,4 +14,18 @@
     <!-- TalkBack: "double tap to ..." -->
     <string name="settings_open_link">open in browser</string>
     <string name="settings_version_footer">code7/updates · %1$s</string>
+    <!-- Blocked users (comment moderation, App Store guideline 1.2) -->
+    <string name="settings_section_comments">Comments</string>
+    <string name="settings_blocked_row">Blocked users</string>
+    <string name="settings_blocked_row_summary_none">Nobody is blocked</string>
+    <plurals name="settings_blocked_row_summary">
+        <item quantity="one">%1$d user blocked</item>
+        <item quantity="other">%1$d users blocked</item>
+    </plurals>
+    <string name="settings_blocked_title">Blocked users</string>
+    <string name="settings_blocked_empty">You have not blocked anyone. Block a user from the menu of one of their comments.</string>
+    <string name="settings_unblock">Unblock</string>
+    <!-- TalkBack: %1$s is the user name -->
+    <string name="settings_unblock_description">Unblock %1$s</string>
+    <string name="settings_blocked_close">Close</string>
 </resources>

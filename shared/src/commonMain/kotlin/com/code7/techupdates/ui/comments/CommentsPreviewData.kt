@@ -8,7 +8,7 @@ import com.code7.techupdates.domain.Story
 internal object CommentsPreviewData {
     const val NOW = 1_795_822_000L
 
-    private val comments =
+    internal val comments =
         listOf(
             Comment(
                 id = 1,

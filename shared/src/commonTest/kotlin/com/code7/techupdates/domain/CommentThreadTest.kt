@@ -98,4 +98,55 @@ class CommentThreadTest {
         assertEquals(1_999, thread.nodes.last().depth)
         assertEquals(listOf(1L), ids(thread.visible(setOf(1L))))
     }
+
+    // 1 (2 -> 3, 5), 4: author "u2" is blocked, comment 5 is hidden
+    private val moderated = listOf(c(1, "one", c(2, "two", c(3)), c(5)), c(4))
+
+    @Test
+    fun masks_keepRowsInPlace_andMarkHiddenAndBlocked() {
+        val plain = CommentThread.of(moderated)
+        val thread = CommentThread.of(moderated, hidden = setOf(5L), blocked = setOf("u2"))
+        assertEquals(ids(plain.nodes), ids(thread.nodes)) // the order does not jump when something is masked
+        val masks = thread.nodes.associate { it.id to it.mask }
+        assertEquals(CommentMask.NONE, masks.getValue(1))
+        assertEquals(CommentMask.BLOCKED, masks.getValue(2))
+        assertEquals(CommentMask.NONE, masks.getValue(3))
+        assertEquals(CommentMask.HIDDEN, masks.getValue(5))
+    }
+
+    @Test
+    fun masks_blockedWinsOverHidden_andDeletedCommentsAreNeverMasked() {
+        val thread = CommentThread.of(tree, hidden = setOf(1L, 5L, 6L), blocked = setOf("u1"))
+        val masks = thread.nodes.associate { it.id to it.mask }
+        assertEquals(CommentMask.BLOCKED, masks.getValue(1))
+        assertEquals(CommentMask.NONE, masks.getValue(6)) // deleted: nothing to hide
+    }
+
+    @Test
+    fun counts_leaveOutHiddenAndBlockedComments() {
+        val thread = CommentThread.of(moderated, hidden = setOf(5L), blocked = setOf("u2"))
+        assertEquals(5, CommentThread.of(moderated).total)
+        assertEquals(3, thread.total) // 1, 3 and 4 can be read; 2 is blocked and 5 hidden
+        val nodes = thread.nodes.associateBy { it.id }
+        // Under 1: rows 2 and 5 are masked (not counted); 3, below 2, is readable and counts.
+        assertEquals(1, nodes.getValue(1).replyCount)
+        assertEquals(1, nodes.getValue(2).replyCount)
+    }
+
+    @Test
+    fun counts_matchWhatACollapsedNodeHides() {
+        val thread = CommentThread.of(moderated, hidden = setOf(5L))
+        val node = thread.nodes.first { it.id == 1L }
+        // Collapsing 1 hides rows 2, 3 and 5; 5 is hidden by the user so "2 replies" are readable.
+        assertEquals(2, node.replyCount)
+        assertEquals(listOf(1L, 4L), ids(thread.visible(setOf(1L))))
+        assertEquals(4, thread.total)
+    }
+
+    @Test
+    fun allMasked_isNotEmpty() {
+        val thread = CommentThread.of(listOf(c(1)), hidden = setOf(1L))
+        assertFalse(thread.isEmpty)
+        assertEquals(0, thread.total)
+    }
 }
