@@ -1,6 +1,6 @@
 # App Store listing draft: Code7 Tech Updates (iOS)
 
-Status: **DRAFT for Jacob's review. Nothing has been entered in or uploaded to App Store Connect.**
+Status: **Approved by Jacob as drafted (task 1001, note N118, 2026-12-13), with the conservative App Privacy answer.** Not yet entered in App Store Connect. App Store version: **1.0.0** (first App Store version, Jacob 2026-12-13; Android stays 0.1.0).
 Task #242 (tech-updates phase "4 iOS App Store"). Bundle ID `com.code7.techupdates`, app record "Code7 Tech Updates" (SKU `techupdates-ios`). Character counts computed with
 Python `len()`; every text field below is ASCII, so Apple's counts match.
 Source copy: `docs/play/listing.md` (Play listing), adapted for iOS (no Android-only features, "iPhone and iPad").
@@ -125,11 +125,9 @@ URLs and site domains, and their retention is unknown, so the conservative answe
 | Contact info, health, financial, location, sensitive info, contacts, user content, identifiers, purchases, usage data, diagnostics, other | Not collected |
 | Tracking (App Tracking Transparency) | No tracking; no ATT prompt needed |
 
-**Mismatch to fix if this answer is chosen:** `PrivacyInfo.xcprivacy` has an empty `NSPrivacyCollectedDataTypes`.
-Add `NSPrivacyCollectedDataTypeSearchHistory` and `NSPrivacyCollectedDataTypeBrowsingHistory` (linked false,
-tracking false, purpose `NSPrivacyCollectedDataTypePurposeAppFunctionality`) so the manifest and the label agree.
-Alternative Jacob can choose: "Data Not Collected", arguing the third parties only serve each request in real time;
-weaker, because their retention is not known, and it would contradict the Play Data safety answers.
+**Chosen (N118) and matched (task 242):** `PrivacyInfo.xcprivacy` declares `NSPrivacyCollectedDataTypeSearchHistory` and
+`NSPrivacyCollectedDataTypeBrowsingHistory` (linked false, tracking false, purpose App Functionality), so the manifest
+and the label agree.
 Required-reason APIs already declared in the manifest: UserDefaults `CA92.1`, file timestamps `C617.1`,
 system boot time `35F9.1`.
 
@@ -176,8 +174,48 @@ Guidelines to watch: 4.2 (minimum functionality: the native features above), 1.2
 5.2.2 (third-party content: credits in the description and in Settings > About).
 
 ## Open items before entering this in App Store Connect
-1. Jacob approves or edits the text above (name, subtitle, keywords, description).
+1. ~~Jacob approves or edits the text above (name, subtitle, keywords, description).~~ Approved as drafted (N118).
 2. ~~Fix the in-app privacy link (404) and add the iOS paragraph to the privacy policy.~~ Done in task 1004.
-3. Decide App Privacy: conservative "Search History + Browsing History" (recommended, then update `PrivacyInfo.xcprivacy`) or "Data Not Collected".
-4. Decide on the UGC report/hide option (guideline 1.2) before the first review.
-5. Produce the 6.9" iPhone set and the iPad 13" set, flatten to RGB, then upload (only after Jacob's OK).
+3. ~~Decide App Privacy.~~ Conservative answer chosen (N118); `PrivacyInfo.xcprivacy` updated to match (task 242).
+4. ~~Decide on the UGC report/hide option (guideline 1.2).~~ Jacob picked "add it" (N126): report / hide / block comments, task 1116. The 1.0.0 build must include it.
+5. ~~Produce the 6.9" iPhone set and the iPad 13" set, flattened to RGB.~~ Done in tasks 1005/1089: `ios.yml` artifacts
+   `appstore-iphone-6.3in-1206x2622`, `appstore-iphone-6.9in-1320x2868`, `appstore-ipad-13in-2064x2752` (newest: run 49062033207).
+6. Upload build 1.0.0 with `ios-release.yml` (`-f version=1.0.0`) once #1116 is merged: a store upload, so only with Jacob's OK.
+7. Jacob enters the listing from the agent's checklist (copy buttons + screenshot zips), attaches a screen recording made on
+   his iPhone (Apple asked Fan Deck for one under guideline 2.1), and submits (#241).
+
+## Answers for App Review (guideline 2.1 "Information Needed", asked of Fan Deck on 2026-12-14)
+Apple's first reply to Fan Deck asked for a screen recording on a physical device plus purpose, setup, services, regions
+and content rights. Pasting these answers into App Review Information > Notes (and attaching the recording) should spare
+Tech Updates that round trip. Fill in [MODEL], [VERSION] and the build number first. Keep the text under 4,000 characters.
+```
+1. SCREEN RECORDING
+Attached: recorded on an iPhone [MODEL] running iOS [VERSION], build 1.0.0 ([BUILD]) from TestFlight. It starts at app launch and shows the news feed with its topic filters and search, a reader copy of an article, saving a story for later and marking one read, the Library, the Hacker News discussion with the comment menu (Report, Hide, Block), For you and Settings. There is no account registration, login or paid content, so there are no such flows to show.
+
+2. PURPOSE AND AUDIENCE
+Code7 Tech Updates is a free reader for Hacker News for people who follow technology news. It lists the current Top, Latest and This week stories, opens a clean reader copy of each article that also works offline, keeps Read later and Read lists on the device, and ranks a For you list with a small model that runs only on the device. No ads, purchases or analytics.
+
+3. SETUP AND MAIN FEATURES
+No login, setup or sample data is needed.
+- News: Top, Latest and This week stories; filter by topic or search.
+- Tap a story: reader copy of the article with a progress bar, or open the original page (Safari View Controller).
+- Discussion: the Hacker News comments, read-only, with foldable replies. Each comment's menu offers Report comment (an email to support@agent7jacob.com, or "Flag on Hacker News"), Hide comment and Block the author; blocked users are managed in Settings.
+- Swipe a story to save it for later or mark it read; Library shows both lists.
+- For you: on-device ranking that learns from what is opened, read or saved; reset in Settings.
+- Settings: theme, density, background downloads, blocked users, privacy policy, credits.
+
+4. EXTERNAL SERVICES
+- Algolia Hacker News Search API (public): stories, comments and search.
+- Jina Reader (r.jina.ai): reader text of the linked article.
+- DuckDuckGo icon service: small site icons.
+Images inside an article load from the sites that host them. The developer runs no server and receives no user data.
+
+5. REGIONS
+The app works the same in every country or region; nothing is region-specific.
+
+6. CONTENT AND RIGHTS
+Stories and comments are public Hacker News content, shown with their author and a link to the original discussion; article text is fetched on demand from the publisher's page for reading only and belongs to its publisher. The app is not affiliated with Y Combinator or Hacker News; credits are in the description and in Settings > About.
+
+7. USER-GENERATED CONTENT (GUIDELINE 1.2)
+The only user-generated content is Hacker News comments, shown read-only; the app has no posting. Users can report a comment (email or Hacker News flag), hide it, and block its author; Hacker News itself is moderated.
+```
