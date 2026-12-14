@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<!--
+  Tech Updates iPad Layout Mockups (task 920)
+  Dark theme palette from shared/src/commonMain/kotlin/com/code7/techupdates/ui/theme/
+    DarkBackground  : Color(0xFF0B0D12)   → bg / --bg
+    DarkSurface     : Color(0xFF12151C)   → surface / --surface
+    DarkSurface2    : Color(0xFF191D27)   → surface-2 / --surface2
+    DarkLine        : Color(0xFF232836)   → line / --line
+    DarkText        : Color(0xFFE8EAF0)   → text / --text
+    DarkMuted       : Color(0xFF9BA3B7)   → muted / --muted
+    DarkFaint       : Color(0xFF737B91)   → faint / --faint
+    IndigoLight     : Color(0xFF8B85FF)   → primary / --primary
+    IndigoDeep      : Color(0xFF1E1A6B)   → primary-container / --pc
+    Indigo600       : Color(0xFF4F46E5)   → primary-btn / --pbtn
+    Teal400         : Color(0xFF2DD4BF)   → teal / --teal
+    Teal900         : Color(0xFF0F766E)   → teal-dark / --teald
+    HotDark         : Color(0xFFFB923C)   → hot / --hot
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg: #0B0D12; --surface: #12151C; --surface2: #191D27; --line: #232836;
+  --text: #E8EAF0; --muted: #9BA3B7; --faint: #737B91;
+  --primary: #8B85FF; --pc: #1E1A6B; --pbtn: #4F46E5;
+  --teal: #2DD4BF; --teald: #0F766E;
+  --hot: #FB923C;
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #06070A; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--text); }
+
+.board {
+  display: flex; flex-wrap: wrap; gap: 40px; padding: 40px;
+  justify-content: center; align-items: flex-start;
+}
+.board .caption { text-align: center; font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 8px; letter-spacing: 0.02em; }
+
+.frame {
+  width: 1366px; height: 1024px; border-radius: 18px; overflow: hidden;
+  background: var(--bg); position: relative; flex-shrink: 0;
+  border: 1px solid var(--line);
+}
+.frame.portrait { width: 1024px; height: 1366px; }
+
+.statusbar {
+  height: 28px; background: var(--bg); display: flex; align-items: center;
+  justify-content: space-between; padding: 0 16px; font-size: 12px;
+  font-weight: 600; color: var(--text);
+}
+.statusbar .time { font-weight: 700; }
+.statusbar .icons { display: flex; gap: 6px; align-items: center; font-size: 11px; }
+
+/* ===== OPTION A: Split View ===== */
+.opt-a { display: flex; flex-direction: column; height: 100%; }
+.opt-a .content { display: flex; flex: 1; overflow: hidden; }
+
+.tabrail {
+  width: 72px; background: var(--surface); display: flex; flex-direction: column;
+  padding: 8px 0; border-right: 1px solid var(--line); flex-shrink: 0;
+}
+.tabrail .logo {
+  width: 44px; height: 44px; margin: 8px auto 12px; border-radius: 10px;
+  background: var(--pbtn); display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; color: #fff;
+}
+.tabrail .nav-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 10px 4px; margin: 2px 8px; border-radius: 8px; cursor: pointer;
+  text-decoration: none; color: var(--muted); gap: 3px;
+}
+.tabrail .nav-item.active { background: var(--pc); color: var(--primary); }
+.tabrail .nav-item .nav-icon { width: 20px; height: 20px; border-radius: 4px; background: currentColor; opacity: 0.7; }
+.tabrail .nav-item .nav-label { font-size: 8px; font-weight: 600; letter-spacing: 0.03em; }
+.tabrail .spacer { flex: 1; }
+
+.storylist {
+  width: 380px; overflow-y: auto; background: var(--bg); flex-shrink: 0;
+  border-right: 1px solid var(--line);
+}
+.storylist .sc-header {
+  padding: 8px 12px; display: flex; align-items: center; gap: 8px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 2;
+}
+.sc-header .sc-btn {
+  padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  background: transparent; color: var(--muted); border: none; cursor: pointer;
+}
+.sc-header .sc-btn.active { background: var(--pc); color: var(--primary); }
+.sc-header .sc-sep { width: 1px; height: 16px; background: var(--line); }
+.topic-chips { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; }
+.topic-chip {
+  padding: 3px 10px; border-radius: 12px; font-size: 10px; font-weight: 600;
+  border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+.topic-chip.active { border-color: var(--primary); color: var(--primary); background: var(--pc); }
+.topic-chip.hot { border-color: var(--hot); color: var(--hot); }
+
+.story-card {
+  padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer;
+}
+.story-card.selected { background: var(--surface); border-left: 2px solid var(--primary); }
+.story-card .rank { font-family: "SF Mono", "JetBrains Mono", monospace; font-size: 12px; font-weight: 600; color: var(--faint); }
+.story-card .rank.hot { color: var(--hot); }
+.story-card .meta {
+  display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted);
+  margin-top: 6px;
+}
+.story-card .meta .domain { font-family: "SF Mono", "JetBrains Mono", monospace; font-size: 10px; }
+.story-card .meta .points { font-weight: 600; }
+.story-card .meta .points.hot { color: var(--hot); }
+.story-card .meta .dot { opacity: 0.4; }
+.story-card .meta .comments { display: flex; align-items: center; gap: 4px; }
+.story-card .meta .comments .icon { font-size: 10px; }
+.story-card .meta .age { margin-left: auto; }
+.story-card .title {
+  font-size: 14px; font-weight: 600; line-height: 1.3; margin-top: 4px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; color: var(--text);
+}
+
+.reader-pane {
+  flex: 1; display: flex; flex-direction: column; background: var(--bg); overflow: hidden;
+}
+.reader-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.reader-top .tabs { display: flex; gap: 0; }
+.reader-top .tab {
+  padding: 6px 16px; font-size: 12px; font-weight: 600; color: var(--muted);
+  border-bottom: 2px solid transparent; cursor: pointer;
+}
+.reader-top .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.reader-top .actions { display: flex; gap: 8px; }
+.reader-top .action-btn {
+  padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  background: var(--surface2); color: var(--muted); border: 1px solid var(--line); cursor: pointer;
+}
+.reader-top .action-btn.primary { background: var(--pbtn); color: #fff; border-color: var(--pbtn); }
+
+.reader-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.reader-body .article-header { margin-bottom: 20px; }
+.reader-body .article-header .story-title {
+  font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--text); margin-bottom: 8px;
+}
+.reader-body .article-header .byline {
+  font-size: 12px; color: var(--muted); display: flex; gap: 12px; align-items: center;
+}
+.reader-body .article-header .byline .domain { font-family: "SF Mono", "JetBrains Mono", monospace; }
+.reader-body .article-header .byline .points { color: var(--hot); font-weight: 600; }
+.reader-body .skeleton { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.reader-body .skeleton .line {
+  height: 14px; background: var(--line); border-radius: 4px;
+}
+.reader-body .skeleton .line.w80 { width: 80%; }
+.reader-body .skeleton .line.w100 { width: 100%; }
+.reader-body .skeleton .line.w60 { width: 60%; }
+
+.comments-pane { flex: 1; overflow-y: auto; padding: 12px; }
+.comment-item {
+  padding: 10px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--surface); border-left: 3px solid var(--primary);
+}
+.comment-item.level-1 { border-left-color: var(--teal); }
+.comment-item.level-2 { border-left-color: #FBBF24; }
+.comment-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
+.comment-meta .author { font-weight: 600; color: var(--text); }
+.comment-meta .points { color: var(--hot); }
+.comment-body { font-size: 12px; color: var(--text); line-height: 1.5; margin-top: 4px; }
+
+/* ===== OPTION B: Story Grid ===== */
+.opt-b { display: flex; flex-direction: column; height: 100%; }
+.opt-b .topbar {
+  height: 48px; background: var(--surface); display: flex; align-items: center;
+  justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.opt-b .topbar .brand { font-size: 14px; font-weight: 700; color: var(--primary); }
+.opt-b .topbar .tabs { display: flex; gap: 16px; }
+.opt-b .topbar .tab {
+  font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; padding: 4px 0;
+  border-bottom: 2px solid transparent;
+}
+.opt-b .topbar .tab.active { color: var(--text); border-bottom-color: var(--primary); }
+.opt-b .topbar .search {
+  padding: 5px 12px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--line);
+  color: var(--muted); font-size: 12px;
+}
+
+.grid-area { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start; }
+.grid-card {
+  width: 340px; background: var(--surface); border-radius: var(--radius); padding: 14px;
+  border: 1px solid var(--line); cursor: pointer;
+}
+.grid-card:hover { border-color: var(--primary); }
+.grid-card .grid-title {
+  font-size: 14px; font-weight: 600; line-height: 1.3; margin-bottom: 8px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.grid-card .grid-meta { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.grid-card .grid-meta .domain { font-family: "SF Mono", "JetBrains Mono", monospace; font-size: 10px; }
+.grid-card .grid-meta .points { color: var(--hot); font-weight: 600; }
+.grid-card .grid-summary {
+  font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Reader sheet overlay */
+.reader-sheet {
+  position: absolute; top: 60px; bottom: 20px; left: 50%; transform: translateX(-50%);
+  width: 700px; background: var(--surface); border-radius: 14px; padding: 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5); z-index: 10; overflow-y: auto;
+  display: flex; flex-direction: column;
+}
+.reader-sheet .sheet-header {
+  font-size: 18px; font-weight: 700; line-height: 1.3; margin-bottom: 10px; color: var(--text);
+}
+.reader-sheet .sheet-byline { font-size: 12px; color: var(--muted); margin-bottom: 16px; display: flex; gap: 10px; }
+.reader-sheet .sheet-body { font-size: 13px; color: var(--text); line-height: 1.6; }
+.reader-sheet .sheet-body p { margin-bottom: 12px; }
+.sheet-backdrop {
+  position: absolute; inset: 0; background: rgba(11,13,18,0.6); z-index: 5;
+}
+
+/* ===== OPTION C: Sidebar + Inspector ===== */
+.opt-c { display: flex; flex-direction: column; height: 100%; }
+.opt-c .sidebar {
+  width: 280px; background: var(--surface); display: flex; flex-direction: column;
+  border-right: 1px solid var(--line); flex-shrink: 0;
+}
+.opt-c .sidebar .brand {
+  padding: 12px 16px; font-size: 15px; font-weight: 700; color: var(--primary);
+  border-bottom: 1px solid var(--line);
+}
+.opt-c .sidebar .tabs { display: flex; gap: 0; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.opt-c .sidebar .tab {
+  flex: 1; text-align: center; padding: 8px 4px; font-size: 11px; font-weight: 600;
+  color: var(--muted); cursor: pointer;
+}
+.opt-c .sidebar .tab.active { color: var(--primary); }
+.opt-c .sidebar .filters { padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 6px; flex-wrap: wrap; }
+.opt-c .sidebar .filter-chip {
+  padding: 4px 10px; border-radius: 12px; font-size: 10px; font-weight: 600;
+  background: var(--surface2); color: var(--muted); border: 1px solid var(--line); cursor: pointer;
+}
+.opt-c .sidebar .filter-chip.active { background: var(--pc); color: var(--primary); border-color: var(--primary); }
+.opt-c .sidebar .library-section { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.opt-c .sidebar .library-section .lib-title { font-size: 11px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.opt-c .sidebar .lib-item {
+  padding: 6px 8px; font-size: 11px; color: var(--muted); border-radius: 6px;
+  cursor: pointer; margin-bottom: 2px;
+}
+.opt-c .sidebar .lib-item:hover { background: var(--surface2); }
+
+.opt-c .feed-area { flex: 1; overflow-y: auto; background: var(--bg); }
+.opt-c .feed-area .feed-header {
+  padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.opt-c .feed-area .feed-header .title { font-size: 14px; font-weight: 700; }
+.opt-c .feed-area .feed-header .count { font-size: 11px; color: var(--muted); }
+
+.opt-c .inspector {
+  width: 420px; background: var(--surface); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; flex-shrink: 0;
+}
+.opt-c .inspector .insp-header {
+  padding: 12px 16px; border-bottom: 1px solid var(--line);
+}
+.opt-c .inspector .insp-header .title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.opt-c .inspector .insp-header .meta { font-size: 11px; color: var(--muted); display: flex; gap: 8px; }
+.opt-c .inspector .insp-body { flex: 1; overflow-y: auto; padding: 12px; }
+
+/* Utility */
+.hot-text { color: var(--hot); }
+.mono { font-family: "SF Mono", "JetBrains Mono", monospace; }
+
+/* Only mode */
+body.only-mode .board { flex-wrap: nowrap; padding: 0; }
+body.only-mode .board .caption { display: none; }
+body.only-mode .frame { border: none; }
+body.only-mode .frame.portrait { border: none; }
+</style>
+</head>
+<body>
+
+<div class="board">
+
+<!-- ===================== OPTION A - LANDSCAPE ===================== -->
+<div>
+  <div class="caption">Option A — Landscape (1366×1024)</div>
+  <div class="frame">
+    <div class="opt-a">
+      <div class="statusbar">
+        <span class="time">9:41</span>
+        <span class="icons">Wi-Fi &nbsp; 100%</span>
+      </div>
+      <div class="content">
+        <div class="tabrail">
+          <div class="logo">T</div>
+          <div class="nav-item active"><div class="nav-icon"></div><span class="nav-label">News</span></div>
+          <div class="nav-item"><div class="nav-icon"></div><span class="nav-label">For you</span></div>
+          <div class="nav-item"><div class="nav-icon"></div><span class="nav-label">Library</span></div>
+          <div class="nav-item"><div class="nav-icon"></div><span class="nav-label">Settings</span></div>
+          <div class="spacer"></div>
+        </div>
+        <div class="storylist">
+          <div class="sc-header">
+            <div class="sc-btn active">News</div><div class="sc-btn">For you</div><div class="sc-btn">Library</div>
+            <div class="sc-sep"></div>
+            <div class="sc-btn" style="color:var(--text);">All</div><div class="sc-btn">AI</div><div class="sc-btn">ML</div><div class="sc-btn">SEC</div>
+          </div>
+          <div class="topic-chips">
+            <div class="topic-chip hot">&#128293; Hot</div>
+            <div class="topic-chip active">AI</div><div class="topic-chip">ML</div>
+            <div class="topic-chip">SECURITY</div><div class="topic-chip">HARDWARE</div><div class="topic-chip">SPACE</div>
+          </div>
+          <div class="story-card selected">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank hot">01</span><span style="font-size:11px;color:var(--hot);font-weight:600;">1,592 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">2h ago</span>
+            </div>
+            <div class="title">DeepSeek-v4.1-Flash-1214</div>
+            <div class="meta"><span class="domain">api-docs.deepseek.com</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 700</span><span class="dot">·</span><span class="points hot">1,592</span><span class="dot">·</span><span class="age">2h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank hot">02</span><span style="font-size:11px;color:var(--hot);font-weight:600;">1,542 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">3h ago</span>
+            </div>
+            <div class="title">GitHub Sponsors is still not paying thousands of dollars to open source devs</div>
+            <div class="meta"><span class="domain">tadhglewis.dev</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 236</span><span class="dot">·</span><span class="points hot">1,542</span><span class="dot">·</span><span class="age">3h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank">03</span><span style="font-size:11px;color:var(--hot);font-weight:600;">526 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">1h ago</span>
+            </div>
+            <div class="title">Skydive</div>
+            <div class="meta"><span class="domain">openai.com</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 474</span><span class="dot">·</span><span class="points hot">526</span><span class="dot">·</span><span class="age">1h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank">04</span><span style="font-size:11px;color:var(--hot);font-weight:600;">461 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">2h ago</span>
+            </div>
+            <div class="title">Permission received from Arm to keep running this site</div>
+            <div class="meta"><span class="domain">arm.jonpalmisc.com</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 64</span><span class="dot">·</span><span class="points hot">461</span><span class="dot">·</span><span class="age">2h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank">05</span><span style="font-size:11px;color:var(--hot);font-weight:600;">448 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">4h ago</span>
+            </div>
+            <div class="title">HashiCorp HCP Terraform is still down after the weekend</div>
+            <div class="meta"><span class="domain">status.hashicorp.com</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 286</span><span class="dot">·</span><span class="points hot">448</span><span class="dot">·</span><span class="age">4h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank">06</span><span style="font-size:11px;color:var(--hot);font-weight:600;">442 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">5h ago</span>
+            </div>
+            <div class="title">Ask HN: How do you deal with AI anxiety?</div>
+            <div class="meta"><span class="domain">news.ycombinator.com</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 547</span><span class="dot">·</span><span class="points hot">442</span><span class="dot">·</span><span class="age">5h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank">07</span><span style="font-size:11px;color:var(--hot);font-weight:600;">429 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">6h ago</span>
+            </div>
+            <div class="title">Google Antigravity CLI: 287 GB written in ~3.5h for a 25 MB background task log</div>
+            <div class="meta"><span class="domain">github.com</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 182</span><span class="dot">·</span><span class="points hot">429</span><span class="dot">·</span><span class="age">6h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank">08</span><span style="font-size:11px;color:var(--hot);font-weight:600;">245 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">4h ago</span>
+            </div>
+            <div class="title">Tell Congress: No ID Checks for Open Models</div>
+            <div class="meta"><span class="domain">osaidefense.org</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 38</span><span class="dot">·</span><span class="points hot">245</span><span class="dot">·</span><span class="age">4h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank">09</span><span style="font-size:11px;color:var(--hot);font-weight:600;">243 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">3h ago</span>
+            </div>
+            <div class="title">Gemini Agent</div>
+            <div class="meta"><span class="domain">gemini.google</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 128</span><span class="dot">·</span><span class="points hot">243</span><span class="dot">·</span><span class="age">3h</span></div>
+          </div>
+          <div class="story-card">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rank">10</span><span style="font-size:11px;color:var(--hot);font-weight:600;">211 pts</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--faint);">5h ago</span>
+            </div>
+            <div class="title">Service Degradation on Microsoft 365</div>
+            <div class="meta"><span class="domain">status.cloud.microsoft</span><span class="dot">·</span><span class="comments"><span class="icon">&#128172;</span> 94</span><span class="dot">·</span><span class="points hot">211</span><span class="dot">·</span><span class="age">5h</span></div>
+          </div>
+        </div>
+        <div class="reader-pane">
+          <div class="reader-top">
+            <div class="tabs"><div class="tab active">Article</div><div class="tab">Discussion</div></div>
+            <div class="actions"><div class="action-btn">Share</div><div class="action-btn primary">Save</div></div>
+          </div>
+          <div class="reader-body">
+            <div class="article-header">
+              <div class="story-title">DeepSeek-v4.1-Flash-1214</div>
+              <div class="byline"><span class="domain">api-docs.deepseek.com</span><span class="dot">·</span><span>by deepseek</span><span class="dot">·</span><span class="points">1,592 pts</span><span class="dot">·</span><span>2h ago</span></div>
+            </div>
+            <div class="article-body">
+              <div class="skeleton">
+                <div class="line w100"></div><div class="line w100"></div><div class="line w80"></div><div class="line w100"></div>
+                <div class="line w60"></div><div class="line w100"></div><div class="line w100"></div><div class="line w80"></div>
+                <div class="line w100"></div><div class="line w60"></div><div class="line w100"></div><div class="line w100"></div>
+                <div class="line w80"></div><div class="line w100"></div><div class="line w60"></div><div class="line w100"></div>
+                <div class="line w100"></div><div class="line w80"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== OPTION A - PORTRAIT ===================== -->
+<div>
+  <div class="caption">Option A — Portrait (1024×1366)</div>
+  <div class="frame portrait">
+    <div style="display:flex;flex-direction:column;height:100%;">
+      <div class="statusbar"><span class="time">9:41</span><span class="icons">Wi-Fi &nbsp; 100%</span></div>
+      <!-- Top 45%: dimmed list -->
+      <div style="flex:5;min-height:0;background:rgba(18,21,28,0.7);border-bottom:1px solid var(--line);display:flex;flex-direction:column;">
+        <div style="padding:8px 12px;display:flex;align-items:center;gap:8px;background:var(--surface);flex-shrink:0;">
+          <div class="sc-btn active" style="padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;background:var(--pc);color:var(--primary);border:none;">News</div>
+          <div class="sc-btn" style="padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;background:transparent;color:var(--muted);border:none;">For you</div>
+          <div class="sc-btn" style="padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;background:transparent;color:var(--muted);border:none;">Library</div>
+        </div>
+        <div style="padding:8px 12px;overflow-y:auto;">
+          <div class="story-card" style="padding:8px 10px;">
+            <div class="title" style="font-size:12px;">DeepSeek-v4.1-Flash-1214</div>
+            <div class="meta" style="font-size:10px;">api-docs.deepseek.com · 1,592 pts · 700 comments · 2h</div>
+          </div>
+          <div class="story-card" style="padding:8px 10px;border-bottom:1px solid var(--line);">
+            <div class="title" style="font-size:12px;">GitHub Sponsors is still not paying thousands of dollars to open source devs</div>
+            <div class="meta" style="font-size:10px;">tadhglewis.dev · 1,542 pts · 236 comments · 3h</div>
+          </div>
+          <div class="story-card" style="padding:8px 10px;border-bottom:1px solid var(--line);">
+            <div class="title" style="font-size:12px;">Skydive</div>
+            <div class="meta" style="font-size:10px;">openai.com · 526 pts · 474 comments · 1h</div>
+          </div>
+        </div>
+      </div>
+      <!-- Bottom 55%: reader -->
+      <div style="flex:6;min-height:0;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;">
+        <div class="reader-top">
+          <div class="tabs"><div class="tab active">Article</div><div class="tab">Discussion</div></div>
+          <div class="actions"><div class="action-btn">Share</div><div class="action-btn primary">Save</div></div>
+        </div>
+        <div style="flex:1;overflow-y:auto;padding:16px;">
+          <div style="font-size:18px;font-weight:700;margin-bottom:8px;">DeepSeek-v4.1-Flash-1214</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:16px;">api-docs.deepseek.com · 1,592 pts · 2h ago</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.6;">
+            <div class="skeleton">
+              <div class="line w100"></div><div class="line w100"></div><div class="line w80"></div><div class="line w100"></div>
+              <div class="line w60"></div><div class="line w100"></div><div class="line w100"></div><div class="line w80"></div>
+              <div class="line w100"></div><div class="line w60"></div><div class="line w100"></div><div class="line w100"></div>
+              <div class="line w80"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== OPTION B - LANDSCAPE ===================== -->
+<div>
+  <div class="caption">Option B — Landscape (1366×1024)</div>
+  <div class="frame">
+    <div class="opt-b">
+      <div class="statusbar"><span class="time">9:41</span><span class="icons">Wi-Fi &nbsp; 100%</span></div>
+      <div class="topbar">
+        <span class="brand">Tech Updates</span>
+        <div class="tabs">
+          <div class="tab active">News</div><div class="tab">For you</div><div class="tab">Library</div><div class="tab">Settings</div>
+        </div>
+        <div class="search">&#128269; Search...</div>
+      </div>
+      <div class="grid-area" style="position:relative;">
+        <div class="grid-card"><div class="grid-title">DeepSeek-v4.1-Flash-1214</div><div class="grid-meta"><span class="domain">api-docs.deepseek.com</span><span class="dot">·</span><span class="points">1,592</span><span class="dot">·</span><span>&#128172; 700</span><span class="dot">·</span><span>2h</span></div><div class="grid-summary">Official API docs for DeepSeek's latest model release with flash optimization.</div></div>
+        <div class="grid-card"><div class="grid-title">GitHub Sponsors is still not paying thousands of dollars to open source devs</div><div class="grid-meta"><span class="domain">tadhglewis.dev</span><span class="dot">·</span><span class="points">1,542</span><span class="dot">·</span><span>&#128172; 236</span><span class="dot">·</span><span>3h</span></div><div class="grid-summary">A deep dive into the broken sponsorship system and its impact on open-source maintainers.</div></div>
+        <div class="grid-card"><div class="grid-title">Skydive</div><div class="grid-meta"><span class="domain">openai.com</span><span class="dot">·</span><span class="points">526</span><span class="dot">·</span><span>&#128172; 474</span><span class="dot">·</span><span>1h</span></div><div class="grid-summary">OpenAI introduces Skydive, a new AI-powered research assistant.</div></div>
+        <div class="grid-card"><div class="grid-title">Permission received from Arm to keep running this site</div><div class="grid-meta"><span class="domain">arm.jonpalmisc.com</span><span class="dot">·</span><span class="points">461</span><span class="dot">·</span><span>&#128172; 64</span><span class="dot">·</span><span>2h</span></div><div class="grid-summary">Jon Palmer discusses licensing negotiations with Arm for a tech community site.</div></div>
+        <div class="grid-card"><div class="grid-title">HashiCorp HCP Terraform is still down after the weekend</div><div class="grid-meta"><span class="domain">status.hashicorp.com</span><span class="dot">·</span><span class="points">448</span><span class="dot">·</span><span>&#128172; 286</span><span class="dot">·</span><span>4h</span></div><div class="grid-summary">Terraform Cloud remains offline, disrupting CI/CD pipelines across the industry.</div></div>
+        <div class="grid-card"><div class="grid-title">Ask HN: How do you deal with AI anxiety?</div><div class="grid-meta"><span class="domain">news.ycombinator.com</span><span class="dot">·</span><span class="points">442</span><span class="dot">·</span><span>&#128172; 547</span><span class="dot">·</span><span>5h</span></div><div class="grid-summary">Community discussion about coping with the rapid pace of AI development.</div></div>
+        <div class="grid-card"><div class="grid-title">Google Antigravity CLI: 287 GB written in ~3.5h for a 25 MB background task log</div><div class="grid-meta"><span class="domain">github.com</span><span class="dot">·</span><span class="points">429</span><span class="dot">·</span><span>&#128172; 182</span><span class="dot">·</span><span>6h</span></div><div class="grid-summary">A tool that eliminates unnecessary writes to storage during long-running background tasks.</div></div>
+        <div class="grid-card"><div class="grid-title">Tell Congress: No ID Checks for Open Models</div><div class="grid-meta"><span class="domain">osaidefense.org</span><span class="dot">·</span><span class="points">245</span><span class="dot">·</span><span>&#128172; 38</span><span class="dot">·</span><span>4h</span></div><div class="grid-summary">Open-source AI advocacy group calls on lawmakers to oppose ID verification requirements.</div></div>
+        <div class="grid-card"><div class="grid-title">Gemini Agent</div><div class="grid-meta"><span class="domain">gemini.google</span><span class="dot">·</span><span class="points">243</span><span class="dot">·</span><span>&#128172; 128</span><span class="dot">·</span><span>3h</span></div><div class="grid-summary">Google introduces Gemini Agent, an autonomous AI assistant for complex workflows.</div></div>
+        <div class="grid-card"><div class="grid-title">Service Degradation on Microsoft 365</div><div class="grid-meta"><span class="domain">status.cloud.microsoft</span><span class="dot">·</span><span class="points">211</span><span class="dot">·</span><span>&#128172; 94</span><span class="dot">·</span><span>5h</span></div><div class="grid-summary">Microsoft 365 services experiencing intermittent outages affecting millions of users.</div></div>
+        <div class="sheet-backdrop"></div>
+        <div class="reader-sheet">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <span style="font-size:12px;color:var(--muted);">Article · DeepSeek-v4.1-Flash-1214</span>
+            <span style="font-size:12px;color:var(--muted);cursor:pointer;">&#10005;</span>
+          </div>
+          <div class="sheet-header">DeepSeek-v4.1-Flash-1214</div>
+          <div class="sheet-byline"><span>api-docs.deepseek.com</span><span class="dot">·</span><span>1,592 pts</span><span class="dot">·</span><span>2h ago</span></div>
+          <div class="sheet-body"><div class="skeleton"><div class="line w100"></div><div class="line w100"></div><div class="line w80"></div><div class="line w100"></div><div class="line w60"></div><div class="line w100"></div><div class="line w100"></div><div class="line w80"></div><div class="line w100"></div><div class="line w60"></div><div class="line w100"></div><div class="line w100"></div><div class="line w80"></div><div class="line w100"></div><div class="line w60"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== OPTION B - PORTRAIT ===================== -->
+<div>
+  <div class="caption">Option B — Portrait (1024×1366)</div>
+  <div class="frame portrait">
+    <div style="display:flex;flex-direction:column;height:100%;">
+      <div class="statusbar"><span class="time">9:41</span><span class="icons">Wi-Fi &nbsp; 100%</span></div>
+      <div class="topbar">
+        <span class="brand">Tech Updates</span>
+        <div class="tabs"><div class="tab active">News</div><div class="tab">For you</div><div class="tab">Library</div><div class="tab">Settings</div></div>
+        <div class="search">&#128269; Search...</div>
+      </div>
+      <!-- Grid area: 55% -->
+      <div style="flex:5;min-height:0;overflow-y:auto;padding:12px;position:relative;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <div class="grid-card" style="width:calc(50% - 10px);"><div class="grid-title">DeepSeek-v4.1-Flash-1214</div><div class="grid-meta"><span class="domain">api-docs.deepseek.com</span><span class="dot">·</span><span class="points">1,592</span><span class="dot">·</span><span>&#128172; 700</span><span class="dot">·</span><span>2h</span></div><div class="grid-summary">Official API docs for DeepSeek's latest model release.</div></div>
+          <div class="grid-card" style="width:calc(50% - 10px);"><div class="grid-title">GitHub Sponsors is still not paying thousands of dollars to open source devs</div><div class="grid-meta"><span class="domain">tadhglewis.dev</span><span class="dot">·</span><span class="points">1,542</span><span class="dot">·</span><span>&#128172; 236</span><span class="dot">·</span><span>3h</span></div><div class="grid-summary">A deep dive into the broken sponsorship system.</div></div>
+          <div class="grid-card" style="width:calc(50% - 10px);"><div class="grid-title">Skydive</div><div class="grid-meta"><span class="domain">openai.com</span><span class="dot">·</span><span class="points">526</span><span class="dot">·</span><span>&#128172; 474</span><span class="dot">·</span><span>1h</span></div><div class="grid-summary">OpenAI introduces Skydive, a new AI research assistant.</div></div>
+          <div class="grid-card" style="width:calc(50% - 10px);"><div class="grid-title">Permission received from Arm to keep running this site</div><div class="grid-meta"><span class="domain">arm.jonpalmisc.com</span><span class="dot">·</span><span class="points">461</span><span class="dot">·</span><span>&#128172; 64</span><span class="dot">·</span><span>2h</span></div><div class="grid-summary">Jon Palmer discusses licensing with Arm.</div></div>
+        </div>
+        <div class="sheet-backdrop"></div>
+        <div class="reader-sheet" style="position:absolute;bottom:0;left:0;right:0;top:auto;transform:none;width:100%;height:550px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <span style="font-size:12px;color:var(--muted);">Article · DeepSeek-v4.1-Flash-1214</span>
+            <span style="font-size:12px;color:var(--muted);cursor:pointer;">&#10005;</span>
+          </div>
+          <div class="sheet-header">DeepSeek-v4.1-Flash-1214</div>
+          <div class="sheet-byline"><span>api-docs.deepseek.com</span><span class="dot">·</span><span>1,592 pts</span><span class="dot">·</span><span>2h ago</span></div>
+          <div class="sheet-body"><div class="skeleton"><div class="line w100"></div><div class="line w100"></div><div class="line w80"></div><div class="line w100"></div><div class="line w60"></div><div class="line w100"></div><div class="line w100"></div><div class="line w80"></div><div class="line w100"></div><div class="line w60"></div><div class="line w100"></div><div class="line w100"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== OPTION C - LANDSCAPE ===================== -->
+<div>
+  <div class="caption">Option C — Landscape (1366×1024)</div>
+  <div class="frame">
+    <div class="opt-c">
+      <div class="statusbar"><span class="time">9:41</span><span class="icons">Wi-Fi &nbsp; 100%</span></div>
+      <div style="display:flex;flex:1;overflow:hidden;">
+        <div class="sidebar">
+          <div class="brand">Tech Updates</div>
+          <div class="tabs"><div class="tab active">News</div><div class="tab">For you</div><div class="tab">Library</div><div class="tab">Settings</div></div>
+          <div class="filters"><div class="filter-chip active">Top</div><div class="filter-chip">New</div><div class="filter-chip">Ask</div><div class="filter-chip">Show</div><div class="filter-chip">Jobs</div></div>
+          <div class="library-section"><div class="lib-title">&#128218; Library</div><div class="lib-item">&#128215; Read Later (12)</div><div class="lib-item">&#10003; Read (87)</div></div>
+          <div style="padding:8px 12px;"><div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:6px;">Topics</div><div style="display:flex;flex-wrap:wrap;gap:4px;"><div class="filter-chip" style="font-size:9px;">AI</div><div class="filter-chip" style="font-size:9px;">ML</div><div class="filter-chip" style="font-size:9px;">SECURITY</div><div class="filter-chip" style="font-size:9px;">HARDWARE</div><div class="filter-chip" style="font-size:9px;">SPACE</div></div></div>
+        </div>
+        <div class="feed-area">
+          <div class="feed-header"><span class="title">Top Stories</span><span class="count">30 stories</span></div>
+          <div style="padding:8px 14px;">
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">01</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">DeepSeek-v4.1-Flash-1214</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">api-docs.deepseek.com</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">1,592</span><span class="dot">·</span><span>&#128172; 700</span><span class="dot">·</span><span>2h</span></div></div>
+            </div>
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">02</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">GitHub Sponsors is still not paying thousands of dollars to open source devs</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">tadhglewis.dev</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">1,542</span><span class="dot">·</span><span>&#128172; 236</span><span class="dot">·</span><span>3h</span></div></div>
+            </div>
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">03</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">Skydive</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">openai.com</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">526</span><span class="dot">·</span><span>&#128172; 474</span><span class="dot">·</span><span>1h</span></div></div>
+            </div>
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">04</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">Permission received from Arm to keep running this site</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">arm.jonpalmisc.com</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">461</span><span class="dot">·</span><span>&#128172; 64</span><span class="dot">·</span><span>2h</span></div></div>
+            </div>
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">05</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">HashiCorp HCP Terraform is still down after the weekend</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">status.hashicorp.com</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">448</span><span class="dot">·</span><span>&#128172; 286</span><span class="dot">·</span><span>4h</span></div></div>
+            </div>
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">06</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">Ask HN: How do you deal with AI anxiety?</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">news.ycombinator.com</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">442</span><span class="dot">·</span><span>&#128172; 547</span><span class="dot">·</span><span>5h</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="inspector">
+          <div class="insp-header"><div class="title">Discussion · DeepSeek-v4.1-Flash-1214</div><div class="meta"><span>api-docs.deepseek.com</span><span class="dot">·</span><span>700 comments</span><span class="dot">·</span><span>2h ago</span></div></div>
+          <div class="insp-body">
+            <div class="comment-item"><div class="comment-meta"><span class="author">techuser42</span><span class="points">42 pts</span><span class="dot">·</span><span>1h</span></div><div class="comment-body">This is a significant step forward for model efficiency. The flash optimization reduces inference latency by orders of magnitude compared to previous versions.</div></div>
+            <div class="comment-item level-1" style="margin-left:16px;"><div class="comment-meta"><span class="author">ml_researcher</span><span class="points">28 pts</span><span class="dot">·</span><span>58m</span></div><div class="comment-body">Agreed. The benchmark results on the standard NLP tasks are particularly impressive. Would love to see more details on the training data composition.</div></div>
+            <div class="comment-item level-2" style="margin-left:32px;"><div class="comment-meta"><span class="author">deepseek_dev</span><span class="points">156 pts</span><span class="dot">·</span><span>45m</span></div><div class="comment-body">Thanks for the interest! We'll be publishing a detailed technical report next week covering training methodology and data curation.</div></div>
+            <div class="comment-item"><div class="comment-meta"><span class="author">cloudarchitect</span><span class="points">19 pts</span><span class="dot">·</span><span>52m</span></div><div class="comment-body">The pricing model is competitive. At $0.5M per trillion tokens for the flash variant, this could be a game-changer for production deployments.</div></div>
+            <div class="comment-item"><div class="comment-meta"><span class="author">startup_cto</span><span class="points">8 pts</span><span class="dot">·</span><span>40m</span></div><div class="comment-body">Has anyone tested this with custom fine-tuning? Looking for something that can handle domain-specific technical documentation.</div></div>
+            <div class="comment-item"><div class="comment-meta"><span class="author">pythonista</span><span class="points">34 pts</span><span class="dot">·</span><span>35m</span></div><div class="comment-body">The Python SDK documentation is comprehensive. Getting a basic chat completion working took under 5 minutes.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== OPTION C - PORTRAIT ===================== -->
+<div>
+  <div class="caption">Option C — Portrait (1024×1366)</div>
+  <div class="frame portrait">
+    <div style="display:flex;flex-direction:column;height:100%;">
+      <div class="statusbar"><span class="time">9:41</span><span class="icons">Wi-Fi &nbsp; 100%</span></div>
+      <div style="display:flex;flex:1;overflow:hidden;">
+        <div style="width:56px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:8px 0;flex-shrink:0;">
+          <div style="width:36px;height:36px;margin:4px auto;border-radius:8px;background:var(--pbtn);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;">T</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:12px;">
+            <div style="width:32px;height:32px;border-radius:6px;background:var(--pc);display:flex;align-items:center;justify-content:center;"><div style="width:16px;height:16px;border-radius:3px;background:var(--primary);"></div></div>
+            <div style="width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;"><div style="width:16px;height:16px;border-radius:3px;background:var(--muted);opacity:0.5;"></div></div>
+            <div style="width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;"><div style="width:16px;height:16px;border-radius:3px;background:var(--muted);opacity:0.5;"></div></div>
+            <div style="width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;"><div style="width:16px;height:16px;border-radius:3px;background:var(--muted);opacity:0.5;"></div></div>
+          </div>
+        </div>
+        <div style="flex:1;overflow-y:auto;background:var(--bg);display:flex;flex-direction:column;">
+          <div style="padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:14px;font-weight:700;">Top Stories</span><span style="font-size:11px;color:var(--muted);">30 stories</span>
+          </div>
+          <div style="padding:8px 14px;">
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">01</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">DeepSeek-v4.1-Flash-1214</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">api-docs.deepseek.com</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">1,592</span><span class="dot">·</span><span>&#128172; 700</span><span class="dot">·</span><span>2h</span></div></div>
+            </div>
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">02</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">GitHub Sponsors is still not paying thousands of dollars to open source devs</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">tadhglewis.dev</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">1,542</span><span class="dot">·</span><span>&#128172; 236</span><span class="dot">·</span><span>3h</span></div></div>
+            </div>
+            <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <span style="font-family:monospace;font-size:13px;font-weight:600;color:var(--faint);min-width:28px;">03</span>
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">Skydive</div><div style="font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;"><span class="mono" style="font-size:10px;">openai.com</span><span class="dot">·</span><span class="hot-text" style="font-weight:600;">526</span><span class="dot">·</span><span>&#128172; 474</span><span class="dot">·</span><span>1h</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Inspector as bottom sheet (45% height) -->
+      <div style="position:relative;left:auto;right:auto;bottom:auto;top:auto;height:45%;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;">
+        <div style="padding:12px 16px;border-bottom:1px solid var(--line);">
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px;">Discussion · DeepSeek-v4.1-Flash-1214</div>
+          <div style="font-size:11px;color:var(--muted);display:flex;gap:8px;"><span>api-docs.deepseek.com</span><span class="dot">·</span><span>700 comments</span><span class="dot">·</span><span>2h ago</span></div>
+        </div>
+        <div style="flex:1;overflow-y:auto;padding:12px;">
+          <div class="comment-item"><div class="comment-meta"><span class="author">techuser42</span><span class="points">42 pts</span><span class="dot">·</span><span>1h</span></div><div class="comment-body">This is a significant step forward for model efficiency. The flash optimization reduces inference latency by orders of magnitude.</div></div>
+          <div class="comment-item level-1" style="margin-left:16px;"><div class="comment-meta"><span class="author">ml_researcher</span><span class="points">28 pts</span><span class="dot">·</span><span>58m</span></div><div class="comment-body">Agreed. The benchmark results on the standard NLP tasks are particularly impressive.</div></div>
+          <div class="comment-item"><div class="comment-meta"><span class="author">cloudarchitect</span><span class="points">19 pts</span><span class="dot">·</span><span>52m</span></div><div class="comment-body">The pricing model is competitive. At $0.5M per trillion tokens, this could be a game-changer.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .board -->
+
+<script>
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const only = params.get('only');
+  if (only && /^[1-6]$/.test(only)) {
+    document.body.classList.add('only-mode');
+    const frames = document.querySelectorAll('.frame');
+    const captions = document.querySelectorAll('.caption');
+    const idx = parseInt(only) - 1;
+    frames.forEach((f, i) => {
+      if (i === idx) { f.style.display = 'block'; f.style.margin = '0 auto'; }
+      else { f.style.display = 'none'; }
+    });
+    captions.forEach((c, i) => {
+      if (i === idx) { c.style.display = 'block'; c.style.marginBottom = '16px'; c.style.fontSize = '18px'; }
+      else { c.style.display = 'none'; }
+    });
+  }
+})();
+</script>
+</body>
+</html>
