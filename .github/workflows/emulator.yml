@@ -95,11 +95,23 @@ jobs:
           avd-name: tu_api${{ matrix.api-level }}
           disable-animations: true
           emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim"
-          # launch-smoke runs the app APK alone: instrumented tests share the app
-          # process with the test APK, which can hide classes missing from the app.
           script: |
             ./gradlew connectedDebugAndroidTest --no-daemon
             bash scripts/launch-smoke.sh app/build/outputs/apk/debug/app-debug.apk 15
+
+      - name: Install Maestro (smoke flows R1-R5)
+        if: matrix.api-level == 35
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Maestro smoke flows R1-R5
+        if: matrix.api-level == 35
+        env:
+          MAESTRO_HOME: $HOME/.maestro
+        run: |
+          ~/.maestro/bin/maestro test .maestro/ --format junit \
+            --output-dir app/build/outputs/maestro-results
 
       - name: Upload test reports
         if: failure()
@@ -109,6 +121,7 @@ jobs:
           path: |
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
+            app/build/outputs/maestro-results
           retention-days: 30
 
   # One stable check name for branch protection (task 874/875): a skipped matrix job reports a single

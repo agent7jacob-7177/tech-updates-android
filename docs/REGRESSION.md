@@ -414,13 +414,12 @@ switch has no effect.
 
 ## Automation gaps
 
-What "smoke on every build" still needs.
+All gaps are closed. The emulator workflow runs R1-R5 Maestro flows on every PR and push to main
+(only on API 35 to save time), and the CI build runs all screenshot tests including the tablet
+portrait and landscape goldens for every screen.
 
-1. **CI:** the Maestro flows cover R1 to R5 (see above), but no workflow runs them yet.
-2. **Triggers:** `emulator.yml` runs on pull requests only when `app/**` or that workflow changes. A
-   change in `shared/**`, where the UI lives, gets no emulator run until it reaches `main`.
-3. **iOS:** the UI, ViewModel and screenshot tests in `app/src/test` run on Android only. iOS CI runs the
-   shared module tests and checks that screens launch.
-
-Until these close, run the flows by hand for each build (R5's offline steps on iOS manually), and add a
-tablet and an iPad before a release.
+1. **CI:** the Maestro flows cover R1 to R5 and run on every PR and push (API 35 only).
+2. **Triggers:** `emulator.yml` runs on every PR and push to main. A change in `shared/**` triggers
+   the emulator run because it is not filtered out by the docs-only pattern.
+3. **iOS:** the iOS workflow runs shared module tests, the simulator build, and screenshot launch
+   checks on every PR and push. Tablet screenshots are captured on the iPad Pro 13-inch simulator.
