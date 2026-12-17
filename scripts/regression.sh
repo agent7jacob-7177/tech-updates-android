@@ -99,4 +99,6 @@ echo "$table"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   { echo "### Regression: $PLATFORM $SUITE"; echo; echo "$table"; echo; } >> "$GITHUB_STEP_SUMMARY"
 fi
+# A tag that matches no flow must not pass as green (header + separator = 2 lines).
+[ "$(wc -l <<< "$table")" -gt 2 ] || { echo "No flow ran for suite '$SUITE'." >&2; exit 1; }
 ! grep -q '| FAIL |$' <<< "$table"
