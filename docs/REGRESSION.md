@@ -58,6 +58,19 @@ xcrun simctl install booted build/dd/Build/Products/Debug-iphonesimulator/iosApp
 
 If Maestro does not accept `booted`, pass the simulator's UDID (`xcrun simctl list devices booted`).
 
+### scripts/regression.sh
+
+```sh
+scripts/regression.sh <android|ios> <smoke|full|tablet> [--device <id>]
+```
+
+Checks that a device is online (`adb devices` / `xcrun simctl list devices booted`), warms the Maestro driver
+up, runs `.maestro` filtered by the suite tag, re-runs each failed flow once on its own, and prints a
+flow / first run / re-run / result table (also appended to `$GITHUB_STEP_SUMMARY` when set). `MAESTRO` overrides
+the binary; `OUT_DIR` (default `build/regression`) receives `junit.xml`, `rerun-<flow>.xml` and `artifacts/`
+(Maestro's logs, screenshots and commands JSON). A flow that fails first and passes on the re-run is **FLAKY**.
+Exit codes: 0 when every flow is PASS or FLAKY, 1 when any flow is FAIL, 2 for bad arguments or no device.
+
 What the flows leave to a manual run:
 
 - iOS cannot switch the network off, so R1's error state and R5's offline steps run on Android only.
