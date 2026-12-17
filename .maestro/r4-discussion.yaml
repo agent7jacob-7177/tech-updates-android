@@ -52,10 +52,10 @@ tags:
     id: "news-tab-latest"
 - scrollUntilVisible:
     element:
-      text: "0 comments"
+      text: "0 comments(, 0)?"
     direction: DOWN
     timeout: 120000
-- tapOn: "0 comments"
+- tapOn: "0 comments(, 0)?"
 - extendedWaitUntil:
     visible: "No comments yet."
     timeout: 60000
