@@ -442,7 +442,8 @@ tablet and an iPad before a release.
 
 Smoke flows R1-R5 on an iPhone 18 Pro simulator (iOS 27.3), Debug build of main at 1723fec. First run (task 948):
 R2, R3 and R5 failed. Follow-ups 1569 (app fix) and 1570 (R3 flow fix) made each failing flow pass twice on
-the same simulator, each on its own branch (not yet one full R1-R5 run with both); the table shows the current state.
+the same simulator, each on its own branch. A full R1-R5 run of main at 3a3370c (both fixes, `scripts/regression.sh ios smoke`, task 1612)
+then passed twice with every flow PASS on the first try; the table shows the current state.
 
 | Flow | Result | Notes |
 |---|---|---|
