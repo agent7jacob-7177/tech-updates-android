@@ -440,14 +440,15 @@ tablet and an iPad before a release.
 
 ### First iOS run, 2026-12-17
 
-Smoke flows R1-R5 on an iPhone 18 Pro simulator (iOS 27.3), Debug build of main at 1723fec. Not finished: after the
-fixes below only one full run (R1 to R5) was made, not two, and R2, R3 and R5 still fail.
+Smoke flows R1-R5 on an iPhone 18 Pro simulator (iOS 27.3), Debug build of main at 1723fec. First run (task 948):
+R2, R3 and R5 failed. Follow-ups 1569 (app fix) and 1570 (R3 flow fix) made each failing flow pass twice on
+the same simulator, each on its own branch (not yet one full R1-R5 run with both); the table shows the current state.
 
 | Flow | Result | Notes |
 |---|---|---|
 | R1 | Pass (both runs) | |
 | R2 | Pass (both runs, 2026-12-17, task 1569) | Was: tapping a story title opened the Discussion. Cause: the comments button's 48dp touch target overlaps the title's last line; fixed on iOS only (below). |
-| R3 | Fail | Gets as far as the Undo step after the swipe save. Cause not found (below). |
+| R3 | Pass (both runs, 2026-12-17, task 1570) | Fixed in the flow: the 4 s Undo snackbar is gone before Maestro can read the screen on iOS (below). |
 | R4 | Pass after a flow fix | |
 | R5 | Pass (both runs, 2026-12-17, task 1569) | Offline steps skipped by the flow on iOS; the title tap now opens the reader. |
 
@@ -462,7 +463,12 @@ The earlier lead (rows without a `· domain ·` part) was wrong: self posts show
 App bugs and open items on iOS:
 - Story row tap (fixed 2026-12-17, task 1569): a tap at 35%, 50% of `news-item-0` landed in the comments button's 48dp touch
   target ([94,242][142,290] in a row [0,211][402,291]), which reaches up over the title. `StoryRow` now raises the title above it on iOS (`opensStory`); Android's hit testing is unchanged.
-- R3: after swiping a row right the bookmark fills, but no Undo was seen, so `tapOn: "Undo"` fails. Also, a swipe sometimes opens the reader
-  instead of saving (same flow, same swipe, different runs). Undecided between a short-lived snackbar, slow iOS commands, or an app bug.
+- R3 (task 1570, 2026-12-17): not an app bug. The Undo snackbar is shown on iOS and lasts the usual 4 s (checked with screenshots taken
+  during the run). But on iOS every Maestro command that reads the screen takes about 10 s (a `viewHierarchy` call), and `tapOn`
+  reads it before tapping, so `tapOn: "Undo"` found the snackbar in a snapshot and tapped about 12 s after the swipe, when
+  the snackbar was gone and the tap landed on the row below: that is the "swipe opens the reader". The swipe itself was read correctly.
+  Fix, in the flow only: on iOS the snackbar is tapped with a zero-length `swipe` by position (the swipe command does not read the screen first) and
+  its text is not asserted; the bookmark label is checked instead. Android steps are unchanged, in `when: platform: Android`.
+  Feed row tap handling untouched.
 
 Stays Android-only: R5's offline steps (iOS cannot switch the network off from Maestro).
