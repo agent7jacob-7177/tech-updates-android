@@ -144,6 +144,7 @@ fun StoryRow(
                     color = colors.onSurface,
                     maxLines = if (compact) 1 else RowText.COMFORTABLE_TITLE_LINES,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.opensStory(onOpen),
                 )
                 if (card.why.isNotEmpty()) WhyLine(card.why)
                 Spacer(Modifier.height(6.dp))
