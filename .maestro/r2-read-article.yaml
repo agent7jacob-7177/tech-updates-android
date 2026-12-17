@@ -7,7 +7,7 @@ tags:
 
 # The first story that links to an article (self posts show news.ycombinator.com).
 - copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments"
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
 - runScript:
     file: scripts/remember-title.js
     env:
@@ -45,7 +45,13 @@ tags:
       platform: iOS
     commands:
       - assertVisible: "Copy"
-      - tapOn: "Close"
+      # Older iOS sheets have a Close button; iOS 27 only a "dismiss popup" region. The next step needs the reader, so a sheet left open still fails.
+      - tapOn:
+          text: "Close"
+          optional: true
+      - tapOn:
+          text: "dismiss popup"
+          optional: true
 
 - tapOn:
     id: "reader-back"

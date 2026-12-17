@@ -5,21 +5,21 @@ tags:
 ---
 - runFlow: subflows/fresh-start.yaml
 - copyTextFrom:
-    text: ".* · .* · [0-9]+ points · [0-9]+ comments"
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
     index: 0
 - runScript:
     file: scripts/remember-title.js
     env:
       NAME: first
 - copyTextFrom:
-    text: ".* · .* · [0-9]+ points · [0-9]+ comments"
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
     index: 1
 - runScript:
     file: scripts/remember-title.js
     env:
       NAME: second
 - copyTextFrom:
-    text: ".* · .* · [0-9]+ points · [0-9]+ comments"
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
     index: 2
 - runScript:
     file: scripts/remember-title.js

@@ -14,13 +14,13 @@ onFlowComplete:
 
 # Article A: the first story that links to an article. Story B: saved without opening it.
 - copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments"
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
 - runScript:
     file: scripts/remember-title.js
     env:
       NAME: article
 - copyTextFrom:
-    text: ".* · .* · [0-9]+ points · [0-9]+ comments"
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
     index: 3
 - runScript:
     file: scripts/remember-title.js

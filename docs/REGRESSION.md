@@ -437,3 +437,32 @@ What "smoke on every build" still needs.
 
 Until these close, run the flows by hand for each build (R5's offline steps on iOS manually), and add a
 tablet and an iPad before a release.
+
+### First iOS run, 2026-12-17
+
+Smoke flows R1-R5 on an iPhone 18 Pro simulator (iOS 27.3), Debug build of main at 1723fec. Not finished: after the
+fixes below only one full run (R1 to R5) was made, not two, and R2, R3 and R5 still fail.
+
+| Flow | Result | Notes |
+|---|---|---|
+| R1 | Pass (both runs) | |
+| R2 | Fail | App bug: tapping a story title opens the Discussion, not the reader (below). With the tap routed around it, R2 passed; the share-sheet step also needed a fix. |
+| R3 | Fail | Gets as far as the Undo step after the swipe save. Cause not found (below). |
+| R4 | Pass after a flow fix | |
+| R5 | Fail | Same `tapOn` on the article title as R2, so probably the same app bug. Not confirmed separately. |
+
+Flow fixes (all of them only loosen a selector or act inside an iOS-only branch):
+- On iOS a feed row reads `title · domain · N points · N comments, 06, domain, AI, title`. Maestro regexes match the whole
+  text, so `... comments` never matched. R2, R3 and R5 now end the pattern with `comments(, .*)?`. Android text has no tail, so it matches as before.
+- R4 taps `0 comments(, 0)?` instead of `0 comments`; iOS reads `0 comments, 0`. Android still matches exactly `0 comments`.
+- R2's share sheet on iOS 27 has no "Close" button, only a "dismiss popup" region. The iOS branch now accepts either.
+
+The earlier lead (rows without a `· domain ·` part) was wrong: self posts show `news.ycombinator.com`.
+
+App bugs and open items on iOS:
+- Story row tap: in the Top feed, tapping the title area about 35% across a row opens the Discussion instead of the reader;
+  20%, 50% and 75% open the reader. Reproduced twice with `tapOn: id: news-item-0, point: "35%, 50%"`. R2 and probably R5 fail on this.
+- R3: after swiping a row right the bookmark fills, but no Undo was seen, so `tapOn: "Undo"` fails. Also, a swipe sometimes opens the reader
+  instead of saving (same flow, same swipe, different runs). Undecided between a short-lived snackbar, slow iOS commands, or an app bug.
+
+Stays Android-only: R5's offline steps (iOS cannot switch the network off from Maestro).
