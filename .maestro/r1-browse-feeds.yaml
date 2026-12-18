@@ -2,6 +2,7 @@
 appId: com.code7.techupdates
 tags:
   - smoke
+  - full
 onFlowComplete:
   - runFlow:
       when:

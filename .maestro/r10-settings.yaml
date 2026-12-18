@@ -1,0 +1,101 @@
+# R10. Settings persist and apply. Opening the About links (browser) and changing the system theme stay manual.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- tapOn:
+    id: "nav-settings"
+- tapOn:
+    id: "settings-theme-dark"
+- assertVisible:
+    id: "settings-theme-dark"
+    selected: true
+- tapOn:
+    id: "settings-theme-light"
+- assertVisible:
+    id: "settings-theme-light"
+    selected: true
+- tapOn:
+    id: "settings-theme-system"
+- assertVisible:
+    id: "settings-theme-system"
+    selected: true
+
+# Compact density shows in News at once.
+- tapOn:
+    id: "settings-density-compact"
+- assertVisible:
+    id: "settings-density-compact"
+    selected: true
+- tapOn:
+    id: "nav-news"
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "nav-settings"
+
+# Dynamic colour is on offer on Android 12+ (the emulator is API 35); hidden on iOS.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "settings-dynamic-color"
+      - tapOn:
+          id: "settings-dynamic-color"
+      - assertVisible:
+          id: "settings-dynamic-color"
+          checked: true
+      - tapOn:
+          id: "settings-dynamic-color"
+
+# Background downloads off disables "Also on mobile data"; back on, and mobile data on.
+- scrollUntilVisible:
+    element:
+      id: "settings-background-download"
+- tapOn:
+    id: "settings-background-download"
+- assertVisible:
+    id: "settings-mobile-data"
+    enabled: false
+- tapOn:
+    id: "settings-background-download"
+- assertVisible:
+    id: "settings-mobile-data"
+    enabled: true
+- tapOn:
+    id: "settings-mobile-data"
+- assertVisible:
+    id: "settings-mobile-data"
+    checked: true
+
+# Dark theme for the restart check.
+- scrollUntilVisible:
+    element:
+      id: "settings-theme-dark"
+    direction: UP
+- tapOn:
+    id: "settings-theme-dark"
+
+# Cold restart: every choice survives.
+- stopApp
+- launchApp
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "nav-settings"
+- assertVisible:
+    id: "settings-theme-dark"
+    selected: true
+- assertVisible:
+    id: "settings-density-compact"
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: "settings-mobile-data"
+- assertVisible:
+    id: "settings-mobile-data"
+    checked: true
+- scrollUntilVisible:
+    element:
+      text: "code7/updates · .*"

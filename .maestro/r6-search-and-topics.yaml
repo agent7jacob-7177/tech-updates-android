@@ -1,0 +1,104 @@
+# R6. Search and filter by topic.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+
+# A topic chip, then search inside it.
+- tapOn:
+    id: "news-topic-ai"
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "news-search"
+- tapOn:
+    id: "news-search-field"
+- inputText: "AI"
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- assertVisible:
+    id: "news-search-field"
+
+# Changing feed with the chip still selected keeps the topic.
+- tapOn:
+    id: "news-search-close"
+- tapOn:
+    id: "news-tab-latest"
+- runFlow: subflows/wait-feed.yaml
+- assertVisible:
+    id: "news-topic-ai"
+    checked: true
+
+# A nonsense word shows the empty state; closing search restores the list.
+- tapOn:
+    id: "news-search"
+- tapOn:
+    id: "news-search-field"
+- inputText: "zzqxjvkw"
+- extendedWaitUntil:
+    visible: "No stories found"
+    timeout: 60000
+- assertNotVisible:
+    id: "news-item-0"
+- tapOn:
+    id: "news-search-clear"
+- tapOn:
+    id: "news-search-close"
+- runFlow: subflows/wait-feed.yaml
+- assertNotVisible: "No stories found"
+
+# Android system Back closes search.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "news-search"
+      - assertVisible:
+          id: "news-search-field"
+      # The first Back only hides the keyboard.
+      - hideKeyboard
+      - back
+      - assertVisible:
+          id: "news-search"
+      - assertNotVisible:
+          id: "news-search-field"
+
+# For you has its own search and topic, separate from News.
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible: ".*Teach this feed what you like"
+    timeout: 60000
+- tapOn:
+    id: "foryou-search"
+- assertVisible:
+    id: "foryou-search-field"
+- tapOn:
+    id: "foryou-search-close"
+- tapOn:
+    id: "foryou-topic-security"
+- assertVisible:
+    id: "foryou-topic-security"
+    checked: true
+- tapOn:
+    id: "nav-news"
+- assertVisible:
+    id: "news-topic-ai"
+    checked: true
+- assertVisible:
+    id: "news-tab-latest"
+    selected: true
+
+# News remembers its feed and topic after a cold restart.
+- stopApp
+- launchApp
+- runFlow: subflows/wait-feed.yaml
+- assertVisible:
+    id: "news-tab-latest"
+    selected: true
+- assertVisible:
+    id: "news-topic-ai"
+    checked: true

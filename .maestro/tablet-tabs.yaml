@@ -1,0 +1,97 @@
+# Tablet: each tab and the reader open and work in the centred column (R1, R2, R4, R7, R9, R10 tablet notes).
+# The column width itself is covered by the tablet_portrait_* and tablet_landscape_* screenshot goldens.
+appId: com.code7.techupdates
+tags:
+  - tablet
+---
+- setOrientation: PORTRAIT
+- runFlow: subflows/fresh-start.yaml
+
+# News feeds.
+- tapOn:
+    id: "news-tab-latest"
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "news-tab-week"
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "news-tab-top"
+- runFlow: subflows/wait-feed.yaml
+- takeScreenshot: tablet-news
+
+# The reader opens from a row and comes back; its dock works.
+- tapOn:
+    id: "news-item-0-comments"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- assertVisible:
+    id: "comments-header"
+- tapOn:
+    id: "comments-back"
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: article
+- tapOn:
+    text: ${output.article}
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- assertVisible:
+    id: "reader-save"
+- assertVisible:
+    id: "reader-comments"
+- assertVisible:
+    id: "reader-primary"
+- assertNotVisible:
+    id: "nav-news"
+- takeScreenshot: tablet-reader
+- tapOn:
+    id: "reader-back"
+- assertVisible:
+    id: "news-tab-top"
+    selected: true
+
+# For you, Library and Settings.
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible: ".*Teach this feed what you like"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+- takeScreenshot: tablet-foryou
+- tapOn:
+    id: "nav-library"
+- assertVisible:
+    id: "library-tab-later"
+- assertVisible:
+    id: "library-tab-read"
+- takeScreenshot: tablet-library
+- tapOn:
+    id: "nav-settings"
+- assertVisible:
+    id: "settings-theme-system"
+- takeScreenshot: tablet-settings
+
+# Swipe works across the column: save one story and see it in Library.
+- tapOn:
+    id: "nav-news"
+- runFlow: subflows/wait-feed.yaml
+- swipe:
+    from:
+      id: "news-item-0"
+    direction: RIGHT
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-later"
+- assertVisible:
+    id: "later-item-0"

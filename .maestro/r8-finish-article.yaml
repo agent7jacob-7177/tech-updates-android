@@ -1,0 +1,120 @@
+# R8. Finish an article: auto-mark-read at the end, pull past the end, pull down at the top, the site button.
+# Not covered: haptics, iOS overscroll, and checking that reaching the end sooner than the 6 to 45 s threshold does nothing.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+
+# Open the first story that links to an article and read it for longer than the longest threshold (45 s).
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: article
+- tapOn:
+    text: ${output.article}
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+# A plain wait: the text is never on screen, so this only runs out its timeout.
+- extendedWaitUntil:
+    visible: "never shown, just waiting"
+    timeout: 48000
+    optional: true
+
+# Flick to the end. The Finished note shows as soon as the end is reached (a fling does not pull the reader shut) and
+# stays up only 4 s, so it is checked and undone in the same step as the flick.
+- evalScript: ${output.finished = 'no'}
+- repeat:
+    times: 20
+    while:
+      true: ${output.finished != 'yes'}
+    commands:
+      - swipe:
+          start: "50%, 75%"
+          end: "50%, 35%"
+          duration: 150
+      - runFlow:
+          when:
+            visible: "Finished. Moved to Read.*"
+          commands:
+            - tapOn: "Undo"
+            - evalScript: ${output.finished = 'yes'}
+- assertTrue: ${output.finished == 'yes'}
+
+# Pull up past the end and let go: the story is marked read and the reader closes.
+- swipe:
+    start: "50%, 85%"
+    end: "50%, 25%"
+    duration: 2500
+- extendedWaitUntil:
+    visible:
+      id: "news-tab-top"
+    timeout: 15000
+- assertVisible: "Marked as read"
+- assertNotVisible:
+    text: ${output.article}
+
+# Pull down at the top of another story: closes without marking it read.
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: second
+- tapOn:
+    text: ${output.second}
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- swipe:
+    start: "50%, 25%"
+    end: "50%, 85%"
+    duration: 2500
+- extendedWaitUntil:
+    visible:
+      id: "news-tab-top"
+    timeout: 15000
+- assertVisible:
+    text: ${output.second}
+
+# The site button opens the original (a Custom Tab on Android) and counts the story as read.
+- tapOn:
+    text: ${output.second}
+- extendedWaitUntil:
+    visible:
+      id: "reader-primary"
+    timeout: 60000
+- tapOn:
+    id: "reader-primary"
+# A fresh Chrome asks to sign in first.
+- tapOn:
+    text: "Use without an account"
+    optional: true
+- tapOn:
+    text: "No thanks"
+    optional: true
+# Back closes the Custom Tab on Android; on iOS the app is brought forward again.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - launchApp:
+          stopApp: false
+- tapOn:
+    id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "news-tab-top"
+    timeout: 15000
+- assertNotVisible:
+    text: ${output.second}

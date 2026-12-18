@@ -1,0 +1,143 @@
+# R7. Manage the library. Seeds two stories in Read later and two in Read from the feed (live titles).
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- tapOn:
+    id: "news-item-0-save"
+- tapOn:
+    id: "news-item-1-save"
+# Left swipe marks a story read and removes the row, so the next one moves up to news-item-2.
+- swipe:
+    from:
+      id: "news-item-2"
+    direction: LEFT
+- waitForAnimationToEnd
+- swipe:
+    from:
+      id: "news-item-2"
+    direction: LEFT
+- waitForAnimationToEnd
+
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-later"
+- assertVisible:
+    id: "later-item-1"
+- assertNotVisible:
+    id: "later-item-2"
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    index: 0
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: first
+
+# Read later: right marks read, Undo brings it back.
+- swipe:
+    from:
+      id: "later-item-0"
+    direction: RIGHT
+- assertNotVisible:
+    text: ${output.first}
+- tapOn: "Undo"
+- assertVisible:
+    text: ${output.first}
+- assertVisible:
+    id: "later-item-1"
+
+# Read later: left removes, Undo brings it back.
+- swipe:
+    from:
+      id: "later-item-0"
+    direction: LEFT
+- assertNotVisible:
+    text: ${output.first}
+- tapOn: "Undo"
+- assertVisible:
+    text: ${output.first}
+- assertVisible:
+    id: "later-item-1"
+
+# Move one story to Read for good: Read now holds three.
+- swipe:
+    from:
+      id: "later-item-0"
+    direction: RIGHT
+- waitForAnimationToEnd
+- tapOn:
+    id: "library-tab-read"
+- assertVisible:
+    id: "read-item-2"
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    index: 0
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: read
+
+# Read: left removes, Undo restores it. Right does nothing.
+- swipe:
+    from:
+      id: "read-item-0"
+    direction: LEFT
+- assertNotVisible:
+    text: ${output.read}
+- tapOn: "Undo"
+- assertVisible:
+    text: ${output.read}
+- swipe:
+    from:
+      id: "read-item-0"
+    direction: RIGHT
+- waitForAnimationToEnd
+- assertVisible:
+    text: ${output.read}
+- assertVisible:
+    id: "read-item-2"
+
+# Clear all asks first: cancel keeps the history, confirm empties it, Undo restores it.
+- tapOn: "Clear all"
+- tapOn: "Cancel"
+- assertVisible:
+    id: "read-item-0"
+- tapOn: "Clear all"
+- tapOn: "Clear"
+- extendedWaitUntil:
+    visible: "No reading history"
+    timeout: 10000
+- tapOn: "Undo"
+- assertVisible:
+    id: "read-item-2"
+
+# Empty both tabs: every row left, then each tab shows its own empty state.
+- repeat:
+    times: 5
+    while:
+      visible:
+        id: "read-item-0"
+    commands:
+      - swipe:
+          from:
+            id: "read-item-0"
+          direction: LEFT
+      - waitForAnimationToEnd
+- assertVisible: "No reading history"
+- tapOn:
+    id: "library-tab-later"
+- repeat:
+    times: 5
+    while:
+      visible:
+        id: "later-item-0"
+    commands:
+      - swipe:
+          from:
+            id: "later-item-0"
+          direction: LEFT
+      - waitForAnimationToEnd
+- assertVisible: "Nothing saved yet"
