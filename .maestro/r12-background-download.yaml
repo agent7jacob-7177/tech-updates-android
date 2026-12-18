@@ -1,0 +1,53 @@
+# R12. Background download, then read offline. The part Maestro cannot drive is the scheduled WorkManager run
+# (step 2) and what it downloads (step 3): both stay manual (docs/REGRESSION.md). This flow covers the switches (steps 1 and 4).
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- tapOn:
+    id: "nav-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-background-download"
+# Downloads are on after a fresh install, Wi-Fi only.
+- assertVisible:
+    id: "settings-background-download"
+    checked: true
+- assertVisible:
+    id: "settings-mobile-data"
+    enabled: true
+- assertVisible:
+    id: "settings-mobile-data"
+    checked: false
+
+# Off: the mobile data switch is disabled, and the choice survives a cold restart.
+- tapOn:
+    id: "settings-background-download"
+- assertVisible:
+    id: "settings-mobile-data"
+    enabled: false
+- stopApp
+- launchApp
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "nav-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-background-download"
+- assertVisible:
+    id: "settings-background-download"
+    checked: false
+- assertVisible:
+    id: "settings-mobile-data"
+    enabled: false
+
+# Back on.
+- tapOn:
+    id: "settings-background-download"
+- assertVisible:
+    id: "settings-background-download"
+    checked: true
+- assertVisible:
+    id: "settings-mobile-data"
+    enabled: true

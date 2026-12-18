@@ -1,0 +1,35 @@
+# R11. Open a web reader link (Android only; iOS has no web-link support, see the doc).
+# Precondition: the app must be allowed to open the link, or Chrome takes it. The link is not a verified App Link, so once per
+# emulator run: adb shell pm set-app-links-user-selection --user 0 --package com.code7.techupdates true agent7jacob-7177.github.io
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: subflows/fresh-start.yaml
+      - stopApp
+      # Cold: the link opens that story (HN item 1) in the reader.
+      - openLink:
+          link: "https://agent7jacob-7177.github.io/code7/#story/1"
+      - extendedWaitUntil:
+          visible:
+            id: "reader-share"
+          timeout: 60000
+      - back
+      - assertVisible:
+          id: "news-tab-top"
+      # Warm: with the app open on another tab.
+      - tapOn:
+          id: "nav-library"
+      - openLink:
+          link: "https://agent7jacob-7177.github.io/code7/#story/1"
+      - extendedWaitUntil:
+          visible:
+            id: "reader-share"
+          timeout: 60000
+      - back
+      - assertVisible:
+          id: "nav-news"

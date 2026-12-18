@@ -2,6 +2,7 @@
 appId: com.code7.techupdates
 tags:
   - smoke
+  - full
 ---
 - runFlow: subflows/fresh-start.yaml
 - copyTextFrom:

@@ -1,0 +1,98 @@
+# R9. For you: teach, rank, reset.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible: ".*Teach this feed what you like"
+    timeout: 60000
+- assertVisible: "0 of 3 stories"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+
+# Teach it: open three different stories from For you (the list does not reorder while it is on screen).
+- tapOn:
+    id: "foryou-item-0"
+- extendedWaitUntil:
+    visible:
+      id: "reader-back"
+    timeout: 60000
+- tapOn:
+    id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 30000
+- tapOn:
+    id: "foryou-item-1"
+- extendedWaitUntil:
+    visible:
+      id: "reader-back"
+    timeout: 60000
+- tapOn:
+    id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 30000
+- tapOn:
+    id: "foryou-item-2"
+- extendedWaitUntil:
+    visible:
+      id: "reader-back"
+    timeout: 60000
+- tapOn:
+    id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 30000
+- tapOn:
+    id: "nav-news"
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible: "Ranking is on"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+
+# Swipe one pick right (saved) and one left (read), undoing the left one once.
+- swipe:
+    from:
+      id: "foryou-item-1"
+    direction: RIGHT
+- waitForAnimationToEnd
+- swipe:
+    from:
+      id: "foryou-item-2"
+    direction: LEFT
+- tapOn:
+    text: "Undo"
+- assertVisible:
+    id: "foryou-item-2"
+
+# Reset learning: cancel keeps it, confirm returns to the cold start. Library is unchanged.
+- tapOn:
+    id: "foryou-reset"
+- tapOn: "Cancel"
+- assertVisible: "Ranking is on"
+- tapOn:
+    id: "foryou-reset"
+- tapOn: "Reset"
+- extendedWaitUntil:
+    visible: ".*Teach this feed what you like"
+    timeout: 30000
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-later"
+- assertVisible:
+    id: "later-item-0"

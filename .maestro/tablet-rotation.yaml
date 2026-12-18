@@ -1,0 +1,84 @@
+# Tablet: rotate away from the natural orientation and back. The selected tab, the open screen and the list survive,
+# and a screenshot is taken in each orientation as evidence (under the run's debug output, `takeScreenshot/`).
+# Maestro's PORTRAIT is the device's natural orientation, and LANDSCAPE_LEFT a quarter turn from it. tu_tablet35 is a
+# 2560x1600 panel, so there PORTRAIT is the wide (landscape-shaped) window and LANDSCAPE_LEFT the tall (portrait-shaped) one.
+appId: com.code7.techupdates
+tags:
+  - tablet
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- runFlow: subflows/fresh-start.yaml
+- tapOn:
+    id: "news-tab-latest"
+- runFlow: subflows/wait-feed.yaml
+- scrollUntilVisible:
+    element:
+      id: "news-item-6"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: tablet-rotation-1-natural
+
+# Turn the tablet: same tab, list still there.
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: "news-item-[0-9]+"
+    timeout: 30000
+- assertVisible:
+    id: "news-tab-latest"
+    selected: true
+- assertVisible:
+    id: "nav-news"
+- takeScreenshot: tablet-rotation-2-turned
+
+# Back to the natural orientation.
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      id: "news-item-[0-9]+"
+    timeout: 30000
+- assertVisible:
+    id: "news-tab-latest"
+    selected: true
+- takeScreenshot: tablet-rotation-3-natural
+
+# Another tab survives rotation too, and so does the open reader.
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-read"
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible:
+    id: "library-tab-read"
+    selected: true
+- tapOn:
+    id: "nav-news"
+- extendedWaitUntil:
+    visible:
+      id: "news-item-[0-9]+"
+    timeout: 30000
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: article
+- tapOn:
+    text: ${output.article}
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- setOrientation: PORTRAIT
+- assertVisible:
+    id: "reader-share"
+- assertVisible:
+    id: "reader-primary"
+- takeScreenshot: tablet-rotation-4-reader-natural
+- tapOn:
+    id: "reader-back"
+- assertVisible:
+    id: "news-tab-latest"
+    selected: true

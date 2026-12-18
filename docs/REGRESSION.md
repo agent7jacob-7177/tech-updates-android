@@ -26,8 +26,10 @@ unless a platform note says otherwise.
 
 ## Running the regression flows
 
-The smoke journeys (R1 to R5) are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/`, one set
-for Android and iOS. They use the live services, so they need a network connection.
+All twelve journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r12-...`), one set
+for Android and iOS, plus two tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
+R6 to R12 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
+The iOS branches of R6 to R12 and the tablet flows have not been run on a Mac yet; only R1 to R5 have.
 
 ```sh
 curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/bin/maestro, needs a JDK
@@ -38,11 +40,30 @@ curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/b
 ```sh
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-~/.maestro/bin/maestro test .maestro/                           # all five
+~/.maestro/bin/maestro test .maestro/ --include-tags smoke      # R1 to R5
+scripts/regression.sh android full                              # all twelve, one re-run per failure
 ~/.maestro/bin/maestro test .maestro/r3-save-and-mark-read.yaml  # one journey
 ```
 
-With more than one device attached, add `--device <serial>` before `test`.
+With more than one device attached, add `--device <serial>` before `test` (to `scripts/regression.sh`, after the suite).
+
+R11 needs the app to be allowed to open the web link (it is not a verified App Link, so Chrome takes it otherwise).
+Once per emulator install:
+`adb shell pm set-app-links-user-selection --user 0 --package com.code7.techupdates true agent7jacob-7177.github.io`.
+
+**Tablet** (an emulator or device with a wide window; its natural orientation can be landscape, as on `tu_tablet35`):
+
+```sh
+scripts/regression.sh android tablet --device <serial>
+```
+
+`tablet-tabs` opens every tab and the reader; `tablet-rotation` uses `setOrientation` to turn the tablet away from its
+natural orientation and back, checks that the selected tab, the list and the open reader survive, and takes a
+screenshot in each orientation (in the run's debug output, `artifacts/.../takeScreenshot/`). Maestro's `PORTRAIT`
+means the natural orientation, so on a landscape-native tablet it is the wide window.
+
+**Emulator tip:** boot emulators without a snapshot (`-no-snapshot`). Emulators restored from a saved snapshot lost DNS
+and the adb connection at random during runs, which fails flows for reasons unrelated to the app.
 
 **iOS** (a simulator on a Mac):
 
@@ -64,6 +85,8 @@ If Maestro does not accept `booted`, pass the simulator's UDID (`xcrun simctl li
 scripts/regression.sh <android|ios> <smoke|full|tablet> [--device <id>]
 ```
 
+A full run takes about 10 minutes.
+
 Checks that a device is online (`adb devices` / `xcrun simctl list devices booted`), warms the Maestro driver
 up, runs `.maestro` filtered by the suite tag, re-runs each failed flow once on its own, and prints a
 flow / first run / re-run / result table (also appended to `$GITHUB_STEP_SUMMARY` when set). `MAESTRO` overrides
@@ -73,10 +96,23 @@ Exit codes: 0 when every flow is PASS or FLAKY, 1 when any flow is FAIL, 2 for b
 
 What the flows leave to a manual run:
 
-- iOS cannot switch the network off, so R1's error state and R5's offline steps run on Android only.
+- iOS cannot switch the network off, so R1's error state and R5's offline steps run on Android only. R11 runs on Android only.
 - R2 checks that Share covers the reader, not what the sheet offers.
 - R4 does not expand a folded reply, and only checks folding when the first comment has replies.
-- Rotation, tablet/iPad layouts, haptics, system Back on every screen and swipes at the screen edges.
+- R6 changes the feed with a topic chip selected but does not check that matches are highlighted in titles; the
+  search-with-no-match word is a nonsense string, so the "results" side is only "some rows". On For you it opens and closes search
+  and picks a chip but types no query.
+- R8 does not check that reaching the end sooner than the 6 to 45 s threshold does nothing, a short pull that does not
+  close, or the haptics; it waits 48 s, which covers every length. It turns a Chrome first-run screen away but does not read the original page.
+- R9 does not check the "Because you read about" labels, since they depend on live titles.
+- R10 does not change the system theme and does not open the About links.
+- R11 does not run on iOS, and does not check that a `/code7/` link without `#story/<id>` opens the app.
+- R12: the scheduled run (`cmd jobscheduler run`, or the iOS launch simulation), the "at most 30, none for read stories
+  or self posts" limit, that Wi-Fi-only really skips mobile data, and reading the downloaded stories offline. The flow only
+  checks the two switches, their dependency and that they survive a restart.
+- Tablet: that the column is at most 840 dp (720 dp for the reader) is left to the `tablet_*` goldens; iPad is not covered
+  (no iPad run); the iPad share popover is manual.
+- Haptics, system Back on every screen and swipes at the screen edges.
 
 **Test ids.** `Modifier.testTag` in `shared/` is the resource id on Android and the accessibility identifier
 on iOS, matched with `id:`. Names are kebab-case and start with the screen: `news-item-0` (rows also have
@@ -85,20 +121,20 @@ story's title by text, not through the row's id: Android puts the row descriptio
 
 ## Summary
 
-| ID | Journey | Smoke | Network | Automated today |
+| ID | Journey | Smoke | Network | Automated today (Maestro flow, see below) |
 |---|---|---|---|---|
-| R1 | Launch and browse the news feeds | yes | online | partial |
-| R2 | Read an article and come back | yes | online | partial |
-| R3 | Save and mark read from the feed | yes | online to load | partial |
-| R4 | Read the discussion | yes | online | partial |
-| R5 | Use the app offline | yes | online, then offline | pieces only |
-| R6 | Search and filter by topic | | online | partial |
-| R7 | Manage the library | | offline is enough once seeded | partial |
-| R8 | Finish an article | | online or cached | partial |
-| R9 | For you: teach, rank, reset | | online | partial |
-| R10 | Settings persist and apply | | offline is enough | partial |
-| R11 | Open a web reader link | | online | Android only |
-| R12 | Background download, then read offline | | both | logic only |
+| R1 | Launch and browse the news feeds | yes | online | flow (Android, iOS); error state Android only |
+| R2 | Read an article and come back | yes | online | flow; share sheet contents manual |
+| R3 | Save and mark read from the feed | yes | online to load | flow |
+| R4 | Read the discussion | yes | online | flow |
+| R5 | Use the app offline | yes | online, then offline | flow (offline steps Android only) |
+| R6 | Search and filter by topic | | online | flow |
+| R7 | Manage the library | | offline is enough once seeded | flow |
+| R8 | Finish an article | | online or cached | flow (thresholds and haptics manual) |
+| R9 | For you: teach, rank, reset | | online | flow |
+| R10 | Settings persist and apply | | offline is enough | flow (system theme and links manual) |
+| R11 | Open a web reader link | | online | flow, Android only |
+| R12 | Background download, then read offline | | both | switches only; scheduled run manual |
 
 ## Journeys
 
@@ -429,7 +465,7 @@ switch has no effect.
 
 What "smoke on every build" still needs.
 
-1. **CI:** the Maestro flows cover R1 to R5 (see above), but no workflow runs them yet.
+1. **CI:** the Maestro flows cover R1 to R12 and the tablet checks (see above), but no workflow runs them yet.
 2. **Triggers:** `emulator.yml` runs on pull requests only when `app/**` or that workflow changes. A
    change in `shared/**`, where the UI lives, gets no emulator run until it reaches `main`.
 3. **iOS:** the UI, ViewModel and screenshot tests in `app/src/test` run on Android only. iOS CI runs the
