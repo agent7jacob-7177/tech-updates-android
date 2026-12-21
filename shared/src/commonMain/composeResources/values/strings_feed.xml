@@ -21,4 +21,6 @@
     <string name="feed_count_sorted_by_points">sorted by points</string>
     <string name="feed_count_newest_first">newest first</string>
     <string name="feed_count_separator"> · </string>
+    <string name="feed_sidebar_placeholder">Sidebar</string>
+    <string name="feed_inspector_placeholder">Inspector</string>
 </resources>
