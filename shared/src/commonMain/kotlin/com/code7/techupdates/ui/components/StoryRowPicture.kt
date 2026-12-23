@@ -55,7 +55,7 @@ internal sealed interface RowPicture {
 /**
  * The picture of the story at [articleUrl] for a list row, or [RowPicture.Absent] when [enabled] is false
  * (Compact, large font) or there is none. No lookup is made while [enabled] is false, and the lookup stops when the
- * row leaves the composition. The picture is decoded at the size it is shown.
+ * row leaves the composition. The picture is decoded at the size it is shown, or the minimum usable size.
  */
 @Composable
 internal fun rememberRowPicture(
@@ -79,8 +79,10 @@ private fun rememberDownloadedPicture(url: String): RowPicture {
             .Builder(LocalPlatformContext.current)
             .data(url)
             .size(
-                with(density) { RowPictureSpec.Width.roundToPx() },
-                with(density) { RowPictureSpec.Height.roundToPx() },
+                // Never below the minimum usable size: the check below sees the decoded picture, and on a 2x
+                // screen a normal photo decoded at 152 px wide would look too small.
+                with(density) { RowPictureSpec.Width.roundToPx() }.coerceAtLeast(HeroImageSize.MIN_WIDTH_PX),
+                with(density) { RowPictureSpec.Height.roundToPx() }.coerceAtLeast(HeroImageSize.MIN_HEIGHT_PX),
             ).scale(Scale.FILL)
             .build()
     val painter = rememberAsyncImagePainter(request)

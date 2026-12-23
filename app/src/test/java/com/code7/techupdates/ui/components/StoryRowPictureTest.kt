@@ -164,8 +164,9 @@ class StoryRowPictureTest {
         show()
         awaitPicture()
         val size = HeroPictures.requests.first { it.first == HeroPictures.URL }.second
-        // xhdpi: two pixels per dp.
-        assertEquals(Dimension(152), size.width)
+        // xhdpi, two pixels per dp: 152x108, raised to 200 wide so that a normal photo, which the usable-size
+        // check sees as decoded, does not count as too small.
+        assertEquals(Dimension(200), size.width)
         assertEquals(Dimension(108), size.height)
     }
 
