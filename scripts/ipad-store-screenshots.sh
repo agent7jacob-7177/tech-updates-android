@@ -11,7 +11,7 @@ OUT=store/ios/screenshots/ipad-13in
 MAESTRO="${MAESTRO:-$(command -v maestro || echo "$HOME/.maestro/bin/maestro")}"
 WORK="$(mktemp -d)"
 UDID="$(xcrun simctl list devices available | grep 'iPad Pro 13-inch (M5) (' | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')"
-cleanup() { xcrun simctl shutdown "$UDID" 2>/dev/null || true; rm -rf "$WORK"; }
+cleanup() { xcrun simctl shutdown "$UDID" 2>/dev/null || true; [ -n "${KEEP_WORK:-}" ] && echo "kept $WORK" || rm -rf "$WORK"; }
 trap cleanup EXIT
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b > /dev/null

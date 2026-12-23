@@ -8,6 +8,9 @@ onFlowComplete:
     arguments:
       demoWorld: ${DEMO}
 - setOrientation: LANDSCAPE_LEFT
+# A tap while the window is still turning can miss the row.
+- waitForAnimationToEnd:
+    timeout: 5000
 - extendedWaitUntil:
     visible:
       id: "news-item-0"
