@@ -11,6 +11,10 @@ data class SettingsUiState(
     /** Dynamic colour needs Android 12+; below that the switch is shown disabled. */
     val dynamicColorSupported: Boolean = true,
     val density: Density = Density.COMFORTABLE,
+    /** "Show images". */
+    val showImages: Boolean = true,
+    /** "Only on Wi-Fi"; only matters while [showImages] is on. */
+    val imagesWifiOnly: Boolean = true,
     /** "Download articles in the background". */
     val backgroundDownload: Boolean = true,
     /** "Also on mobile data"; only matters while [backgroundDownload] is on. */
@@ -34,6 +38,8 @@ data class SettingsActions(
     val onSelectTheme: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onSelectDensity: (Density) -> Unit = {},
+    val onShowImagesChange: (Boolean) -> Unit = {},
+    val onImagesWifiOnlyChange: (Boolean) -> Unit = {},
     val onBackgroundDownloadChange: (Boolean) -> Unit = {},
     val onMobileDataChange: (Boolean) -> Unit = {},
     val onRequestReset: () -> Unit = {},

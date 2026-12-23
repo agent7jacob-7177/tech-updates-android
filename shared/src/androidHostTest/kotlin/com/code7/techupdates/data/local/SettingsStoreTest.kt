@@ -32,6 +32,23 @@ class SettingsStoreTest {
             assertFalse(settings.dynamicColor.first())
             assertEquals(Density.COMFORTABLE, settings.density.first())
             assertEquals(BackgroundFetchPrefs(enabled = true, onMobileData = false), settings.backgroundFetch.first())
+            assertEquals(ImagePrefs(show = true, wifiOnly = true), settings.images.first())
+        }
+
+    @Test
+    fun persistsImages() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = newStore()
+            val settings = SettingsStore(store)
+            settings.setImagesWifiOnly(false)
+            assertEquals(ImagePrefs(show = true, wifiOnly = false), settings.images.first())
+            settings.setShowImages(false)
+            assertEquals(ImagePrefs(show = false, wifiOnly = false), settings.images.first())
+            // A second store on the same data reads what the first wrote.
+            assertEquals(ImagePrefs(show = false, wifiOnly = false), SettingsStore(store).images.first())
+            settings.setShowImages(true)
+            settings.setImagesWifiOnly(true)
+            assertEquals(ImagePrefs(), settings.images.first())
         }
 
     @Test

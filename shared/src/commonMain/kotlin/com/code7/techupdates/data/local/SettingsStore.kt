@@ -56,6 +56,23 @@ interface BackgroundFetchSettings {
     suspend fun setDownloadOnMobileData(enabled: Boolean)
 }
 
+/** The two picture switches, read together by [com.code7.techupdates.data.imagesAllowedFlow]. */
+data class ImagePrefs(
+    /** "Show images" (on by default). */
+    val show: Boolean = SettingsStore.DEFAULT_SHOW_IMAGES,
+    /** "Only on Wi-Fi" (on by default): no pictures on a metered network. */
+    val wifiOnly: Boolean = SettingsStore.DEFAULT_IMAGES_WIFI_ONLY,
+)
+
+/** Picture options from the Settings screen (a seam for fakes in tests). */
+interface ImageSettings {
+    val images: Flow<ImagePrefs>
+
+    suspend fun setShowImages(enabled: Boolean)
+
+    suspend fun setImagesWifiOnly(enabled: Boolean)
+}
+
 /**
  * UI state restored across launches (JS `tu.feed`; the topic is persisted too so the app reopens
  * where it was left). Feed ids are the web app's tab ids.
@@ -64,7 +81,8 @@ class SettingsStore(
     private val dataStore: DataStore<Preferences>,
 ) : FeedSettings,
     AppearanceSettings,
-    BackgroundFetchSettings {
+    BackgroundFetchSettings,
+    ImageSettings {
     /** Selected tab id; unknown or missing values fall back to [DEFAULT_FEED] (as JS does). */
     override val selectedFeed: Flow<String> =
         dataStore.data
@@ -133,7 +151,26 @@ class SettingsStore(
         dataStore.edit { it[KEY_DOWNLOAD_ON_MOBILE_DATA] = enabled }
     }
 
+    override val images: Flow<ImagePrefs> =
+        dataStore.data
+            .map { prefs ->
+                ImagePrefs(
+                    show = prefs[KEY_SHOW_IMAGES] ?: DEFAULT_SHOW_IMAGES,
+                    wifiOnly = prefs[KEY_IMAGES_WIFI_ONLY] ?: DEFAULT_IMAGES_WIFI_ONLY,
+                )
+            }.distinctUntilChanged()
+
+    override suspend fun setShowImages(enabled: Boolean) {
+        dataStore.edit { it[KEY_SHOW_IMAGES] = enabled }
+    }
+
+    override suspend fun setImagesWifiOnly(enabled: Boolean) {
+        dataStore.edit { it[KEY_IMAGES_WIFI_ONLY] = enabled }
+    }
+
     companion object {
+        const val DEFAULT_SHOW_IMAGES = true
+        const val DEFAULT_IMAGES_WIFI_ONLY = true
         const val DEFAULT_FEED = "top"
         const val DEFAULT_BACKGROUND_DOWNLOAD = true
         const val DEFAULT_DOWNLOAD_ON_MOBILE_DATA = false
@@ -147,6 +184,8 @@ class SettingsStore(
         private val KEY_THEME = stringPreferencesKey("theme")
         private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         private val KEY_DENSITY = stringPreferencesKey("density")
+        private val KEY_SHOW_IMAGES = booleanPreferencesKey("show_images")
+        private val KEY_IMAGES_WIFI_ONLY = booleanPreferencesKey("images_wifi_only")
         private val KEY_BACKGROUND_DOWNLOAD = booleanPreferencesKey("background_download")
         private val KEY_DOWNLOAD_ON_MOBILE_DATA = booleanPreferencesKey("download_on_mobile_data")
     }

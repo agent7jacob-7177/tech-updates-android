@@ -5,6 +5,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.code7.techupdates.data.FilePageSnapshots
+import com.code7.techupdates.data.IosNetworkStatus
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.createAppDatabase
 import com.code7.techupdates.domain.DeepLink
@@ -92,6 +93,7 @@ fun iosAppContainer(): AppContainer {
         },
         createPageSnapshots = { FilePageSnapshots(Path(dir, "feed_pages")) },
         createPrefetchScheduler = { BgTaskPrefetchScheduler() },
+        createNetworkStatus = { IosNetworkStatus() },
         versionLabel = bundleVersionLabel(),
     )
 }

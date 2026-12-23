@@ -82,6 +82,18 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   Tests that launch the app pass `createPrefetchScheduler` and `createPageSnapshots` fakes to
   `AppContainer`.
 
+## Images settings and network check
+- **Settings › Images** (`SettingsStore`, `ImageSettings`): "Show images" and "Only on Wi-Fi", both on by
+  default, read together as `ImagePrefs`. "Only on Wi-Fi" is disabled while "Show images" is off.
+- `data/NetworkStatus` (commonMain): `unmetered: Flow<Boolean>`. Android: `AndroidNetworkStatus` (`:app`,
+  default network callback, `NET_CAPABILITY_NOT_METERED`, needs `ACCESS_NETWORK_STATE`). iOS:
+  `IosNetworkStatus` (NWPathMonitor: satisfied, not expensive, not constrained). Both register their
+  listener when the flow is collected and unregister when collection ends. Platforms pass it to
+  `AppContainer(createNetworkStatus = ...)`.
+- `AppContainer.imagesAllowed: Flow<Boolean>` = show && (!wifiOnly || unmetered), distinct
+  (`imagesAllowedFlow`). The network is only watched while both switches make it matter. Nothing draws
+  pictures yet; later hero-image tasks read `imagesAllowed`.
+
 ## Navigation
 - One `NavHost` in `AppRoot.kt`; routes are constants in `Routes.kt`.
 - Four bottom tabs: `news`, `foryou`, `library`, `settings`. Each keeps its own state when you switch.
