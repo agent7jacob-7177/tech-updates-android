@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,7 +50,7 @@ class MigrationTest {
                 assertEquals("Story 1", saved?.story?.title)
                 app.articleDao().upsert(ArticleEntity("https://example.com/1", "Hello", 5, 5))
                 assertEquals("Hello", app.articleDao().fresh("https://example.com/1", 0)?.markdown)
-                assertEquals(3, app.openHelper.readableDatabase.version)
+                assertEquals(4, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
@@ -84,21 +85,50 @@ class MigrationTest {
                 app.moderationDao().block(BlockedAuthorEntity("pg", 2))
                 assertEquals(listOf(42L), app.moderationDao().hiddenIds().first())
                 assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
-                assertEquals(3, app.openHelper.readableDatabase.version)
+                assertEquals(4, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
 
     @Test
-    fun migrate1To3_runsBothMigrations() =
+    fun migrate1To4_runsAllMigrations() =
         runTest {
             createFromSchema(version = 1).close()
             val app = openCurrent()
             try {
                 app.moderationDao().block(BlockedAuthorEntity("pg", 2))
                 assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
-                assertEquals(3, app.openHelper.readableDatabase.version)
+                assertEquals(4, app.openHelper.readableDatabase.version)
+            } finally {
+                app.close()
+            }
+        }
+
+    @Test
+    fun migrate3To4_keepsDataAndAddsArticleImages() =
+        runTest {
+            createFromSchema(version = 3).use { db ->
+                db.execSQL("INSERT INTO article_cache (url, markdown, fetched_at, size_bytes) VALUES ('u', 'md', 1, 2)")
+                db.execSQL("INSERT INTO blocked_authors (author, blocked_at) VALUES ('pg', 2)")
+            }
+
+            val app = openCurrent()
+            try {
+                assertEquals("md", app.articleDao().fresh("u", 0)?.markdown)
+                assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
+                assertNull(app.articleImageDao().get("https://example.com/a"))
+                app.articleImageDao().upsert(
+                    ArticleImageEntity("https://example.com/a", "https://cdn.example.com/a.png", 5),
+                )
+                app.articleImageDao().upsert(ArticleImageEntity("https://example.com/b", null, 6))
+                assertEquals(
+                    "https://cdn.example.com/a.png",
+                    app.articleImageDao().get("https://example.com/a")?.imageUrl,
+                )
+                assertNull(app.articleImageDao().get("https://example.com/b")?.imageUrl)
+                assertEquals(2, app.articleImageDao().count())
+                assertEquals(4, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }

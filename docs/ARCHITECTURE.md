@@ -17,10 +17,11 @@ bottom). When in doubt, match what it does.
 
 ## Packages (`com.code7.techupdates`)
 ```
-data/remote/     HnApi (Algolia), ReaderApi (Jina), DTOs
+data/remote/     HnApi (Algolia), ReaderApi (Jina), PageImageApi (article page head), DTOs
 data/local/      Room DB, entities, DAOs (incl. the article cache); DataStore settings
 data/            repositories (StoryRepository + PageSnapshots, LibraryRepository, ArticleRepository +
-                 ArticleCache), ArticlePrefetcher (one background prefetch run)
+                 ArticleCache), HeroImageRepository + HeroImageParser (preview pictures),
+                 ArticlePrefetcher (one background prefetch run)
 work/            WorkManager glue: PrefetchWorker + factory, scheduling (BackgroundFetch)
 domain/          (:shared commonMain) pure Kotlin models + logic (Story, Comment, Topic, FeedQuery, timeAgo, domainOf)
 recommender/     (:shared commonMain) "For you" model — pure Kotlin, no Android deps (port of the JS Learner)
@@ -37,9 +38,10 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 - Repositories in `data/` wrap the remote APIs and the Room DAOs; ViewModels see them through small
   interfaces (`StoryLookup`, `ReaderLibrary`, `ArticleSource`, `LearnerStore`) so tests can use fakes.
 - Room database `AppDatabase` (`tech-updates.db`): library (`read_later`, `read_history`), the For you
-  model's data (`learner_events`, `impressions`) and the article cache (`article_cache`). Schemas are
-  exported to `app/schemas`; each version bump adds a migration (version 2 adds `article_cache` with an
-  auto-migration) and a case in `data/local/MigrationTest.kt`, which builds the old version from its
+  model's data (`learner_events`, `impressions`), the article cache (`article_cache`) and the preview picture
+  lookups (`article_images`). Schemas are
+  exported to `shared/schemas`; each version bump adds a migration (version 2 adds `article_cache` with an
+  auto-migration, version 4 adds `article_images`) and a case in `data/local/MigrationTest.kt`, which builds the old version from its
   exported JSON and opens it with the current database.
 - **Article cache** (`ArticleCache`, `ArticleRepository`): reader copies from the Jina reader are kept in
   `article_cache` (URL, Markdown, fetch time, size), so a story opens without waiting for the network.
@@ -51,6 +53,25 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   - Database errors count as a cache miss; the cache never breaks the reader.
   - `cached(url)` (no network) lets `ReaderViewModel` show a cached article together with the story, with
     no Loading state. `isCached(url)` and `prefetch(url)` are used by the background prefetch (#332).
+- **Hero images** (task 2106; no UI uses it yet): `AppContainer.heroImages: HeroImageSource` finds the preview
+  picture of an article, `find(url)` (may use the network) and `cached(url)` (`Unknown`, `None`, `Found(url)`;
+  never the network). `HeroImageRepository` implements it.
+  - `PageImageApi` fetches the article page with GET over https only (an http article URL is `None`, no request),
+    10 s for the whole fetch. The body is read as a stream and dropped at `</head>` or after 512 KB. Only
+    `text/html` and `application/xhtml+xml`. Redirects are followed by hand (at most 5) and must stay on https.
+  - `HeroImageParser` reads the `<meta>` tags `og:image`, `og:image:url`, `og:image:secure_url` (property or
+    name, any attribute order, quotes and case), then `twitter:image`, `twitter:image:src`. The first non-empty
+    value of the first family that has one is used: it is HTML-unescaped, resolved against the final page URL,
+    upgraded to https, and is `None` for other schemes, `data:` URIs, values with spaces or brackets, `.svg`
+    and the generic pictures in `GenericHeroImages` (arxiv.org static logos, bearblog, claude.ai, w3.org).
+  - Remembered in `article_images` (page URL, nullable image URL, `checked_at`): found for 7 days, definite
+    "no picture" (no tags, HTTP 4xx, not HTML, redirect off https) for 24 hours; limits in `HeroImagePolicy`.
+    Network errors, timeouts, HTTP 408/429/5xx are not stored, but are not retried for 10 minutes (memory only).
+    At most 1000 rows, oldest first, enforced on every write and by `cleanup()`, which the prefetch run calls
+    next to `ArticleCache.cleanup()`. The prefetcher itself makes no lookups. SQLite errors count as a miss.
+  - At most 4 pages are fetched at once. Callers for the same URL share one request, which runs in the
+    repository's own scope: cancelling one caller does not fail the others; the request is cancelled when the
+    last caller leaves.
 - **Saved feed pages** (`PageSnapshots`, `FilePageSnapshots`): the first page of each feed and topic
   without a search is saved as JSON in `files/feed_pages/` after every successful load. When the network
   fails, `StoryRepository.feed` falls back to the in-memory page, then to this saved copy, and the feed
