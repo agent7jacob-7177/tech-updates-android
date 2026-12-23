@@ -66,7 +66,7 @@ class FakeAppRule : TestWatcher() {
     }
 
     /** The app's DataStore is a process-wide singleton that would leak between tests. */
-    private class InMemoryPreferences : DataStore<Preferences> {
+    internal class InMemoryPreferences : DataStore<Preferences> {
         override val data = MutableStateFlow(emptyPreferences())
 
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =

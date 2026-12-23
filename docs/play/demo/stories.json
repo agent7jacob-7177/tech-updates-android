@@ -7,7 +7,7 @@
       "url": "https://fernlab.example/9001",
       "author": "mossgarden",
       "points": 642,
-      "comments": 184,
+      "comments": 12,
       "hoursAgo": 3,
       "art": {
         "prompt": "a small handmade weather station with a tiny solar roof and spinning cup anemometer on a mossy garden post at sunrise, dew, shallow depth of field, editorial photo",
@@ -152,6 +152,33 @@
         "prompt": "a thin e-ink tablet with a blank grey screen leaning on a stone in a sunny meadow beside a small folding solar panel, product photo",
         "seed": 2121
       }
+    },
+    {
+      "id": "9013",
+      "title": "A small web server in 300 lines of C",
+      "url": "https://cobblestone.example/9013",
+      "author": "pebblecoder",
+      "points": 176,
+      "comments": 58,
+      "hoursAgo": 22
+    },
+    {
+      "id": "9014",
+      "title": "Why small teams ship faster than big ones",
+      "url": "https://workbench.example/9014",
+      "author": "quillhand",
+      "points": 154,
+      "comments": 131,
+      "hoursAgo": 26
+    },
+    {
+      "id": "9015",
+      "title": "Small habits that made my code reviews kinder",
+      "url": "https://softlight.example/9015",
+      "author": "marigold7",
+      "points": 139,
+      "comments": 47,
+      "hoursAgo": 30
     }
   ]
 }
