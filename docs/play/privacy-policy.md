@@ -20,6 +20,7 @@ There are no accounts, no ads and no analytics or crash-reporting in the app. We
 | Jina Reader (r.jina.ai) | The web address of an article, when you open it and when the app downloads the top 30 stories in the background; your IP address | To get a readable text copy of the article |
 | DuckDuckGo icon service (icons.duckduckgo.com) | The domain name of each story shown; your IP address | To show a small site icon |
 | Websites that host images inside articles | A normal image request; your IP address | To show images that are part of an article reader copy |
+| The websites of the stories you see (and the image hosts they use) | A request for the start of the article page, to find its preview image, and a request for that image; your IP address. This can happen for stories in your lists that you have not opened | To show a small image in the story list and a large one on the article page |
 | Your web browser | A web address, only when you tap Open original, Discuss on Hacker News or a link in Settings | To open the page in your browser |
 
 All of these connections use HTTPS. The app does not read your location, contacts, photos or any device or advertising identifier, and it asks for no runtime permissions. We do not control what these services keep. Their policies:
@@ -33,13 +34,14 @@ The browser you use to open links has its own privacy policy.
 
 ## What stays on your device
 
-The app stores the following only in its private storage on your phone: your Read later list and reading history (story titles, links and basic details), what the "For you" feature has learned from what you open, read and save, saved copies of the latest feeds, downloaded article text (kept up to 7 days), and your settings (theme, density, feed and topic, background-download switches). The "For you" model runs on the device and is not sent anywhere. We cannot see any of this.
+The app stores the following only in its private storage on your phone: your Read later list and reading history (story titles, links and basic details), what the "For you" feature has learned from what you open, read and save, saved copies of the latest feeds, downloaded article text (kept up to 7 days), the web addresses of story images (kept up to 7 days), a cache of images already shown, and your settings (theme, density, feed and topic, image and background-download switches). The "For you" model runs on the device and is not sent anywhere. We cannot see any of this.
 
 Android Auto Backup is enabled for the app (no exclusions are configured), so if you use Android's backup, Android may include this on-device data in your Google backup. That is handled by Google under your Google account, not by us.
 
 ## Your choices and deleting data
 
 - Turn off "Download articles in the background" in Settings to stop the automatic article downloads. They run on Wi-Fi unless you also allow mobile data.
+- Turn off "Show images" in Settings and the app stops contacting story websites for preview images. "Only on Wi-Fi" (on by default) limits this to Wi-Fi and other unmetered connections. Neither switch changes images inside an article you open.
 - "Reset learning" in Settings clears what For you has learned. "Clear all" in the Read list clears reading history. You can remove Read later items one by one.
 - Uninstalling the app, or clearing its storage in Android settings, removes all data the app stores on your device.
 - Because we hold no data about you, there is nothing for us to delete on our side. Requests to the third parties above go to them.
