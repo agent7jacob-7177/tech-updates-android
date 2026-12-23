@@ -10,6 +10,7 @@ import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.createAppDatabase
 import com.code7.techupdates.data.remote.HnApi
+import com.code7.techupdates.data.remote.PageImageApi
 import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.work.PrefetchScheduler
 import com.code7.techupdates.work.WorkManagerPrefetchScheduler
@@ -24,6 +25,7 @@ fun androidAppContainer(
     context: Context,
     createHnApi: () -> HnApi = { HnApi() },
     createReaderApi: () -> ReaderApi = { ReaderApi() },
+    createPageImageApi: () -> PageImageApi = { PageImageApi() },
     createDatabase: (Context) -> AppDatabase = ::createAppDatabase,
     createSettingsDataStore: (Context) -> DataStore<Preferences> = { it.settingsDataStore },
     createPageSnapshots: (Context) -> PageSnapshots = {
@@ -41,6 +43,7 @@ fun androidAppContainer(
         createNetworkStatus = { createNetworkStatus(appContext) },
         createHnApi = createHnApi,
         createReaderApi = createReaderApi,
+        createPageImageApi = createPageImageApi,
         versionLabel = versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
     )
 }

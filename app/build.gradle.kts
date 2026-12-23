@@ -90,6 +90,9 @@ android {
     // HTTP/reader fixtures and fakes live with the data tests in :shared; the UI and worker tests use them too.
     sourceSets["test"].resources.directories += "../shared/src/androidHostTest/resources"
     sourceSets["test"].kotlin.directories += "../shared/src/androidHostTest/fixtures"
+    // The invented stories, pictures, article and comments of the store screenshots (task 2110): read by
+    // the androidTest class StoreScreenshots straight from docs/play/demo, never packaged in the app.
+    sourceSets["androidTest"].assets.directories += "../docs/play/demo"
 }
 
 kotlin {

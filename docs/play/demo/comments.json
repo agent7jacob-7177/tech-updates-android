@@ -1,0 +1,95 @@
+{
+  "note": "Invented comments for story 9001 (task 2110). hoursAgo is relative to the time the screenshots are made.",
+  "comments": [
+    {
+      "id": 90011,
+      "author": "birchwood_ben",
+      "hoursAgo": 3,
+      "text": "<p>Eleven months on two AA cells is impressive. Did you measure the self-discharge of the batteries themselves? At that current it must be a big part of the budget.</p>",
+      "children": [
+        {
+          "id": 90012,
+          "author": "mossgarden",
+          "hoursAgo": 2,
+          "text": "<p>Thanks! I did. With alkaline cells it is about two percent a year, so it is small next to the 30 microamps. Lithium cells would last even longer but cost four times as much.</p>",
+          "children": [
+            {
+              "id": 90013,
+              "author": "birchwood_ben",
+              "hoursAgo": 2,
+              "text": "<p>Good to know, I will stick with alkaline for mine then.</p>",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": 90014,
+          "author": "nettlefield",
+          "hoursAgo": 2,
+          "text": "<p>Same experience here. Cheap alkaline cells are fine as long as the board really sleeps.</p>",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": 90015,
+      "author": "juniper_lane",
+      "hoursAgo": 3,
+      "text": "<p>The reed switch and counter chip is a lovely idea. I had always woken the whole processor for every turn and wondered why my batteries died in a month.</p>",
+      "children": [
+        {
+          "id": 90016,
+          "author": "mossgarden",
+          "hoursAgo": 3,
+          "text": "<p>That was exactly my first version too. The counter chip costs a few cents and saved me most of the power.</p>",
+          "children": [
+            {
+              "id": 90017,
+              "author": "juniper_lane",
+              "hoursAgo": 2,
+              "text": "<p>Ordering a few tonight. Would you share the part number?</p>",
+              "children": []
+            },
+            {
+              "id": 90018,
+              "author": "mossgarden",
+              "hoursAgo": 2,
+              "text": "<p>It is in the parts list on the project page, together with the wiring.</p>",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 90019,
+      "author": "cloudspotter",
+      "hoursAgo": 2,
+      "text": "<p>A tip from the sunny side of the street: a double layer of slats, like the old white weather screens, keeps the sensor much closer to the real air temperature than a single wall.</p>",
+      "children": [
+        {
+          "id": 90020,
+          "author": "mossgarden",
+          "hoursAgo": 1,
+          "text": "<p>I would like to try that in the next version. Do you know a good slat spacing?</p>",
+          "children": [
+            {
+              "id": 90021,
+              "author": "cloudspotter",
+              "hoursAgo": 1,
+              "text": "<p>About a centimetre, tilted downwards, worked well for me.</p>",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 90022,
+      "author": "thistle_and_thyme",
+      "hoursAgo": 1,
+      "text": "<p>Lovely write-up, and I enjoyed the dew story. My tomatoes would like a blanket alert too!</p>",
+      "children": []
+    }
+  ]
+}

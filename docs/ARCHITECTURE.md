@@ -166,6 +166,12 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 **On-device tests** (`./gradlew connectedDebugAndroidTest`)
 - Smoke tests of the main flows with the accessibility checks enabled (`app/src/androidTest`).
 
+**Store screenshots** (task 2110): the androidTest class `StoreScreenshots` (+ `DemoWorld`) runs the real `MainActivity` on
+an invented world from `docs/play/demo` (test assets, never in the app): canned HTTP for `HnApi`, `ReaderApi` and
+`PageImageApi` (`androidAppContainer(createPageImageApi = ...)`), Coil's singleton loader replaced by one that serves
+the generated pictures and icons, and every other request recorded and failing the test. It only runs with the
+instrumentation argument `storeScreenshots=true`, from `scripts/store-screenshots.sh` (see `docs/play/README.md`).
+
 **CI** (`.github/workflows`)
 - `ci.yml`: build, lint, ktlint, detekt, JVM tests and screenshot comparison; uploads the debug APK and,
   on a mismatch, the screenshot diffs.

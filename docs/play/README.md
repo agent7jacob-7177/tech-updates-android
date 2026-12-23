@@ -11,6 +11,26 @@
 | `fonts/` | Copies of the app's Inter and JetBrains Mono fonts (SIL OFL, see `docs/licenses/`) used by the HTML |
 | `icon-512.png` | 512x512 RGBA PNG of the adaptive launcher icon (background `#4F46E5` + white three-line foreground, full bleed, no mask) |
 
-Screenshots: produced separately (docs/play/screenshots/, other task)
 
 Open items for the owner are marked `UNVERIFIED` in the files. The main ones: `allowBackup` is true, and the Data safety answers rest on a judgement about third-party API traffic (see `data-safety.md` section 4).
+
+## Store screenshots with invented stories (task 2110)
+
+The phone screenshots in `screenshots/phone/` show an invented world: no real story, site, headline, article,
+person or favicon. Everything it needs is in `demo/`:
+
+| File | What it is |
+|---|---|
+| `demo/stories.json` | The invented stories (sites end in `.example`, a reserved domain), their ages (`hoursAgo`) and, for most, the prompt and seed of their picture |
+| `demo/images/<id>.jpg` | The generated 1200x630 pictures |
+| `demo/art.py` | Makes the pictures: FLUX.2 [klein] 4B in a local ComfyUI on `:8188`. `python3 docs/play/demo/art.py [id ...]` (all stories with an `art` entry, or only the given ids) |
+| `demo/article.md`, `demo/comments.json` | The article and the comment tree of story 9001 |
+
+To make the screenshots, start an emulator or connect a phone and run `scripts/store-screenshots.sh [adb-serial]`. It
+builds and installs the debug and test APKs, puts the device at 1080x1920, 440 dpi with a demo-mode status bar (12:00,
+full battery and Wi-Fi, no notifications), runs the androidTest class `StoreScreenshots` (`app/src/androidTest`) with
+`-e storeScreenshots true`, converts the PNGs to RGB without alpha, writes `screenshots/phone/` and `CHECK.txt`, and
+resets demo mode, size and density, also on failure. Without that argument the class is skipped, so the normal
+emulator CI job does not run it. The test serves the stories through canned HTTP and a Coil fetcher; a request for
+anything else fails the test. The demo files are test assets only (`assets.srcDir`), never part of the app.
+Look at every PNG afterwards. The tablet sets (`tablet7/`, `tablet10/`) are not made this way yet.
