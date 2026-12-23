@@ -19,6 +19,29 @@ tags:
     visible:
       id: "reader-share"
     timeout: 60000
+# The reader service refuses some sites for a while: there is no article to finish then, so take the next one.
+- extendedWaitUntil:
+    visible: "Reading progress"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Couldn't fetch the article text.*"
+    commands:
+      - tapOn:
+          id: "reader-back"
+      - copyTextFrom:
+          text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+          index: 1
+      - runScript:
+          file: scripts/remember-title.js
+          env:
+            NAME: article
+      - tapOn:
+          text: ${output.article}
+      - extendedWaitUntil:
+          visible: "Reading progress"
+          timeout: 60000
+      - assertNotVisible: "Couldn't fetch the article text.*"
 # A plain wait: the text is never on screen, so this only runs out its timeout.
 - extendedWaitUntil:
     visible: "never shown, just waiting"
