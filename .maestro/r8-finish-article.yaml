@@ -103,16 +103,16 @@ tags:
     when:
       platform: Android
     commands:
-      - back
-      - waitForAnimationToEnd:
-          timeout: 3000
-      # Chrome sometimes shows a one-time tip, invisible to Maestro, which takes the first Back.
-      - runFlow:
-          when:
+      # Chrome's one-time tips and the site's own prompts (notifications, consent) each take a Back.
+      - repeat:
+          times: 5
+          while:
             notVisible:
               id: "reader-back"
           commands:
             - back
+            - waitForAnimationToEnd:
+                timeout: 3000
 - runFlow:
     when:
       platform: iOS
