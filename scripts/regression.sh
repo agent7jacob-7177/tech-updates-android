@@ -68,6 +68,9 @@ wait_device() {
 if [ "$PLATFORM" = android ]; then
   wait_device
   adb ${DEVICE:+-s "$DEVICE"} shell cmd connectivity airplane-mode disable < /dev/null > /dev/null 2>&1 || true
+  # R11 opens a web reader link: without this Chrome takes it (the choice is lost when the app is uninstalled).
+  adb ${DEVICE:+-s "$DEVICE"} shell pm set-app-links-user-selection --user 0 --package com.code7.techupdates true \
+    agent7jacob-7177.github.io < /dev/null > /dev/null 2>&1 || true
 fi
 
 # Warm-up: the first driver start is slow and flaky.
