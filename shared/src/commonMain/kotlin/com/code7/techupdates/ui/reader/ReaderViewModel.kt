@@ -87,7 +87,7 @@ class ReaderViewModel(
      */
     fun onReachedEnd() {
         val state = uiState.value
-        if (state.story == null || state.body !is ReaderBody.Ready || state.isRead) return
+        if (state.story == null || !state.body.canBeFinished || state.isRead) return
         if (nowMillis() - openedAt <= Reading.markReadDelayMillis(contentWords)) return
         markRead(ReadHow.AUTO)
     }

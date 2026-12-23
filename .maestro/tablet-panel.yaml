@@ -2,10 +2,15 @@
 # tab keeps its own story. Maestro's PORTRAIT is the natural orientation, so on a portrait-native tablet this flow
 # has to run with the tablet on its side (use tu_tablet35 or an iPad in landscape).
 appId: com.code7.techupdates
+env:
+  # The orientation with the wide window: natural on tu_tablet35, a quarter turn on an iPad (scripts/regression.sh).
+  WIDE: ${WIDE || "PORTRAIT"}
 tags:
   - tablet
+onFlowComplete:
+  - setOrientation: PORTRAIT
 ---
-- setOrientation: PORTRAIT
+- setOrientation: ${WIDE}
 - runFlow: subflows/fresh-start.yaml
 - runFlow: subflows/wait-feed.yaml
 

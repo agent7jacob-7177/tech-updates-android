@@ -34,6 +34,26 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "Reading progress"
     timeout: 60000
+# The reader service refuses some sites for a while: such an article has no text to keep, so take the next one.
+- runFlow:
+    when:
+      visible: "Couldn't fetch the article text.*"
+    commands:
+      - tapOn:
+          id: "reader-back"
+      - copyTextFrom:
+          text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+          index: 1
+      - runScript:
+          file: scripts/remember-title.js
+          env:
+            NAME: article
+      - tapOn:
+          text: ${output.article}
+      - extendedWaitUntil:
+          visible: "Reading progress"
+          timeout: 60000
+      - assertNotVisible: "Couldn't fetch the article text.*"
 - swipe:
     start: "50%, 70%"
     end: "50%, 40%"

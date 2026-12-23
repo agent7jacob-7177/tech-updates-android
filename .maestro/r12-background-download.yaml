@@ -9,7 +9,9 @@ tags:
     id: "nav-settings"
 - scrollUntilVisible:
     element:
-      id: "settings-background-download"
+      id: "settings-mobile-data"
+    visibilityPercentage: 100
+    timeout: 90000
 # Downloads are on after a fresh install, Wi-Fi only.
 - assertVisible:
     id: "settings-background-download"
@@ -34,7 +36,9 @@ tags:
     id: "nav-settings"
 - scrollUntilVisible:
     element:
-      id: "settings-background-download"
+      id: "settings-mobile-data"
+    visibilityPercentage: 100
+    timeout: 90000
 - assertVisible:
     id: "settings-background-download"
     checked: false

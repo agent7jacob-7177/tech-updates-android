@@ -26,10 +26,23 @@ tags:
     id: "comments-header"
 - extendedWaitUntil:
     visible:
-      id: "reader-comments"
+      id: "reader-share"
     timeout: 60000
-- tapOn:
-    id: "reader-comments"
+# A story with a link has a comments button; for a text post the main button opens the discussion.
+- runFlow:
+    when:
+      notVisible:
+        id: "reader-comments"
+    commands:
+      - tapOn:
+          id: "reader-primary"
+- runFlow:
+    when:
+      visible:
+        id: "reader-comments"
+    commands:
+      - tapOn:
+          id: "reader-comments"
 - extendedWaitUntil:
     visible:
       id: "comments-header"

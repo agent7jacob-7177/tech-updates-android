@@ -6,8 +6,8 @@
 # (maestro test -e TALL=PORTRAIT -e WIDE=LANDSCAPE_LEFT ...), the defaults are those of tu_tablet35.
 appId: com.code7.techupdates
 env:
-  TALL: LANDSCAPE_LEFT
-  WIDE: PORTRAIT
+  TALL: ${TALL || "LANDSCAPE_LEFT"}
+  WIDE: ${WIDE || "PORTRAIT"}
 tags:
   - tablet
 onFlowComplete:
