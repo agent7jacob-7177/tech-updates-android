@@ -218,7 +218,7 @@ class HeroImageRepositoryTest {
             val repo = repo()
             val a = async { repo.find(PAGE) }
             val b = async { repo.find(PAGE) }
-            waitUntil { requests.size == 1 }
+            waitUntil { requests.size == 1 && repo.waiters(PAGE) == 2 }
             gate.complete(Unit)
             assertEquals(listOf(IMAGE, IMAGE), listOf(a.await(), b.await()))
             assertEquals(1, requests.size)
@@ -235,7 +235,7 @@ class HeroImageRepositoryTest {
             val repo = repo()
             val a = async { repo.find(PAGE) }
             val b = async { repo.find(PAGE) }
-            waitUntil { requests.size == 1 }
+            waitUntil { requests.size == 1 && repo.waiters(PAGE) == 2 }
             a.cancelAndJoin()
             gate.complete(Unit)
             assertEquals(IMAGE, b.await())
@@ -322,11 +322,10 @@ class HeroImageRepositoryTest {
             assertEquals(HeroImageLookup.Unknown, repo.cached(PAGE))
             assertEquals(IMAGE, repo.find(PAGE))
             repo.cleanup()
-            repo.clear()
             assertEquals(0, db.articleImageDao().count())
         }
 
-    private suspend fun waitUntil(condition: () -> Boolean) {
+    private suspend fun waitUntil(condition: suspend () -> Boolean) {
         while (!condition()) delay(1)
     }
 

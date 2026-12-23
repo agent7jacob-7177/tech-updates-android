@@ -83,7 +83,7 @@ The article page may show the story's preview picture above the title (`ui/reade
 `hero-images` screens 5 and 6). It is only drawn when `LocalHeroImages` is provided (the app does, tests and previews do
 not), "Show images" allows it, and the picture has loaded.
 
-- 188dp high, edge to edge in the reading column (it cancels the column's 20dp side and 18dp top padding), crop to
+- 1200:630 (the usual share picture shape, 188dp high on a 360dp phone), at most 300dp high, edge to edge in the reading column (it cancels the column's 20dp side and 18dp top padding), crop to
   fill, 16dp gap below. It is part of the scrolling article and follows both pull gestures.
 - Wide windows keep the 720dp `ReadingMaxWidth` column and the picture gets 16dp corners; on phones it has none.
 - Shown only after the bitmap has loaded, with a 150ms fade (none under `rememberReduceMotion()`). While loading, with no

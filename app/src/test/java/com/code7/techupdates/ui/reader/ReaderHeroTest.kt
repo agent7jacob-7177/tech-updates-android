@@ -104,7 +104,8 @@ class ReaderHeroTest {
         val hero = compose.onNodeWithTag(HERO).getBoundsInRoot()
         assertEquals(0.dp, hero.left)
         assertEquals(393.dp, hero.width)
-        assertEquals(188.dp, hero.height)
+        // 1200x630 across 393 dp, at two pixels per dp.
+        assertEquals(206.5.dp, hero.height)
         assertEquals(columnTop, hero.top)
         assertEquals(hero.bottom + 16.dp, compose.onNodeWithText("A new compiler").getBoundsInRoot().top)
     }
@@ -117,7 +118,7 @@ class ReaderHeroTest {
         // xhdpi: two pixels per dp.
         val size = HeroPictures.requests.first { it.first == HeroPictures.URL }.second
         assertEquals(Dimension(786), size.width)
-        assertEquals(Dimension(376), size.height)
+        assertEquals(Dimension(413), size.height)
     }
 
     @Test

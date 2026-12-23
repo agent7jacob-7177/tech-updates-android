@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
@@ -37,11 +38,17 @@ import com.code7.techupdates.ui.common.ReadingMaxWidth
 import com.code7.techupdates.ui.components.HeroImageState
 import com.code7.techupdates.ui.components.rememberHeroImage
 import com.code7.techupdates.ui.components.rememberReduceMotion
+import kotlin.math.roundToInt
 
 /** The article page's picture (task 2108): geometry and limits in one place. */
 internal object ReaderHeroSpec {
     const val TAG = "reader-hero"
-    val Height = 188.dp
+
+    /** The shape sites make their share pictures in (1200x630), so text on them is not cut off. */
+    const val ASPECT = 1200f / 630f
+
+    /** Wide columns stop here, so the title stays on screen in landscape. */
+    val MaxHeight = 300.dp
     val GapBelow = 16.dp
     val WideCorners = 16.dp
 
@@ -84,13 +91,16 @@ internal class ReaderHero(
     }
 }
 
+private fun Density.heroHeightPx(widthPx: Int): Int =
+    minOf((widthPx / ReaderHeroSpec.ASPECT).roundToInt(), ReaderHeroSpec.MaxHeight.roundToPx())
+
 /** Fills the column and its padding, as the first thing in it, taking up only the height below the padding. */
 private fun Modifier.cancelColumnPadding(): Modifier =
     layout { measurable, constraints ->
         val side = ReaderHeroSpec.ColumnSidePadding.roundToPx()
         val top = ReaderHeroSpec.ColumnTopPadding.roundToPx()
         val width = constraints.maxWidth + 2 * side
-        val height = ReaderHeroSpec.Height.roundToPx()
+        val height = heroHeightPx(width)
         val placeable = measurable.measure(Constraints.fixed(width, height))
         layout(constraints.maxWidth, height - top) { placeable.place(-side, -top) }
     }
@@ -111,7 +121,7 @@ internal fun rememberReaderHero(
     if (found == null || columnWidthPx <= 0) return null
     val density = LocalDensity.current
     val widthPx = columnWidthPx + with(density) { 2 * ReaderHeroSpec.ColumnSidePadding.roundToPx() }
-    val heightPx = with(density) { ReaderHeroSpec.Height.roundToPx() }
+    val heightPx = with(density) { heroHeightPx(widthPx) }
     val request =
         ImageRequest
             .Builder(LocalPlatformContext.current)
