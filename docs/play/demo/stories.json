@@ -1,0 +1,157 @@
+{
+  "note": "Invented stories, sites and people for the store screenshots; .example is a reserved domain. Pictures are AI generated (art.py).",
+  "stories": [
+    {
+      "id": "9001",
+      "title": "A pocket weather station that runs for a year on two AA batteries",
+      "url": "https://fernlab.example/9001",
+      "author": "mossgarden",
+      "points": 642,
+      "comments": 184,
+      "hoursAgo": 3,
+      "art": {
+        "prompt": "a small handmade weather station with a tiny solar roof and spinning cup anemometer on a mossy garden post at sunrise, dew, shallow depth of field, editorial photo",
+        "seed": 2110
+      }
+    },
+    {
+      "id": "9002",
+      "title": "Teaching a small language model to say \"I don't know\"",
+      "url": "https://quietmodels.example/9002",
+      "author": "lanternfish",
+      "points": 511,
+      "comments": 203,
+      "hoursAgo": 5,
+      "art": {
+        "prompt": "abstract editorial illustration of a small glowing paper lantern shaped like a neural network floating in a dark blue library, warm light",
+        "seed": 2111
+      }
+    },
+    {
+      "id": "9003",
+      "title": "Ask HN: What small tool do you use every single day?",
+      "url": "",
+      "author": "teacup_dev",
+      "points": 438,
+      "comments": 512,
+      "hoursAgo": 6
+    },
+    {
+      "id": "9004",
+      "title": "We rewrote our build system in a weekend and kept it",
+      "url": "https://tinyforge.example/9004",
+      "author": "anvilbird",
+      "points": 397,
+      "comments": 156,
+      "hoursAgo": 8,
+      "art": {
+        "prompt": "a tidy wooden workbench seen from above with neatly arranged hand tools, a small wooden model house half built, wood shavings, warm light, overhead photo",
+        "seed": 4104
+      }
+    },
+    {
+      "id": "9005",
+      "title": "Mapping the night sky with a phone and a cardboard tube",
+      "url": "https://starlane.example/9005",
+      "author": "nightheron",
+      "points": 356,
+      "comments": 74,
+      "hoursAgo": 9,
+      "art": {
+        "prompt": "a cardboard tube telescope on a tripod on a hilltop under the milky way, deep blue night, long exposure photograph",
+        "seed": 2114
+      }
+    },
+    {
+      "id": "9006",
+      "title": "A visual guide to how memory allocators work",
+      "url": "https://byteatlas.example/9006",
+      "author": "pagefault",
+      "points": 334,
+      "comments": 61,
+      "hoursAgo": 11,
+      "art": {
+        "prompt": "colourful stacked translucent glass blocks of different sizes neatly packed in a grid tray, top view, bright studio photo, purple teal and orange",
+        "seed": 2115
+      }
+    },
+    {
+      "id": "9007",
+      "title": "Passkeys explained with nothing but door locks",
+      "url": "https://safeharbor.example/9007",
+      "author": "brasskey",
+      "points": 301,
+      "comments": 142,
+      "hoursAgo": 12,
+      "art": {
+        "prompt": "a neat row of three antique brass door knobs with simple round escutcheon plates on a deep teal wooden door, one brass key hanging from a hook beside them, soft side light, product photo",
+        "seed": 4107
+      }
+    },
+    {
+      "id": "9008",
+      "title": "Growing tomatoes with a neural network and a webcam",
+      "url": "https://greenloop.example/9008",
+      "author": "tomatillo",
+      "points": 287,
+      "comments": 98,
+      "hoursAgo": 14,
+      "art": {
+        "prompt": "ripe red tomatoes on the vine in a sunny greenhouse with a small round camera on a wooden stake, editorial photo",
+        "seed": 2117
+      }
+    },
+    {
+      "id": "9009",
+      "title": "Show HN: A font editor that fits in 64 kilobytes",
+      "url": "https://glyphworks.example/9009",
+      "author": "serifina",
+      "points": 264,
+      "comments": 87,
+      "hoursAgo": 15,
+      "art": {
+        "prompt": "a rubber ink roller with indigo ink rolling a smooth stripe of paint across thick white paper on a print shop table, coral ink stripe beside it, overhead photo",
+        "seed": 4109
+      }
+    },
+    {
+      "id": "9010",
+      "title": "The quiet return of the mechanical keyboard kit",
+      "url": "https://keycraft.example/9010",
+      "author": "clackety",
+      "points": 243,
+      "comments": 119,
+      "hoursAgo": 17,
+      "art": {
+        "prompt": "close-up of a mechanical keyboard with blank pastel keycaps, soft morning window light, shallow depth of field photo",
+        "seed": 2119
+      }
+    },
+    {
+      "id": "9011",
+      "title": "How a library catalogued two million maps with open source",
+      "url": "https://oldmaps.example/9011",
+      "author": "cartograph",
+      "points": 221,
+      "comments": 45,
+      "hoursAgo": 19,
+      "art": {
+        "prompt": "rolled antique paper maps and a brass compass on a large oak table in a sunlit archive, editorial photo",
+        "seed": 2120
+      }
+    },
+    {
+      "id": "9012",
+      "title": "Linux on a solar-powered e-ink tablet",
+      "url": "https://paperlight.example/9012",
+      "author": "inkwell",
+      "points": 208,
+      "comments": 66,
+      "hoursAgo": 20,
+      "art": {
+        "prompt": "a thin e-ink tablet with a blank grey screen leaning on a stone in a sunny meadow beside a small folding solar panel, product photo",
+        "seed": 2121
+      }
+    }
+  ]
+}
