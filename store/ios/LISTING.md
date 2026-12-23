@@ -1,7 +1,7 @@
 # App Store listing draft: Code7 Tech Updates (iOS)
 
 Status: **Approved by Jacob as drafted (task 1001, note N118, 2026-12-13), with the conservative App Privacy answer.** Not yet entered in App Store Connect. App Store version: **1.0.0** (first App Store version, Jacob 2026-12-13; Android stays 0.1.0).
-**2026-12-23:** the description gained the story pictures, the iPad layout and the picture requests to news sites; these lines wait for Jacob's OK.
+**2026-12-23:** the description gained the story pictures, the iPad layout and the picture requests to news sites. Approved by Jacob the same day, with the age-rating answers below. App Store submission stays 2027-01-15.
 Task #242 (tech-updates phase "4 iOS App Store"). Bundle ID `com.code7.techupdates`, app record "Code7 Tech Updates" (SKU `techupdates-ios`). Character counts computed with
 Python `len()`; every text field below is ASCII, so Apple's counts match.
 Source copy: `docs/play/listing.md` (Play listing), adapted for iOS (no Android-only features, "iPhone and iPad").
