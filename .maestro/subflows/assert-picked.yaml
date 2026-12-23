@@ -1,4 +1,4 @@
-# The row ROW is (PICKED: true) or is not (false) the story shown in the discussion panel. Android reports the selected
+# The row ROW is the story shown in the discussion panel. Android reports the selected
 # state of a row that is not a tab as "checked", iOS as "selected".
 appId: com.code7.techupdates
 ---
@@ -8,11 +8,11 @@ appId: com.code7.techupdates
     commands:
       - assertVisible:
           id: ${ROW}
-          checked: ${PICKED}
+          checked: true
 - runFlow:
     when:
       platform: iOS
     commands:
       - assertVisible:
           id: ${ROW}
-          selected: ${PICKED}
+          selected: true

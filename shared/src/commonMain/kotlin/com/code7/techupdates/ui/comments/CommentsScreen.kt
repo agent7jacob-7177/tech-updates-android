@@ -181,7 +181,8 @@ private fun LazyListScope.threadItems(
         is CommentsContent.Ready -> {
             item(key = "summary") {
                 Column {
-                    CommentCount(content.total)
+                    // The story's total, as in the header and the lists; the thread itself leaves out deleted comments.
+                    CommentCount(maxOf(content.total, state.story?.numComments ?: 0))
                     ThreadDivider()
                 }
             }

@@ -33,12 +33,10 @@ tags:
     file: subflows/assert-picked.yaml
     env:
       ROW: news-item-1
-      PICKED: true
 - runFlow:
-    file: subflows/assert-picked.yaml
+    file: subflows/assert-not-picked.yaml
     env:
       ROW: news-item-0
-      PICKED: false
 - assertVisible:
     id: "discussion-title"
 - assertVisible:
@@ -55,12 +53,10 @@ tags:
     file: subflows/assert-picked.yaml
     env:
       ROW: news-item-2
-      PICKED: true
 - runFlow:
-    file: subflows/assert-picked.yaml
+    file: subflows/assert-not-picked.yaml
     env:
       ROW: news-item-1
-      PICKED: false
 - takeScreenshot: tablet-panel-thread
 
 # The article button opens the full-screen reader; back returns to the same panel and list.
@@ -82,7 +78,6 @@ tags:
     file: subflows/assert-picked.yaml
     env:
       ROW: news-item-2
-      PICKED: true
 
 # Each tab has its own story: For you starts empty, News keeps its pick.
 - tapOn:
@@ -100,8 +95,7 @@ tags:
 - assertVisible:
     id: "discussion-empty"
 - runFlow:
-    file: subflows/assert-picked.yaml
+    file: subflows/assert-not-picked.yaml
     env:
       ROW: news-item-2
-      PICKED: false
 - takeScreenshot: tablet-panel-closed
