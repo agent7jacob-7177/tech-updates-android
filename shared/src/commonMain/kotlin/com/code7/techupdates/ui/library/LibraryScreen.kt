@@ -218,7 +218,7 @@ private fun LibraryTabs(
         items = tabTitles,
         selected = selectedIndex,
         onSelect = { onSelect(LibraryTab.entries[it]) },
-        modifier = Modifier.contentWidth(),
+        modifier = Modifier.contentWidth().padding(horizontal = 16.dp),
         badges = badgeLabels,
         testIds = LibraryTab.entries.map { "library-tab-${it.name.lowercase()}" },
     )

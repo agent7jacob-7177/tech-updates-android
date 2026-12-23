@@ -173,16 +173,32 @@ private fun SearchField(
     val hint = stringResource(Res.string.feed_search_hint)
     // Opening on an existing search puts the caret after it.
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    // Edits reported through [onTextChange] that have not come back as [text] yet, oldest first.
+    val reported = remember { mutableListOf<String>() }
+    val edit: (TextFieldValue) -> Unit = {
+        val changed = it.text != value.text
+        value = it
+        if (changed) {
+            reported += it.text
+            onTextChange(it.text)
+        }
+    }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    // The field owns what is typed: [text] comes back late, and drawing it would wipe letters typed meanwhile.
+    // Only a text that was not typed here (a search changed from outside) replaces it.
+    LaunchedEffect(text) {
+        val echo = reported.indexOf(text)
+        if (echo >= 0) {
+            reported.subList(0, echo + 1).clear()
+        } else if (text != value.text) {
+            reported.clear()
+            value = TextFieldValue(text, TextRange(text.length))
+        }
+    }
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         BasicTextField(
-            value = value.copy(text = text),
-            onValueChange = {
-                // [text] may lag behind fast edits, so compare with the last edit too.
-                val changed = it.text != text || it.text != value.text
-                value = it
-                if (changed) onTextChange(it.text)
-            },
+            value = value,
+            onValueChange = edit,
             singleLine = true,
             textStyle = SearchTextStyle.copy(color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
@@ -193,11 +209,11 @@ private fun SearchField(
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
                     .testTag("$testPrefix-search-field"),
-            decorationBox = { input -> SearchFieldFrame(hint.takeIf { text.isEmpty() }, input) },
+            decorationBox = { input -> SearchFieldFrame(hint.takeIf { value.text.isEmpty() }, input) },
         )
-        if (text.isNotEmpty()) {
+        if (value.text.isNotEmpty()) {
             ClearButton(
-                onClick = { onTextChange("") },
+                onClick = { edit(TextFieldValue()) },
                 modifier = Modifier.align(Alignment.CenterEnd).testTag("$testPrefix-search-clear"),
             )
         }

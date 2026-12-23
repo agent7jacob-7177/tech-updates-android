@@ -98,18 +98,28 @@ tags:
 - tapOn:
     text: "No thanks"
     optional: true
-# Back closes the Custom Tab on Android; on iOS the app is brought forward again.
+# Back closes the Custom Tab on Android; on iOS the page is a Safari sheet inside the app, with a Close button.
 - runFlow:
     when:
       platform: Android
     commands:
-      - back
+      # Chrome's one-time tips and the site's own prompts (notifications, consent) each take a Back.
+      - repeat:
+          times: 5
+          while:
+            notVisible:
+              id: "reader-back"
+          commands:
+            - back
+            - waitForAnimationToEnd:
+                timeout: 3000
 - runFlow:
     when:
       platform: iOS
     commands:
-      - launchApp:
-          stopApp: false
+      - tapOn:
+          text: "Close"
+          index: 0
 - tapOn:
     id: "reader-back"
 - extendedWaitUntil:

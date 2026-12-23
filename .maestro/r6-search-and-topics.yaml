@@ -1,4 +1,4 @@
-# R6. Search and filter by topic.
+# R6. Search and filter by topic. A chosen chip is "checked" on Android and "selected" on iOS.
 appId: com.code7.techupdates
 tags:
   - full
@@ -27,9 +27,20 @@ tags:
 - tapOn:
     id: "news-tab-latest"
 - runFlow: subflows/wait-feed.yaml
-- assertVisible:
-    id: "news-topic-ai"
-    checked: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: "news-topic-ai"
+          checked: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: "news-topic-ai"
+          selected: true
 
 # A nonsense word shows the empty state; closing search restores the list.
 - tapOn:
@@ -80,14 +91,36 @@ tags:
     id: "foryou-search-close"
 - tapOn:
     id: "foryou-topic-security"
-- assertVisible:
-    id: "foryou-topic-security"
-    checked: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: "foryou-topic-security"
+          checked: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: "foryou-topic-security"
+          selected: true
 - tapOn:
     id: "nav-news"
-- assertVisible:
-    id: "news-topic-ai"
-    checked: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: "news-topic-ai"
+          checked: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: "news-topic-ai"
+          selected: true
 - assertVisible:
     id: "news-tab-latest"
     selected: true
@@ -99,6 +132,17 @@ tags:
 - assertVisible:
     id: "news-tab-latest"
     selected: true
-- assertVisible:
-    id: "news-topic-ai"
-    checked: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: "news-topic-ai"
+          checked: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: "news-topic-ai"
+          selected: true

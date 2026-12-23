@@ -24,6 +24,7 @@ Things that CONTRADICT or qualify a naive "data never leaves the device / nothin
 | `r.jina.ai` (Jina Reader, HTTPS) | `S/data/remote/ReaderApi.kt:130` base; `:100` `client.get(baseUrl + url)` | **The full URL of the article page**, appended to the path. No cookies, no account. IP and User-Agent as above. | When the user opens an article without a cached copy; background prefetch of top 30 (`ArticlePrefetcher.kt:77-86`). |
 | `icons.duckduckgo.com` (HTTPS) | `S/ui/feed/FeedUiState.kt:39`, `S/ui/reader/ReaderUiState.kt:47`; loaded in `S/ui/components/Favicon.kt:58` | The **domain** of each displayed story (`/ip3/<domain>.ico`). | Whenever a story row, reader header or discussion header is shown. |
 | Arbitrary article image hosts (HTTPS) | `S/ui/reader/ReaderMarkdown.kt:57` | Standard image GET (IP, User-Agent, Referer-less) | When a reader copy contains images. |
+| Story websites and their image hosts (HTTPS only) | `S/data/remote/PageImageApi.kt` (start of the page, up to `</head>` or 512 KB), `S/ui/components/StoryRowPicture.kt`, `S/ui/reader/ReaderHero.kt` (the picture) | Plain GETs of the article page and of its `og:image` / `twitter:image` picture (IP, User-Agent). No cookies kept, no identifiers | **For each story row on screen in Comfortable density, also stories the user never opens**, and on the article page. Only while "Show images" is on and, with "Only on Wi-Fi" (default on), on an unmetered network. Never in the background. |
 | Browser (Chrome Custom Tab or any browser) | `shared/src/androidMain/kotlin/com/code7/techupdates/ui/common/PlatformActions.android.kt:27-34` | Opens http(s) URLs only (`safeUrl`), in the user's browser, on explicit tap ("Open original", "Discuss on HN", Settings links). Leaves the app; the browser's own privacy rules apply. | User tap. |
 | Share sheet | `PlatformActions.android.kt:45-60` | `ACTION_SEND` text of a story to an app the user picks. | User tap. |
 | Deep link (inbound only) | `A/AndroidManifest.xml:24-37` | Receives `https://agent7jacob-7177.github.io/code7/#story/<id>`; sends nothing. | External tap. |
@@ -57,6 +58,7 @@ All in the app's private storage.
 | Reading history (same snapshot + read-at + how it was marked) | table `read_history` | `Entities.kt:49` |
 | Learner events (kind, story snapshot, time) and impressions (which stories were shown, count, time) used by the For you model | tables `learner_events`, `impressions` | `Entities.kt:58,71`; reset: `S/data/RoomLearnerStore.kt:67` |
 | Article reader copies (Markdown, 7-day freshness, <=300 entries, <=20 MB) | table `article_cache` | `Entities.kt:83`, `S/data/ArticleCache.kt:10-16` |
+| Preview picture addresses (article URL, picture URL or none, time; 7 days, or 24 h for none; at most 1000) | table `article_images` | `Entities.kt`, `S/data/HeroImages.kt` |
 | Last feed pages for offline start | `files/feed_pages` | `A/java/com/code7/techupdates/AndroidAppContainer.kt:29` |
 | Settings: selected feed, topic, theme, dynamic colour, density, background-download switches | DataStore `settings` | `S/data/local/SettingsStore.kt:145-151` |
 | Image cache for icons/article images | Coil default in-memory and disk cache (no custom ImageLoader in code) | `Favicon.kt:58` |
@@ -123,7 +125,7 @@ For every type not listed: **Not collected, not shared.**
 | Category > Type | Collected | Shared | Ephemeral | Required or optional | Purposes |
 |---|---|---|---|---|---|
 | App activity > **In-app search history** | Yes | No | No (third-party retention unknown) | Required (search is not skippable when used; the user chooses whether to search) | App functionality |
-| Web browsing > **Web browsing history** | Yes | No (see section 4 for the stricter alternative: Yes) | No | Required (article opening and the default-on prefetch; prefetch can be switched off in Settings) | App functionality |
+| Web browsing > **Web browsing history** | Yes | No (see section 4 for the stricter alternative: Yes) | No | Required (article opening and the default-on prefetch; prefetch can be switched off in Settings). Since task 2106 also the preview images: the app asks the websites of listed stories directly, default on, "Show images" switches it off. Same data type, so the form's answers do not change | App functionality |
 | App activity > App interactions, Other user-generated content, Other actions | No | No | n/a | n/a | n/a. Opens, saves, read marks stay in the on-device Room DB (`Entities.kt`), never transmitted. |
 | Device or other IDs | No | No | n/a | n/a | No identifier is read or sent. |
 | Location (approximate/precise) | No | No | n/a | n/a | No permission, no geolocation code. IP address is not used to derive location. |

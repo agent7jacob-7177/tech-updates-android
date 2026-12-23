@@ -120,3 +120,5 @@ tags:
 - scrollUntilVisible:
     element:
       text: "code7/updates · .*"
+    # Two looks at the screen take about 20 s on iOS.
+    timeout: 90000
