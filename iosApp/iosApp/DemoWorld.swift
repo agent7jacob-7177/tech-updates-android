@@ -83,7 +83,7 @@ final class DemoWorld: @unchecked Sendable {
                     if let story = shared(id) { try await container.learnerStore.record(kind: .open, story: story) }
                 }
                 for id in Self.savedIDs {
-                    if let story = shared(id) { _ = try await container.libraryRepository.toggleLater(story: story, saved: true) }
+                    if let story = shared(id) { _ = try await container.libraryRepository.toggleLater(story: story, on: true) }
                 }
                 NSLog("DemoWorld seeded")
             } catch {
