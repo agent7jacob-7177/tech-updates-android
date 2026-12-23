@@ -158,6 +158,19 @@ class CommentsViewModel(
     companion object {
         private const val MILLIS_PER_SECOND = 1000L
 
+        /** A model for [storyId] that does not read it from the navigation arguments (the panel of wide windows). */
+        fun factoryFor(storyId: String) =
+            viewModelFactory {
+                initializer {
+                    val container = AppGraph.container
+                    CommentsViewModel(
+                        storyId = storyId,
+                        source = container.storyRepository,
+                        moderation = container.commentModeration,
+                    )
+                }
+            }
+
         val Factory =
             viewModelFactory {
                 initializer {

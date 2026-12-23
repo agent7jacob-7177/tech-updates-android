@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.AnnotatedString
@@ -65,6 +66,7 @@ import com.code7.techupdates.resources.story_row_points
 import com.code7.techupdates.resources.story_row_why
 import com.code7.techupdates.resources.story_row_why_mark
 import com.code7.techupdates.resources.story_row_why_separator
+import com.code7.techupdates.ui.discussion.isPicked
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -115,7 +117,9 @@ fun StoryRow(
         )
     val colors = MaterialTheme.colorScheme
     val rowActions = LocalRowActions.current
-    Column(modifier.fillMaxWidth().background(colors.surface)) {
+    // Only a list with the discussion panel beside it has a picked story; elsewhere the row has no selected state.
+    val picked = isPicked(story.id)
+    Column(modifier.fillMaxWidth().background(if (picked == true) colors.surfaceContainerHigh else colors.surface)) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -123,7 +127,9 @@ fun StoryRow(
                     contentDescription = description
                     if (testId != null) testTag = testId
                     if (rowActions.isNotEmpty()) customActions = rowActions
+                    if (picked != null) selected = picked
                 }.clickable(onClickLabel = stringResource(Res.string.story_row_open), onClick = onOpen)
+                .then(if (picked == true) Modifier.pickedIndicator(colors.primary) else Modifier)
                 .padding(start = 16.dp),
         ) {
             if (rank != null) {

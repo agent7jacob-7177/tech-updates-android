@@ -21,7 +21,11 @@ unless a platform note says otherwise.
   (**Expanded**, 1080x600 dp and up) a 280 dp sidebar replaces it, with the destinations, the feeds, the library lists
   and the topics, and the screens drop their wordmark, feed control, topic chips and library tabs. The test tags stay
   the same, on the sidebar's rows: `nav-*`, `news-tab-*`, `library-tab-*`, `news-topic-*` (`foryou-topic-*` while
-  For you is open). A phone on its side is not Expanded.
+  For you is open). A phone on its side is not Expanded. At Expanded size News, For you and Library also have a
+  discussion panel at the right (420 dp, 360 dp on windows narrower than about 1140 dp): a tap on a row or its comments
+  button shows the story's discussion there instead of opening a screen, and the article opens from the panel's
+  "Read article" button (`discussion-open-article`). Panel tags: `discussion-panel`, `discussion-empty`,
+  `discussion-header`, `discussion-title`, `discussion-share`, `discussion-close`; the thread keeps `comment-item-<n>`.
 - **Online** data is the live Hacker News (Algolia) API, the Jina reader (`r.jina.ai`) and DuckDuckGo
   favicons. No account or API key. Live titles and counts change, so check behaviour, not exact text. The
   reader can be rate limited; a "reader service is busy" note is correct behaviour, not a failed run.
@@ -31,7 +35,7 @@ unless a platform note says otherwise.
 ## Running the regression flows
 
 All twelve journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r12-...`), one set
-for Android and iOS, plus two tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
+for Android and iOS, plus three tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
 R6 to R12 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
 The tablet flows have not been run on a Mac yet. On iOS the flows start the app with `-slowMessages true`, which keeps
 messages with an Undo button up for a minute: Maestro needs about 10 s to read the screen there, a message normally lasts 4 s.
@@ -63,7 +67,10 @@ Once per emulator install:
 scripts/regression.sh android tablet --device <serial>
 ```
 
-`tablet-tabs` opens every tab and the reader; `tablet-rotation` uses `setOrientation` to turn the tablet away from its
+`tablet-tabs` opens every tab, the discussion panel and the reader (through the panel's article button);
+`tablet-panel` picks a story and another one (by row and by comments button), checks the selected row, opens the
+article from the panel and comes back to it, checks that For you has its own (empty) panel and closes the panel;
+`tablet-rotation` uses `setOrientation` to turn the tablet away from its
 natural orientation and back, checks that the selected tab, the list and the open reader survive, and takes a
 screenshot in each orientation (in the run's debug output, `artifacts/.../takeScreenshot/`). Maestro's `PORTRAIT`
 means the natural orientation, so on a landscape-native tablet it is the wide window.
@@ -253,9 +260,16 @@ screen; it must appear and not crash.
 - No comments: "No comments yet." and a link to Hacker News.
 
 **Platforms:** links open in a Custom Tab on Android and an in-app Safari view on iOS.
-**Tablet/iPad:** one centred column; indentation stays readable.
+**Tablet/iPad:** one centred column; indentation stays readable. At Expanded size (a tablet on its side) there is no
+full-screen discussion from a list: a tap on a row or its comments button fills the panel at the right with the same
+thread, folding and report/hide/block, the picked row is marked, "Read article" in the panel opens the reader (and
+back returns to the same panel, list position and folded threads), the close button, Android Back and Escape return
+to the empty panel, and each of News, For you and Library keeps its own story. Turning to the phone layout and back
+keeps the story.
 
 **Covered by**
+- `DiscussionPanelTest.*`, `EscapeClosesPanelTest.*`, `PanelWidthTest.*`, `StoryRowNarrowListTest.*`; flows `tablet-panel`, `tablet-tabs`
+- Screenshots `tablet_landscape_panel_{empty,thread,for_you,library}[_dark]`, `tablet_ipad_mini_panel_*[_dark]`
 - `CommentsScreenTest.nestedComments_render_andDeepRepliesExpand`, `.tappingComment_collapsesSubtree_withReplyCount`, `.noComments_showsEmptyText`, `.opBadge_isShownOnlyOnTheStoryAuthorsComments`
 - `OpenReaderFromCommentsTest.*`; `CommentThreadTest`
 - Screenshots `comments`, `comments_deep`, `comments_empty`, `tablet_portrait_comments`, `tablet_landscape_comments`

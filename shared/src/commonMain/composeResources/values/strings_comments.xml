@@ -35,4 +35,9 @@
     <string name="comments_report_message">Email a report to support, or flag the comment on Hacker News. Either way the comment is hidden on this device.</string>
     <string name="comments_report_email">Email a report</string>
     <string name="comments_report_flag">Flag on Hacker News</string>
+    <!-- Discussion panel of wide windows -->
+    <string name="panel_empty_title">No story selected</string>
+    <string name="panel_empty_hint">Pick a story to read its discussion here.</string>
+    <string name="panel_open_article">Read article</string>
+    <string name="panel_close">Close discussion</string>
 </resources>

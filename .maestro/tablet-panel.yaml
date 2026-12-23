@@ -1,0 +1,95 @@
+# Tablet, wide window: the discussion panel. Picking a story, the article button, closing the panel, and that each
+# tab keeps its own story. Maestro's PORTRAIT is the natural orientation, so on a portrait-native tablet this flow
+# has to run with the tablet on its side (use tu_tablet35 or an iPad in landscape).
+appId: com.code7.techupdates
+tags:
+  - tablet
+---
+- setOrientation: PORTRAIT
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/wait-feed.yaml
+
+# Before a story is picked the panel is empty; Settings has none.
+- assertVisible:
+    id: "discussion-empty"
+- assertVisible: "No story selected"
+- tapOn:
+    id: "nav-settings"
+- assertNotVisible:
+    id: "discussion-panel"
+- tapOn:
+    id: "nav-news"
+- assertVisible:
+    id: "discussion-empty"
+
+# Picking a story: its thread in the panel, the row selected, no screen opened.
+- tapOn:
+    id: "news-item-1"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- assertVisible:
+    id: "news-item-1"
+    selected: true
+- assertVisible:
+    id: "news-item-0"
+    selected: false
+- assertVisible:
+    id: "discussion-title"
+- assertVisible:
+    id: "nav-news"
+
+# Another story replaces it; so does the comments button of a row.
+- tapOn:
+    id: "news-item-2-comments"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- assertVisible:
+    id: "news-item-2"
+    selected: true
+- assertVisible:
+    id: "news-item-1"
+    selected: false
+- takeScreenshot: tablet-panel-thread
+
+# The article button opens the full-screen reader; back returns to the same panel and list.
+- tapOn:
+    id: "discussion-open-article"
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- assertNotVisible:
+    id: "discussion-panel"
+- tapOn:
+    id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- assertVisible:
+    id: "news-item-2"
+    selected: true
+
+# Each tab has its own story: For you starts empty, News keeps its pick.
+- tapOn:
+    id: "nav-foryou"
+- assertVisible:
+    id: "discussion-empty"
+- tapOn:
+    id: "nav-news"
+- assertVisible:
+    id: "discussion-title"
+
+# Close returns to the empty panel and clears the selection.
+- tapOn:
+    id: "discussion-close"
+- assertVisible:
+    id: "discussion-empty"
+- assertVisible:
+    id: "news-item-2"
+    selected: false
+- takeScreenshot: tablet-panel-closed

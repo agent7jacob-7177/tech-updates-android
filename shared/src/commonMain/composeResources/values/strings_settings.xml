@@ -9,7 +9,7 @@
     <string name="settings_show_images_summary">On article pages and in the Comfortable list</string>
     <string name="settings_images_wifi_only">Only on Wi-Fi</string>
     <string name="settings_images_wifi_only_summary">Don't load them on mobile data</string>
-    <string name="settings_images_note">Images come straight from each story's website, so that site sees a request from your phone.</string>
+    <string name="settings_images_note">Images come straight from each story's website, so that site sees a request from your device.</string>
     <string name="settings_section_downloads">Downloads</string>
     <string name="settings_background_download">Download articles in the background</string>
     <string name="settings_background_download_summary">The top 30 stories, every few hours, so they open at once, even offline</string>

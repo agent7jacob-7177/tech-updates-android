@@ -1,4 +1,4 @@
-# Tablet: each tab and the reader open and work in the centred column (R1, R2, R4, R7, R9, R10 tablet notes).
+# Tablet: each tab, the discussion panel and the reader open and work (R1, R2, R4, R7, R9, R10 tablet notes).
 # The column width itself is covered by the tablet_portrait_* and tablet_landscape_* screenshot goldens.
 appId: com.code7.techupdates
 tags:
@@ -19,7 +19,10 @@ tags:
 - runFlow: subflows/wait-feed.yaml
 - takeScreenshot: tablet-news
 
-# The reader opens from a row and comes back; its dock works.
+# Expanded: the comments button and a row show the discussion in the panel, nothing opens a screen. The reader opens
+# from the panel's article button and comes back to the same panel (details in tablet-panel).
+- assertVisible:
+    id: "discussion-empty"
 - tapOn:
     id: "news-item-0-comments"
 - extendedWaitUntil:
@@ -27,17 +30,19 @@ tags:
       id: "comment-item-0"
     timeout: 60000
 - assertVisible:
-    id: "comments-header"
-- tapOn:
+    id: "discussion-header"
+- assertVisible:
+    id: "nav-news"
+- assertNotVisible:
     id: "comments-back"
-- copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-- runScript:
-    file: scripts/remember-title.js
-    env:
-      NAME: article
 - tapOn:
-    text: ${output.article}
+    id: "news-item-1"
+- extendedWaitUntil:
+    visible:
+      id: "discussion-title"
+    timeout: 60000
+- tapOn:
+    id: "discussion-open-article"
 - extendedWaitUntil:
     visible:
       id: "reader-share"
@@ -50,12 +55,16 @@ tags:
     id: "reader-primary"
 - assertNotVisible:
     id: "nav-news"
+- assertNotVisible:
+    id: "discussion-panel"
 - takeScreenshot: tablet-reader
 - tapOn:
     id: "reader-back"
 - assertVisible:
     id: "news-tab-top"
     selected: true
+- assertVisible:
+    id: "discussion-title"
 
 # For you, Library and Settings.
 - tapOn:

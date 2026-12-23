@@ -51,6 +51,9 @@ fun windowSizeClass(
 
 val LocalWindowSizeClass = compositionLocalOf { WindowSizeClass.Compact }
 
+/** The window's width, set with [LocalWindowSizeClass]; the discussion panel's width depends on it. */
+val LocalWindowWidth = compositionLocalOf { 0.dp }
+
 /** True when the app shell shows the sidebar, so the controls it holds are left out of the screens. */
 val isExpandedWindow: Boolean
     @Composable get() = LocalWindowSizeClass.current == WindowSizeClass.Expanded
@@ -63,7 +66,7 @@ fun WithWindowSizeClass(
 ) {
     BoxWithConstraints(modifier, propagateMinConstraints = true) {
         val sizeClass = windowSizeClass(maxWidth, maxHeight)
-        CompositionLocalProvider(LocalWindowSizeClass provides sizeClass) {
+        CompositionLocalProvider(LocalWindowSizeClass provides sizeClass, LocalWindowWidth provides maxWidth) {
             content(sizeClass)
         }
     }

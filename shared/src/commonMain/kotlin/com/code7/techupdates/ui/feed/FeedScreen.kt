@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import com.code7.techupdates.ui.components.laterSwipeAction
 import com.code7.techupdates.ui.components.readSwipeAction
 import com.code7.techupdates.ui.components.rememberSwipeActionsState
 import com.code7.techupdates.ui.components.riseIn
+import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.delay
@@ -63,12 +65,14 @@ fun FeedRoute(
     onOpenComments: (String) -> Unit,
     readFromReader: ReadReceipt? = null,
     onReadFromReaderShown: () -> Unit = {},
+    panel: DiscussionPanelHandle? = null,
     viewModel: FeedViewModel = viewModel(factory = FeedViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     FeedEventsEffect(viewModel.uiEvents, snackbarHostState, viewModel::undoToggleLater, viewModel::undoMarkRead)
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)
+    val currentPanel by rememberUpdatedState(panel)
     val actions =
         remember(viewModel) {
             FeedActions(
@@ -80,12 +84,18 @@ fun FeedRoute(
                 onLoadMore = viewModel::loadMore,
                 onCardShown = viewModel::onCardShown,
                 onOpen = { story ->
-                    viewModel.onOpen(story)
-                    onOpenStory(story.id)
+                    // With the panel a tap shows the discussion, with what a comments tap records, not an open.
+                    currentPanel?.let {
+                        viewModel.onOpenComments(story)
+                        it.onPick(story.id)
+                    } ?: run {
+                        viewModel.onOpen(story)
+                        onOpenStory(story.id)
+                    }
                 },
                 onOpenComments = { story ->
                     viewModel.onOpenComments(story)
-                    onOpenComments(story.id)
+                    currentPanel?.onPick(story.id) ?: onOpenComments(story.id)
                 },
                 onToggleLater = viewModel::toggleLater,
                 onMarkRead = viewModel::markRead,

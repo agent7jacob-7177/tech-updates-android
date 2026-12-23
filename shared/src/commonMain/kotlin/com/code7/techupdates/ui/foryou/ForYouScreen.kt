@@ -33,6 +33,7 @@ import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.isExpandedWindow
 import com.code7.techupdates.ui.components.TopicChips
+import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedEventsEffect
 import com.code7.techupdates.ui.feed.FeedTopBar
@@ -61,6 +62,7 @@ fun ForYouRoute(
     onTabEnteredHandled: () -> Unit = {},
     readFromReader: ReadReceipt? = null,
     onReadFromReaderShown: () -> Unit = {},
+    panel: DiscussionPanelHandle? = null,
     viewModel: ForYouViewModel = viewModel(factory = ForYouViewModel.Factory),
     browseViewModel: ForYouBrowseViewModel = viewModel(factory = ForYouBrowseViewModel.Factory),
 ) {
@@ -68,6 +70,7 @@ fun ForYouRoute(
     val browse by browseViewModel.uiState.collectAsStateWithLifecycle()
     val openStory by rememberUpdatedState(onOpenStory)
     val openComments by rememberUpdatedState(onOpenComments)
+    val currentPanel by rememberUpdatedState(panel)
     val actions =
         remember(viewModel) {
             ForYouActions(
@@ -83,10 +86,13 @@ fun ForYouRoute(
                 onSearchTextChange = browseViewModel::onSearchTextChange,
                 onCardShown = browseViewModel::onCardShown,
                 onOpen = { story ->
-                    browseViewModel.onOpen(story)
-                    openStory(story.id)
+                    // With the panel a tap shows the discussion, which records nothing here (as a comments tap).
+                    currentPanel?.onPick(story.id) ?: run {
+                        browseViewModel.onOpen(story)
+                        openStory(story.id)
+                    }
                 },
-                onOpenComments = { openComments(it.id) },
+                onOpenComments = { currentPanel?.onPick(it.id) ?: openComments(it.id) },
                 onToggleLater = browseViewModel::toggleLater,
                 onMarkRead = browseViewModel::markRead,
             )
