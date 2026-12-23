@@ -28,7 +28,9 @@ recommender/     (:shared commonMain) "For you" model — pure Kotlin, no Androi
 ui/theme/        colours, type, extra colour tokens, density mode (see DESIGN_SYSTEM.md)
 ui/components/   shared building blocks: StoryRow, SwipeActions, SegmentedControl, TopicChips, TopicTag,
                  Favicon, HeatBar, CountLine, AppBottomBar, Motion (riseIn, reduce-motion), HeroImage (LocalHeroImages,
-                 rememberHeroImage: the preview picture of an article, provided once by `App` from the container)
+                 rememberHeroImage: the preview picture of an article, provided once by `App` from the container;
+                 `HeroImages` also remembers its answers per URL so a row scrolled back into view starts from them;
+                 StoryRowPicture: the list thumbnail of task 2109)
 ui/feed/  ui/foryou/  ui/library/  ui/settings/   the four tabs
 ui/reader/  ui/comments/                            full-screen, opened from a story (the reader's top picture:
                  ReaderHero.kt; `domain/HeroImageDedupe.kt` drops the article's own copy of it)
@@ -55,7 +57,7 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   - Database errors count as a cache miss; the cache never breaks the reader.
   - `cached(url)` (no network) lets `ReaderViewModel` show a cached article together with the story, with
     no Loading state. `isCached(url)` and `prefetch(url)` are used by the background prefetch (#332).
-- **Hero images** (task 2106; no UI uses it yet): `AppContainer.heroImages: HeroImageSource` finds the preview
+- **Hero images** (task 2106; used by the article page and by Comfortable story rows): `AppContainer.heroImages: HeroImageSource` finds the preview
   picture of an article, `find(url)` (may use the network) and `cached(url)` (`Unknown`, `None`, `Found(url)`;
   never the network). `HeroImageRepository` implements it.
   - `PageImageApi` fetches the article page with GET over https only (an http article URL is `None`, no request),
@@ -135,6 +137,8 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   no hex colours outside `ui/theme`.
 - Density: `domain/Density.kt` (Comfortable, Compact), stored in `SettingsStore`, provided as
   `LocalDensityMode` next to the theme in `MainActivity`. Rows read it; screens do not pass it down.
+  Comfortable `StoryRow`s ask `rememberHeroImage(story.url)` for their thumbnail (Compact and font scale 1.5+ do not,
+  so make no lookup); the lookup lives and dies with the row's composition, in feed, For you and library alike.
 - Story lists use `StoryRow` inside `SwipeActions`. The swipe actions are also custom accessibility
   actions, placed on the row's own clickable node (`LocalRowActions`), because TalkBack only offers the
   actions of the node it focuses.

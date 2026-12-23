@@ -24,11 +24,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -77,11 +79,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val TouchSize = 48.dp
-
 private object RowText {
     const val RANK_DIGITS = 2
-    const val COMFORTABLE_TITLE_LINES = 2
+    const val COMFORTABLE_TITLE_LINES = 3
 }
 
 /**
@@ -135,29 +135,107 @@ fun StoryRow(
                 )
                 Spacer(Modifier.width(10.dp))
             }
-            Column(Modifier.weight(1f).padding(vertical = verticalPadding)) {
-                SourceLine(card)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
-                    maxLines = if (compact) 1 else RowText.COMFORTABLE_TITLE_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.opensStory(onOpen),
-                )
-                if (card.why.isNotEmpty()) WhyLine(card.why)
-                Spacer(Modifier.height(6.dp))
-                MetaLine(card, nowEpochSec, verticalPadding, onOpenComments, testId?.let { "$it-comments" })
-            }
-            BookmarkToggle(
-                card.isSaved,
-                onToggleLater,
-                iconTop = verticalPadding + 2.dp,
-                testId = testId?.let { "$it-save" },
+            StoryBody(
+                card = card,
+                title = title,
+                nowEpochSec = nowEpochSec,
+                testId = testId,
+                modifier = Modifier.weight(1f),
+                actions = RowActions(onOpen, onOpenComments, onToggleLater),
             )
+            if (compact) {
+                BookmarkToggle(
+                    card.isSaved,
+                    onToggleLater,
+                    iconTop = verticalPadding + 2.dp,
+                    testId = testId?.let { "$it-save" },
+                )
+            }
         }
         HorizontalDivider(color = colors.outlineVariant)
+    }
+}
+
+@Immutable
+private class RowActions(
+    val onOpen: () -> Unit,
+    val onOpenComments: () -> Unit,
+    val onToggleLater: () -> Unit,
+)
+
+/** Source line, title and why line (with the picture beside them in Comfortable), then the meta line. */
+@Composable
+private fun StoryBody(
+    card: StoryCardUi,
+    title: AnnotatedString,
+    nowEpochSec: Long,
+    testId: String?,
+    actions: RowActions,
+    modifier: Modifier = Modifier,
+) {
+    val compact = LocalDensityMode.current == Density.COMPACT
+    val verticalPadding = if (compact) 7.dp else 11.dp
+    // Comfortable only; a large font needs the room for the text. No lookup is made otherwise.
+    val picture =
+        rememberRowPicture(
+            card.story.url,
+            enabled = !compact && LocalDensity.current.fontScale < RowPictureSpec.MAX_FONT_SCALE,
+        )
+    Column(
+        modifier.padding(vertical = verticalPadding).then(if (compact) Modifier else Modifier.padding(end = 16.dp)),
+    ) {
+        if (compact) {
+            StoryText(card, title, compact = true, actions.onOpen)
+        } else {
+            Row {
+                StoryText(card, title, compact = false, actions.onOpen, Modifier.weight(1f))
+                RowPictureSlot(picture, testId)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        MetaLine(
+            card = card,
+            nowEpochSec = nowEpochSec,
+            bottomInset = verticalPadding,
+            onOpenComments = actions.onOpenComments,
+            commentsTestId = testId?.let { "$it-comments" },
+            bookmark =
+                if (compact) {
+                    null
+                } else {
+                    {
+                        BookmarkOnMetaLine(
+                            card.isSaved,
+                            actions.onToggleLater,
+                            verticalPadding,
+                            testId?.let { "$it-save" },
+                        )
+                    }
+                },
+        )
+    }
+}
+
+@Composable
+private fun StoryText(
+    card: StoryCardUi,
+    title: AnnotatedString,
+    compact: Boolean,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        SourceLine(card, topicFollowsDomain = !compact)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = if (compact) 1 else RowText.COMFORTABLE_TITLE_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.opensStory(onOpen),
+        )
+        if (card.why.isNotEmpty()) WhyLine(card.why)
     }
 }
 
@@ -185,7 +263,10 @@ private fun RankColumn(
 }
 
 @Composable
-private fun SourceLine(card: StoryCardUi) {
+private fun SourceLine(
+    card: StoryCardUi,
+    topicFollowsDomain: Boolean,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Favicon(url = card.faviconUrl, domain = card.domain)
         Text(
@@ -194,7 +275,8 @@ private fun SourceLine(card: StoryCardUi) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            // Comfortable: the tag follows the domain. Compact: it stays at the far end.
+            modifier = Modifier.weight(1f, fill = !topicFollowsDomain),
         )
         if (card.topic != null) TopicTag(card.topic)
     }
@@ -232,6 +314,7 @@ private fun MetaLine(
     bottomInset: Dp,
     onOpenComments: () -> Unit,
     commentsTestId: String?,
+    bookmark: (@Composable () -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
     val story = card.story
@@ -260,6 +343,7 @@ private fun MetaLine(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        bookmark?.invoke()
     }
 }
 
@@ -300,53 +384,6 @@ private fun CommentsButton(
             Spacer(Modifier.width(5.dp))
             Text(count.toString(), style = MaterialTheme.typography.meta, color = color, maxLines = 1)
         }
-    }
-}
-
-/**
- * Makes the content at least [TouchSize] in both directions without taking that space in the row: it
- * overflows sideways, upwards, and down into the row's [bottomInset] (never into the next row).
- */
-private fun Modifier.touchTarget(bottomInset: Dp) =
-    layout { measurable, _ ->
-        val inset = bottomInset.roundToPx()
-        val width = measurable.maxIntrinsicWidth(Constraints.Infinity)
-        val height = measurable.maxIntrinsicHeight(Constraints.Infinity) - inset
-        val min = TouchSize.roundToPx()
-        val placeable = measurable.measure(Constraints(minWidth = min, minHeight = min))
-        layout(width, height) {
-            placeable.place((width - placeable.width) / 2, height + inset - placeable.height)
-        }
-    }
-
-@Composable
-private fun BookmarkToggle(
-    isSaved: Boolean,
-    onToggle: () -> Unit,
-    iconTop: Dp,
-    testId: String?,
-) {
-    val interactions = remember { MutableInteractionSource() }
-    Box(
-        modifier =
-            Modifier
-                .size(TouchSize)
-                .toggleable(
-                    value = isSaved,
-                    interactionSource = interactions,
-                    indication = ripple(bounded = false, radius = 20.dp),
-                    role = Role.Checkbox,
-                    onValueChange = { onToggle() },
-                ).semantics { if (testId != null) testTag = testId },
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Icon(
-            painter = painterResource(if (isSaved) Res.drawable.ic_bookmark_filled else Res.drawable.ic_bookmark),
-            contentDescription =
-                stringResource(if (isSaved) Res.string.card_remove_later else Res.string.card_read_later),
-            tint = with(MaterialTheme.colorScheme) { if (isSaved) primary else outline },
-            modifier = Modifier.padding(top = iconTop).size(18.dp),
-        )
     }
 }
 

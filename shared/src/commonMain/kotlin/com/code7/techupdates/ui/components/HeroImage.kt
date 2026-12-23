@@ -21,7 +21,37 @@ import kotlinx.coroutines.CancellationException
 data class HeroImages(
     val source: HeroImageSource,
     val allowed: Boolean,
-)
+) {
+    /**
+     * Answers this instance has already given, by article URL (main thread only). A list row that scrolls
+     * back into view starts from its last answer instead of from "looking", so it neither reserves space it
+     * will give back nor shows a gap before a remembered picture. Not part of equality; bounded by [MEMO_LIMIT].
+     */
+    internal val answers: MutableMap<String, HeroImageState> = HashMap()
+
+    internal fun remember(
+        articleUrl: String,
+        state: HeroImageState,
+    ) {
+        if (answers.size >= MEMO_LIMIT) answers.clear()
+        answers[articleUrl] = state
+    }
+
+    private companion object {
+        const val MEMO_LIMIT = 500
+    }
+}
+
+/** Pictures smaller than this (logos, tracking pixels) count as none, on the article page and in lists. */
+internal object HeroImageSize {
+    const val MIN_WIDTH_PX = 200
+    const val MIN_HEIGHT_PX = 100
+
+    fun isUsable(
+        widthPx: Int,
+        heightPx: Int,
+    ): Boolean = widthPx >= MIN_WIDTH_PX && heightPx >= MIN_HEIGHT_PX
+}
 
 /** Null (the default) means no pictures and no lookups: previews and tests that do not provide it. */
 val LocalHeroImages: ProvidableCompositionLocal<HeroImages?> = compositionLocalOf { null }
@@ -49,9 +79,14 @@ fun rememberHeroImage(articleUrl: String?): HeroImageState {
     val heroes = LocalHeroImages.current
     val source = heroes?.source
     val allowed = heroes?.allowed == true && articleUrl != null
-    var state by remember(source, articleUrl, allowed) { mutableStateOf<HeroImageState>(HeroImageState.Loading) }
+    var state by remember(source, articleUrl, allowed) {
+        mutableStateOf(articleUrl?.let { heroes?.answers?.get(it) } ?: HeroImageState.Loading)
+    }
     LaunchedEffect(source, articleUrl, allowed) {
-        if (source != null && articleUrl != null && allowed) state = lookUp(source, articleUrl)
+        if (heroes != null && articleUrl != null && allowed) {
+            state = lookUp(heroes.source, articleUrl)
+            heroes.remember(articleUrl, state)
+        }
     }
     return if (allowed) state else HeroImageState.None
 }

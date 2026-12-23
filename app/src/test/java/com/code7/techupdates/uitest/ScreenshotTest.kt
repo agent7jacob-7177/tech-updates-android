@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.domain.Story
@@ -62,6 +63,7 @@ class ScreenshotTest {
         name: String,
         theme: ThemeMode,
         readyText: String? = null,
+        readyTag: String? = null,
         content: @Composable () -> Unit,
     ) {
         compose.setContent {
@@ -69,6 +71,11 @@ class ScreenshotTest {
             Code7Theme(darkTheme = theme == ThemeMode.DARK, dynamicColor = false, content = content)
         }
         if (readyText != null) compose.awaitText(readyText, substring = true)
+        if (readyTag != null) {
+            compose.awaitCondition {
+                compose.onAllNodesWithTag(readyTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage(
             filePath = "src/test/screenshots/${name}_${theme.id}.png",
@@ -77,6 +84,29 @@ class ScreenshotTest {
     }
 
     private fun feed(theme: ThemeMode) = capture("feed_list", theme) { FeedScreen(UiFixtures.feed, FeedActions()) }
+
+    /** Pictures in the list (task 2109): a story with one, one whose page has none, and a post without a link. */
+    private fun feedPictures(theme: ThemeMode) =
+        capture("feed_pictures", theme, readyTag = "news-item-0-image") {
+            val cards = UiFixtures.feed.content as FeedContent.Stories
+            val first = cards.cards[0]
+            val noPicture =
+                first.copy(
+                    story =
+                        first.story.copy(
+                            id = "3",
+                            url = "https://example.com/plain",
+                            title = "A long story title that needs more than one line, to wrap beside a picture",
+                        ),
+                    isSaved = false,
+                )
+            val state = UiFixtures.feed.copy(content = cards.copy(cards = listOf(first, noPicture, cards.cards[1])))
+            HeroPictures.install(HeroPictures.URL to HeroPictures.picture())
+            val source = FakeHeroImages(HeroPictures.URL, answers = mutableMapOf("https://example.com/plain" to null))
+            CompositionLocalProvider(LocalHeroImages provides HeroImages(source, allowed = true)) {
+                FeedScreen(state, FeedActions())
+            }
+        }
 
     private fun feedSearch(theme: ThemeMode) =
         capture("feed_search", theme) { FeedScreen(UiFixtures.search, FeedActions()) }
@@ -236,6 +266,10 @@ class ScreenshotTest {
     @Test fun feedList_light() = feed(ThemeMode.LIGHT)
 
     @Test fun feedList_dark() = feed(ThemeMode.DARK)
+
+    @Test fun feedPictures_light() = feedPictures(ThemeMode.LIGHT)
+
+    @Test fun feedPictures_dark() = feedPictures(ThemeMode.DARK)
 
     @Test fun feedSearch_light() = feedSearch(ThemeMode.LIGHT)
 

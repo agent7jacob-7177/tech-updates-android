@@ -124,9 +124,9 @@ class StoryRowTest {
     fun points_atTheThreshold_useTheHotColour() = assertEquals(LightColors.hot, pointsColor(300))
 
     @Test
-    fun comfortable_titleTakesTwoLines() {
-        show(card(title = longTitle))
-        assertEquals(2, text(longTitle).textLayout().lineCount)
+    fun comfortable_titleTakesThreeLines() {
+        show(card(title = longTitle.repeat(2)))
+        assertEquals(3, text(longTitle.repeat(2)).textLayout().lineCount)
     }
 
     @Test
