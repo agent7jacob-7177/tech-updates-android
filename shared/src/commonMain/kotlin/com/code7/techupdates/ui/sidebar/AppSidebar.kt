@@ -254,6 +254,11 @@ private fun SidebarRow(
                     Spacer(Modifier.size(8.dp).background(colors.topicColor(dot), CircleShape))
                 }
             }
+
+            // Keeps every label on the same line down the sidebar.
+            else -> {
+                Spacer(Modifier.size(20.dp))
+            }
         }
         Text(
             text = label,
