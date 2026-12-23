@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -125,7 +126,8 @@ internal fun rememberReaderHero(
             it.width >= ReaderHeroSpec.MIN_WIDTH_PX && it.height >= ReaderHeroSpec.MIN_HEIGHT_PX
         } == true
     // Decided once, when the picture is ready: late arrivals are not inserted above a reader who moved on.
-    var accepted by remember(found.url) { mutableStateOf<Boolean?>(null) }
+    // Saveable, so turning the device keeps the picture of a reader who has scrolled past it.
+    var accepted by rememberSaveable(found.url) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(found.url, loaded) {
         if (loaded && accepted == null) accepted = scrollState.value == 0
     }
