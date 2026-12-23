@@ -1,7 +1,7 @@
 #if DEBUG
 import Foundation
 import ObjectiveC
-import Shared
+@preconcurrency import Shared
 import UIKit
 
 /// The invented stories of the store screenshots (docs/play/demo), for `-demoWorld <directory>`
@@ -73,22 +73,30 @@ final class DemoWorld: @unchecked Sendable {
         comments = try json("comments.json")["comments"] as? [[String: Any]] ?? []
     }
 
-    /// What For you has learned from and what the Library holds.
+    /// What For you has learned from and what the Library holds. Kotlin's suspend functions are started from the
+    /// main thread, one after another, so the Library keeps the order of `savedIDs`.
     @MainActor
     func seed() {
         let container = AppGraph.shared.container
-        Task { @MainActor in
-            do {
-                for id in Self.openedIDs {
-                    if let story = shared(id) { try await container.learnerStore.record(kind: .open, story: story) }
-                }
-                for id in Self.savedIDs {
-                    if let story = shared(id) { _ = try await container.libraryRepository.toggleLater(story: story, on: true) }
-                }
-                NSLog("DemoWorld seeded")
-            } catch {
-                NSLog("DemoWorld violation: seeding failed: \(error)")
-            }
+        let opened = Self.openedIDs.compactMap(shared)
+        let saved = Self.savedIDs.compactMap(shared)
+        var steps: [(@escaping (Error?) -> Void) -> Void] = opened.map { story in
+            { done in container.learnerStore.record(kind: .open, story: story, completionHandler: done) }
+        }
+        steps += saved.map { story in
+            { done in container.libraryRepository.toggleLater(story: story, on: true) { _, error in done(error) } }
+        }
+        run(steps[...])
+    }
+
+    private func run(_ steps: ArraySlice<(@escaping (Error?) -> Void) -> Void>) {
+        guard let step = steps.first else {
+            NSLog("DemoWorld seeded")
+            return
+        }
+        step { error in
+            if let error { NSLog("DemoWorld violation: seeding failed: \(error)") }
+            DispatchQueue.main.async { self.run(steps.dropFirst()) }
         }
     }
 
