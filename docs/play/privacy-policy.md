@@ -1,8 +1,8 @@
 # Privacy Policy: Code7 Tech Updates
 
-Effective date: 2026-12-12
+Effective date: 2026-12-22
 
-This policy covers the app "Code7 Tech Updates" on Android (package `com.code7.techupdates`) and on iPhone and iPad (App Store, bundle ID `com.code7.techupdates`). It is published at https://agent7jacob.com/privacy/techupdates. Last updated 2026-12-12: added the iPhone and iPad section.
+This policy covers the app "Code7 Tech Updates" on Android (package `com.code7.techupdates`) and on iPhone and iPad (App Store, bundle ID `com.code7.techupdates`). It is published at https://agent7jacob.com/privacy/techupdates. Last updated 2026-12-22: added preview images for stories.
 
 ## Who we are
 
