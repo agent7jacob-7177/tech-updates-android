@@ -121,7 +121,21 @@ Every screen uses these. Do not restyle them inside a screen.
 iPad, Android tablets and landscape keep one centred column (`ui/common/ContentWidth.kt`): lists, bars
 and forms stop at 840 dp (`ContentMaxWidth`), the article at 720 dp (`ReadingMaxWidth`). Use
 `Modifier.contentWidth()`, or `AdaptiveContainer` where the element itself stays full width (lazy lists,
-bars with a background). `TabletScreenshotTest` covers 834x1194 and 1280x800 dp.
+bars with a background). `TabletScreenshotTest` covers 834x1194 and 1280x800 dp; at 1280x800 the four main screens are shown with the sidebar,
+light and dark (`tablet_landscape_{feed,for_you,library,settings}[_dark].png`).
+
+### Sidebar (Expanded windows)
+
+From 1080 dp wide **and** 600 dp high (`windowSizeClass`) the bottom bar gives way to a 280 dp sidebar
+(`ui/sidebar/AppSidebar.kt`, `surfaceContainerLow`, a `outlineVariant` divider on its right edge, safe-area insets
+on the left, top and bottom). Top to bottom: the `code7/updates` wordmark; News, For you, Library, Settings with
+their icons; sections FEEDS (Top, Latest, This week), LIBRARY (Read later, Read, with live counts) and TOPICS (every
+topic, with its colour dot). Rows are 48 dp high; the selected one has a `primaryContainer` pill, a primary icon and a
+semi-bold label. Destinations are `Role.Tab`, the others `Role.RadioButton`, all with selected state. It scrolls when
+the window is low. Only what applies to the open screen is highlighted. The screens drop the controls it holds
+(no wordmark, feed control, topic chips or library tabs); News and For you get a title header, News with its story
+count, and search stays in it. Test tags: `nav-<route>`, `news-tab-*`, `library-tab-*`, and `news-topic-*` (`foryou-topic-*`
+while For you is open).
 
 ## Screens
 

@@ -26,9 +26,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.currentTimeMillis
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.nav_for_you
 import com.code7.techupdates.ui.common.BackHandler
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.common.contentWidth
+import com.code7.techupdates.ui.common.isExpandedWindow
 import com.code7.techupdates.ui.components.TopicChips
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedEventsEffect
@@ -38,6 +41,7 @@ import com.code7.techupdates.ui.feed.UndoSnackbarHost
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 private object Clock {
     const val MILLIS_PER_SECOND = 1000L
@@ -121,6 +125,8 @@ fun ForYouScreen(
         cardActions.onSearchTextChange("")
     }
     BackHandler(enabled = searching, onBack = closeSearch)
+    // With the sidebar the topics and the wordmark live there: the screen is named instead.
+    val expanded = isExpandedWindow
     Scaffold(
         topBar = {
             FeedTopBar(
@@ -130,13 +136,16 @@ fun ForYouScreen(
                 onOpenSearch = { searching = true },
                 onCloseSearch = closeSearch,
                 testPrefix = "foryou",
+                header = if (expanded) stringResource(Res.string.nav_for_you) else null,
             )
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.contentWidth()) {
-                TopicChips(browse.filter.topicId, cardActions.onSelectTopic, testPrefix = "foryou")
+            if (!expanded) {
+                Box(Modifier.contentWidth()) {
+                    TopicChips(browse.filter.topicId, cardActions.onSelectTopic, testPrefix = "foryou")
+                }
             }
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,

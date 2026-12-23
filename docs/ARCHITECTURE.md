@@ -121,7 +121,24 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 ## Navigation
 - One `NavHost` in `AppRoot.kt`; routes are constants in `Routes.kt`.
-- Four bottom tabs: `news`, `foryou`, `library`, `settings`. Each keeps its own state when you switch.
+- Four top-level destinations: `news`, `foryou`, `library`, `settings`. Each keeps its own state when you switch.
+  They are the bottom bar, or the sidebar at Expanded size (below).
+- Window size class: `windowSizeClass(width, height)` in `ui/common/WindowSizeClass.kt` is the one pure rule
+  (Compact < 600 dp wide; Medium from 600 dp; **Expanded from 1080 dp wide and 600 dp high**), provided by
+  `WithWindowSizeClass` at the top of `AppRoot` as `LocalWindowSizeClass`. A big phone on its side (915x412) is
+  Medium and keeps the bottom bar; tablets on their side (1133x744 and up) are Expanded; upright tablets are Medium.
+- The sidebar (`ui/sidebar/AppSidebar.kt`, 280 dp) belongs to the shell, not to a screen. At Expanded it replaces the
+  bottom bar on the four top-level screens and is not shown in the reader and the full-screen discussion. `AppRoot`
+  keeps one tree for both layouts (`Row { sidebar?; Scaffold { NavHost } }`, the content always at the same place),
+  so turning between Expanded and the phone layout does not rebuild the screens and keeps scroll, search text,
+  feed and topic.
+- The sidebar owns no state. Feed, topic and library list are the view models' (`FeedViewModel`,
+  `ForYouBrowseViewModel`, `LibraryViewModel`), which `AppRoot` scopes to the News back stack entry (the start
+  destination, never popped by top-level navigation) so the shell and the screens share the same instances.
+  `sidebarSelection(...)` says what is highlighted for the open screen; choosing a feed from another screen goes to
+  News, a library list to Library, a topic to For you when it is open and otherwise to News.
+  At Expanded the screens leave out what the sidebar has (wordmark, feed control, topic chips, library tabs); News
+  shows a header with the feed name and its story count instead.
 - `story/{id}` (reader) and `comments/{id}` (discussion) are full screen, without the bottom bar. They
   also open from deep links, so Back falls back to News when nothing is below them.
 - The reader can close itself: pulling up past the end of the article (or the "Mark read and close"
