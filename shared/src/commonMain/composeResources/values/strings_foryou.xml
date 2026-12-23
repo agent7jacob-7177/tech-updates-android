@@ -7,9 +7,9 @@
     <!-- Insights panel -->
     <string name="for_you_ready_title">Ranking is on</string>
     <!-- %1$s is the number, shown in bold -->
-    <plurals name="for_you_learned_on_phone">
-        <item quantity="one">Learned from %1$s story, on this phone only.</item>
-        <item quantity="other">Learned from %1$s stories, on this phone only.</item>
+    <plurals name="for_you_learned_on_device">
+        <item quantity="one">Learned from %1$s story, on this device only.</item>
+        <item quantity="other">Learned from %1$s stories, on this device only.</item>
     </plurals>
     <!-- Inside the progress ring, e.g. 2/3 -->
     <string name="for_you_ring_progress">%1$d/%2$d</string>

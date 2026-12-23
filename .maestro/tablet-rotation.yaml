@@ -59,14 +59,17 @@ onFlowComplete:
     visible:
       id: "news-item-[0-9]+"
     timeout: 30000
-- copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-- runScript:
-    file: scripts/remember-title.js
-    env:
-      NAME: article
 - tapOn:
-    text: ${output.article}
+    id: "news-item-1"
+# A wide window shows the discussion in the panel first; the article button opens the reader. A narrow one
+# (the tall orientation of a landscape-native tablet) opens the reader at once.
+- runFlow:
+    when:
+      visible:
+        id: "discussion-open-article"
+    commands:
+      - tapOn:
+          id: "discussion-open-article"
 - extendedWaitUntil:
     visible:
       id: "reader-share"

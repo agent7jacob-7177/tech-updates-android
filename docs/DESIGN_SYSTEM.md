@@ -137,6 +137,23 @@ the window is low. Only what applies to the open screen is highlighted. The scre
 count, and search stays in it. Test tags: `nav-<route>`, `news-tab-*`, `library-tab-*`, and `news-topic-*` (`foryou-topic-*`
 while For you is open).
 
+### Discussion panel (Expanded windows)
+
+Right of the list on News, For you and Library (`ui/discussion/DiscussionPanel.kt`): 420 dp wide, 360 dp where the
+window is narrow (see `discussionPanelWidth`), `background` colour, a 1 dp `outlineVariant` divider on its left edge,
+safe-area insets at the top and right. Header: source line (favicon, site, topic tag), the title (`titleMedium` 17 sp, at
+most 3 lines, heading), share and close icon buttons (48 dp, `onSurfaceVariant`), the points / comments / age / author line
+of the discussion screen, and a full-width `primary` "Read article" button (48 dp high, 13 dp corners, icon
+`ic_open_external`) that opens the reader. Below it the thread exactly as on the discussion screen. Empty state: centred
+`ic_chat` (32 dp, `onSurfaceVariant`), a one-line `titleSmall` title and a one- or two-line `bodySmall` hint. Test tags
+`discussion-panel`, `discussion-empty`, `discussion-header`, `discussion-title`, `discussion-open-article`,
+`discussion-share`, `discussion-close`.
+
+**Picked row.** In a list with the panel the picked story's `StoryRow` has a `surfaceContainerHigh` fill and a 3 dp
+`primary` bar at its start edge, and the selected semantics (`selected = true`; the other rows `false`). Lists without the
+panel (phones, a narrow window) set no selected state and look as before. The row is designed for 360 dp and up with the
+picture (`StoryRowNarrowListTest`).
+
 ## Screens
 
 | # in `main.html` | Screen | Files | Issue |

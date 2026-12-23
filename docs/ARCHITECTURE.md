@@ -139,6 +139,22 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   News, a library list to Library, a topic to For you when it is open and otherwise to News.
   At Expanded the screens leave out what the sidebar has (wordmark, feed control, topic chips, library tabs); News
   shows a header with the feed name and its story count instead.
+- The discussion panel (`ui/discussion/`) is the third zone of the Expanded layout: after the sidebar and the content,
+  `AppRoot` adds `DiscussionPanelHost` at the right of News, For you and Library (not Settings, the reader or the
+  full-screen discussion). Width: `discussionPanelWidth` = 420 dp, or 360 dp when the list would keep less than 440 dp
+  beside it (1133 dp wide iPad mini); the list is never narrower than 360 dp. The panel is the discussion screen's
+  content, not a copy: `CommentsList` (the thread, states and report dialog) and `rememberCommentsActions` are shared
+  with `CommentsScreen`, and the model is a `CommentsViewModel` kept in the News entry's store under the key
+  `discussion-<storyId>`, one per story, so folded threads survive the reader and a change of story starts from its own
+  model (the old thread cannot show under the new title). Picks are `DiscussionPicksViewModel` (route -> story id, also
+  in the News entry): every tab has its own and a pick lives until the panel is closed or another story is picked,
+  whatever happens to the list. `PanelBridge` hands each route a `DiscussionPanelHandle` (null without panel); the
+  list routes then make a row or comments tap call `onPick` (recording what a comments tap does today, never an
+  OPEN; the reader records the OPEN when the article is opened from the panel) and provide `LocalPickedStory` so
+  `StoryRow` marks the picked row selected. The panel comes after the content in the same `Row`, so the content does
+  not move when it appears: turning to the phone layout drops the panel and keeps the list, turning back shows it with the
+  same story. Back (`BackHandler` registered after the content) and Escape (`Modifier.closeOnEscape`, when the focus is
+  inside the window) close it first. Focus and reading order: sidebar, list, panel.
 - `story/{id}` (reader) and `comments/{id}` (discussion) are full screen, without the bottom bar. They
   also open from deep links, so Back falls back to News when nothing is below them.
 - The reader can close itself: pulling up past the end of the article (or the "Mark read and close"

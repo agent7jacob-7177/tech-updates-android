@@ -27,11 +27,13 @@ class CommentsViewModelTest {
         vararg kids: Comment,
     ) = Comment(id, "u$id", text, 500, kids.toList())
 
+    private var now = 2_000_000L
+
     // 1 -> 2 -> 3, and 4
     private val comments = listOf(c(1, "one", c(2, "two", c(3))), c(4))
     private val fresh = story("1", title = "Fresh title", points = 99)
 
-    private fun viewModel() = CommentsViewModel("1", source, moderation, nowMillis = { 2_000_000L })
+    private fun viewModel() = CommentsViewModel("1", source, moderation, nowMillis = { now })
 
     private val CommentsUiState.ready get() = content as CommentsContent.Ready
 
@@ -110,6 +112,62 @@ class CommentsViewModelTest {
             vm.retry()
             assertEquals(1, source.calls)
             source.gate?.complete(Unit)
+        }
+
+    @Test
+    fun refreshIfStale_loadsAgainAfterTenMinutes_andKeepsTheFolds() =
+        runTest {
+            source.result = Result.success(Discussion(fresh, comments))
+            val vm = viewModel()
+            vm.toggle(1)
+            now += 599_000L
+            vm.refreshIfStale()
+            assertEquals(1, source.calls)
+
+            now += 1_000L
+            source.result = Result.success(Discussion(fresh, comments + c(5)))
+            vm.refreshIfStale()
+            assertEquals(2, source.calls)
+            assertEquals(
+                listOf(1L, 4L, 5L),
+                vm.uiState.value.content
+                    .ids(),
+            )
+            assertEquals(2_600L, vm.uiState.value.nowEpochSec)
+        }
+
+    @Test
+    fun refreshIfStale_failure_keepsTheShownThread() =
+        runTest {
+            source.result = Result.success(Discussion(fresh, comments))
+            val vm = viewModel()
+            now += 600_000L
+            source.result = Result.failure(IllegalStateException("offline"))
+            vm.refreshIfStale()
+            assertEquals(2, source.calls)
+            assertEquals(
+                listOf(1L, 2L, 4L),
+                vm.uiState.value.content
+                    .ids(),
+            )
+        }
+
+    @Test
+    fun header_keepsTheListsCommentCount_whenTheThreadHasFewer() =
+        runTest {
+            source.cached["1"] = story("1").copy(numComments = 879)
+            source.result = Result.success(Discussion(fresh.copy(numComments = 790), comments))
+            val vm = viewModel()
+            assertEquals(
+                879,
+                vm.uiState.value.story
+                    ?.numComments,
+            )
+            assertEquals(
+                99,
+                vm.uiState.value.story
+                    ?.points,
+            )
         }
 
     @Test

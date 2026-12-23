@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.code7.techupdates.recommender.Ranking
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.for_you_cancel
-import com.code7.techupdates.resources.for_you_learned_on_phone
+import com.code7.techupdates.resources.for_you_learned_on_device
 import com.code7.techupdates.resources.for_you_progress
 import com.code7.techupdates.resources.for_you_ready_title
 import com.code7.techupdates.resources.for_you_reset
@@ -118,7 +118,7 @@ private fun Summary(
         title = stringResource(Res.string.for_you_ready_title)
         note =
             boldNumber(
-                pluralStringResource(Res.plurals.for_you_learned_on_phone, count, count.toString()),
+                pluralStringResource(Res.plurals.for_you_learned_on_device, count, count.toString()),
                 count.toString(),
                 SpanStyle(fontFamily = MonoFamily, fontWeight = FontWeight.SemiBold),
             )

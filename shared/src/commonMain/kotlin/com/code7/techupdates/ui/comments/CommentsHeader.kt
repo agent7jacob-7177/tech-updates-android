@@ -106,7 +106,7 @@ private fun headerDescription(
 }
 
 @Composable
-private fun SourceLine(card: StoryCardUi) {
+internal fun SourceLine(card: StoryCardUi) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Favicon(url = card.faviconUrl, domain = card.domain)
         Text(
@@ -122,7 +122,7 @@ private fun SourceLine(card: StoryCardUi) {
 }
 
 @Composable
-private fun MetaLine(
+internal fun MetaLine(
     card: StoryCardUi,
     age: String?,
 ) {

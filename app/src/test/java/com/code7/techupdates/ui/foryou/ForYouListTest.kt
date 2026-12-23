@@ -105,7 +105,7 @@ class ForYouListTest {
     fun ready_showsInterestsCountAndWhyLine() {
         show(UiFixtures.forYouRanked)
         compose.onNodeWithText(string(Res.string.for_you_ready_title)).assertIsDisplayed()
-        compose.onNodeWithText("Learned from 12 stories, on this phone only.").assertIsDisplayed()
+        compose.onNodeWithText("Learned from 12 stories, on this device only.").assertIsDisplayed()
         compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(1f, 0f..1f))).assertDoesNotExist()
         compose.onNodeWithText("2 picks ranked for you · updated 2m ago").assertIsDisplayed()
         compose.onNodeWithText("openai.com").assertIsDisplayed()

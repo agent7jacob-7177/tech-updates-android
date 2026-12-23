@@ -21,8 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -51,12 +49,10 @@ import com.code7.techupdates.ui.common.WindowSizeClass
 import com.code7.techupdates.ui.common.WithWindowSizeClass
 import com.code7.techupdates.ui.components.AppBottomBar
 import com.code7.techupdates.ui.components.BottomBarItem
-import com.code7.techupdates.ui.feed.FeedRoute
+import com.code7.techupdates.ui.discussion.closeOnEscape
 import com.code7.techupdates.ui.feed.FeedTab
 import com.code7.techupdates.ui.feed.FeedViewModel
 import com.code7.techupdates.ui.foryou.ForYouBrowseViewModel
-import com.code7.techupdates.ui.foryou.ForYouRoute
-import com.code7.techupdates.ui.library.LibraryRoute
 import com.code7.techupdates.ui.library.LibraryTab
 import com.code7.techupdates.ui.library.LibraryViewModel
 import com.code7.techupdates.ui.reader.ReaderRoute
@@ -115,9 +111,11 @@ fun AppRoot(
     WithWindowSizeClass(Modifier.fillMaxSize()) { sizeClass ->
         val expanded = sizeClass == WindowSizeClass.Expanded
         val showSidebar = expanded && showNavigation
+        val panel = rememberShellPanel(navController, backStackEntry, openRoute, showPanel = showSidebar)
         // One tree for both layouts, with the content at the same place in it: turning the device between the
-        // sidebar and the bottom bar must not rebuild the screens (that would lose their scroll positions).
-        Row(Modifier.fillMaxSize()) {
+        // sidebar and the bottom bar must not rebuild the screens (that would lose their scroll positions). The
+        // panel comes after the content, so that it does not move it either.
+        Row(Modifier.fillMaxSize().closeOnEscape(enabled = panel.pickedId != null, onClose = panel.close)) {
             if (showSidebar) {
                 SidebarHost(navController, backStackEntry, openRoute, selectDestination)
             }
@@ -125,13 +123,8 @@ fun AppRoot(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .then(
-                        if (showSidebar) {
-                            Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-                        } else {
-                            Modifier
-                        },
-                    ),
+                    .consumeSafeDrawing(WindowInsetsSides.Start, showSidebar)
+                    .consumeSafeDrawing(WindowInsetsSides.End, panel.shown),
             ) {
                 AppContent(
                     navController = navController,
@@ -142,14 +135,23 @@ fun AppRoot(
                     onForYouEntered = { enteringForYou = false },
                     readFromReader = readFromReader,
                     onReadFromReader = { readFromReader = it },
+                    panel = panel.bridge,
                     deepLinkStoryId = deepLinkStoryId,
                     onDeepLinkHandled = onDeepLinkHandled,
                     startRoute = startRoute,
                 )
             }
+            DiscussionPanelSlot(panel) { navController.navigate(Routes.story(it)) }
         }
     }
 }
+
+/** What [content]'s window insets on [side] are already used for by a neighbour (the sidebar, the panel). */
+@Composable
+private fun Modifier.consumeSafeDrawing(
+    side: WindowInsetsSides,
+    consume: Boolean,
+): Modifier = if (consume) consumeWindowInsets(WindowInsets.safeDrawing.only(side)) else this
 
 @Composable
 private fun AppContent(
@@ -161,6 +163,7 @@ private fun AppContent(
     onForYouEntered: () -> Unit,
     readFromReader: ReadReceipt?,
     onReadFromReader: (ReadReceipt?) -> Unit,
+    panel: PanelBridge,
     deepLinkStoryId: String?,
     onDeepLinkHandled: () -> Unit,
     startRoute: String?,
@@ -179,6 +182,7 @@ private fun AppContent(
             onForYouEntered = onForYouEntered,
             readFromReader = readFromReader,
             onReadFromReader = onReadFromReader,
+            panel = panel,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         )
         // After NavHost in the same (sub)composition, so the graph is set when this runs.
@@ -257,19 +261,8 @@ private fun SidebarHost(
  * The News entry is the start destination, which top-level navigation never pops, so it is on the back stack
  * whenever a top-level screen is open. The view models that the sidebar shares with a screen are scoped to it.
  */
-private fun NavHostController.newsEntryOrNull(): NavBackStackEntry? =
+internal fun NavHostController.newsEntryOrNull(): NavBackStackEntry? =
     runCatching { getBackStackEntry(Routes.NEWS) }.getOrNull()
-
-/** The view model that a screen shares with the sidebar: scoped to the News entry rather than to the screen's own. */
-@Composable
-private inline fun <reified VM : ViewModel> sharedViewModel(
-    navController: NavHostController,
-    entry: NavBackStackEntry,
-    factory: ViewModelProvider.Factory,
-): VM {
-    val owner = remember(entry) { navController.newsEntryOrNull() ?: entry }
-    return viewModel(owner, factory = factory)
-}
 
 @Composable
 private fun AppNavHost(
@@ -278,6 +271,7 @@ private fun AppNavHost(
     onForYouEntered: () -> Unit,
     readFromReader: ReadReceipt?,
     onReadFromReader: (ReadReceipt?) -> Unit,
+    panel: PanelBridge,
     modifier: Modifier = Modifier,
 ) {
     val readShown = { onReadFromReader(null) }
@@ -286,34 +280,7 @@ private fun AppNavHost(
         startDestination = Routes.NEWS,
         modifier = modifier,
     ) {
-        composable(Routes.NEWS) {
-            FeedRoute(
-                onOpenStory = { navController.navigate(Routes.story(it)) },
-                onOpenComments = { navController.navigate(Routes.comments(it)) },
-                readFromReader = readFromReader,
-                onReadFromReaderShown = readShown,
-            )
-        }
-        composable(Routes.FOR_YOU) { entry ->
-            ForYouRoute(
-                browseViewModel = sharedViewModel(navController, entry, ForYouBrowseViewModel.Factory),
-                onOpenStory = { navController.navigate(Routes.story(it)) },
-                onOpenComments = { navController.navigate(Routes.comments(it)) },
-                tabEntered = enteringForYou,
-                onTabEnteredHandled = onForYouEntered,
-                readFromReader = readFromReader,
-                onReadFromReaderShown = readShown,
-            )
-        }
-        composable(Routes.LIBRARY) { entry ->
-            LibraryRoute(
-                viewModel = sharedViewModel(navController, entry, LibraryViewModel.Factory),
-                onOpenStory = { navController.navigate(Routes.story(it)) },
-                onOpenComments = { navController.navigate(Routes.comments(it)) },
-                readFromReader = readFromReader,
-                onReadFromReaderShown = readShown,
-            )
-        }
+        listRoutes(navController, ListShellState(enteringForYou, onForYouEntered, readFromReader, readShown), panel)
         composable(
             route = Routes.STORY,
             arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.StringType }),

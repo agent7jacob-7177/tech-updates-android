@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.AppGraph
 import com.code7.techupdates.data.CommentModeration
+import com.code7.techupdates.data.Discussion
 import com.code7.techupdates.data.DiscussionSource
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.domain.Comment
@@ -65,6 +66,18 @@ class CommentsViewModel(
         load()
     }
 
+    /**
+     * Loads the thread again when the shown one is older than [STALE_AFTER_SEC]. The panel of wide windows keeps this
+     * model, so without it a story picked again hours later would show the old comments. The shown thread and its folds
+     * stay until the new one is there, and when it can't be loaded.
+     */
+    fun refreshIfStale() {
+        val shown = state.value
+        val loaded = shown.content is CommentsContent.Ready || shown.content == CommentsContent.Empty
+        if (!loaded || loadJob?.isActive == true || nowEpochSec() - shown.nowEpochSec < STALE_AFTER_SEC) return
+        loadJob = viewModelScope.launch { source.discussion(storyId).onSuccess { show(it, first = false) } }
+    }
+
     /** Collapses or expands the replies of comment [id]; ignored for comments without replies. */
     fun toggle(id: Long) {
         state.update { current ->
@@ -80,13 +93,26 @@ class CommentsViewModel(
         loadJob =
             viewModelScope.launch {
                 source.discussion(storyId).fold(
-                    onSuccess = { discussion ->
-                        comments = discussion.comments
-                        rebuild(first = true) { it.copy(story = discussion.story, nowEpochSec = nowEpochSec()) }
-                    },
+                    onSuccess = { show(it, first = true) },
                     onFailure = { state.update { it.copy(content = CommentsContent.Error) } },
                 )
             }
+    }
+
+    /**
+     * The thread leaves out deleted comments, so its own count can be lower than Hacker News' total, which the lists
+     * and the reader show; the header keeps the higher one so that a list and the panel beside it agree.
+     */
+    private fun show(
+        discussion: Discussion,
+        first: Boolean,
+    ) {
+        comments = discussion.comments
+        rebuild(first) {
+            val listed = source.story(storyId)?.numComments ?: 0
+            val story = discussion.story.copy(numComments = maxOf(discussion.story.numComments, listed))
+            it.copy(story = story, nowEpochSec = nowEpochSec())
+        }
     }
 
     /** Hides comment [id] (the "Show" row brings it back). */
@@ -157,6 +183,20 @@ class CommentsViewModel(
 
     companion object {
         private const val MILLIS_PER_SECOND = 1000L
+        private const val STALE_AFTER_SEC = 600L
+
+        /** A model for [storyId] that does not read it from the navigation arguments (the panel of wide windows). */
+        fun factoryFor(storyId: String) =
+            viewModelFactory {
+                initializer {
+                    val container = AppGraph.container
+                    CommentsViewModel(
+                        storyId = storyId,
+                        source = container.storyRepository,
+                        moderation = container.commentModeration,
+                    )
+                }
+            }
 
         val Factory =
             viewModelFactory {
