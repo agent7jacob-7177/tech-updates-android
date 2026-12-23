@@ -80,7 +80,7 @@ final class DemoWorld: @unchecked Sendable {
         let container = AppGraph.shared.container
         let opened = Self.openedIDs.compactMap(shared)
         let saved = Self.savedIDs.compactMap(shared)
-        var steps: [(@escaping (Error?) -> Void) -> Void] = opened.map { story in
+        var steps: [Step] = opened.map { story in
             { done in container.learnerStore.record(kind: .open, story: story, completionHandler: done) }
         }
         steps += saved.map { story in
@@ -89,14 +89,18 @@ final class DemoWorld: @unchecked Sendable {
         run(steps[...])
     }
 
-    private func run(_ steps: ArraySlice<(@escaping (Error?) -> Void) -> Void>) {
+    private typealias Step = @Sendable (@escaping @Sendable (Error?) -> Void) -> Void
+
+    @MainActor
+    private func run(_ steps: ArraySlice<Step>) {
         guard let step = steps.first else {
             NSLog("DemoWorld seeded")
             return
         }
+        let rest = steps.dropFirst()
         step { error in
             if let error { NSLog("DemoWorld violation: seeding failed: \(error)") }
-            DispatchQueue.main.async { self.run(steps.dropFirst()) }
+            DispatchQueue.main.async { self.run(rest) }
         }
     }
 
