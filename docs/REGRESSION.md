@@ -16,8 +16,12 @@ unless a platform note says otherwise.
 | Go offline | airplane mode | device: airplane mode. Simulator: turn off the Mac's network |
 | Jump to a screen | not available | launch argument `-screen <route>` (`news`, `foryou`, `library`, `settings`, `story/<id>`, `comments/<id>`) |
 
-- **Phone** means a narrow window. **Tablet/iPad** keeps the same bottom bar and puts the content in one
-  centred column: at most 840 dp wide, 720 dp for the reader.
+- **Phone** means a narrow window. **Tablet/iPad** puts the content in one centred column: at most 840 dp wide,
+  720 dp for the reader. Upright (below 1080 dp wide or 600 dp high) it keeps the bottom bar; on its side
+  (**Expanded**, 1080x600 dp and up) a 280 dp sidebar replaces it, with the destinations, the feeds, the library lists
+  and the topics, and the screens drop their wordmark, feed control, topic chips and library tabs. The test tags stay
+  the same, on the sidebar's rows: `nav-*`, `news-tab-*`, `library-tab-*`, `news-topic-*` (`foryou-topic-*` while
+  For you is open). A phone on its side is not Expanded.
 - **Online** data is the live Hacker News (Algolia) API, the Jina reader (`r.jina.ai`) and DuckDuckGo
   favicons. No account or API key. Live titles and counts change, so check behaviour, not exact text. The
   reader can be rate limited; a "reader service is busy" note is correct behaviour, not a failed run.

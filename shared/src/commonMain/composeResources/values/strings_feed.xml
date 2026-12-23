@@ -21,6 +21,12 @@
     <string name="feed_count_sorted_by_points">sorted by points</string>
     <string name="feed_count_newest_first">newest first</string>
     <string name="feed_count_separator"> · </string>
-    <string name="feed_sidebar_placeholder">Sidebar</string>
-    <string name="feed_inspector_placeholder">Inspector</string>
+    <!-- Section titles of the navigation beside the content on wide windows -->
+    <string name="sidebar_feeds">Feeds</string>
+    <string name="sidebar_topics">Topics</string>
+    <!-- Header of News on wide windows: the number of stories listed; %1$s has a "+" while more can be loaded -->
+    <plurals name="feed_header_stories">
+        <item quantity="one">%1$s story</item>
+        <item quantity="other">%1$s stories</item>
+    </plurals>
 </resources>

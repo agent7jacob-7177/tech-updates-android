@@ -2,7 +2,6 @@ package com.code7.techupdates.ui.feed
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,21 +31,18 @@ import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.feed_all_read_subtitle
 import com.code7.techupdates.resources.feed_all_read_title
+import com.code7.techupdates.resources.feed_count_more
 import com.code7.techupdates.resources.feed_empty_subtitle
 import com.code7.techupdates.resources.feed_empty_title
 import com.code7.techupdates.resources.feed_error_subtitle
 import com.code7.techupdates.resources.feed_error_title
-import com.code7.techupdates.resources.feed_inspector_placeholder
+import com.code7.techupdates.resources.feed_header_stories
 import com.code7.techupdates.resources.feed_retry
-import com.code7.techupdates.resources.feed_sidebar_placeholder
 import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.BackHandler
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
-import com.code7.techupdates.ui.common.ThreeZonePlaceholder
-import com.code7.techupdates.ui.common.ThreeZoneScaffold
-import com.code7.techupdates.ui.common.WindowWidthClass
-import com.code7.techupdates.ui.common.WithWindowWidthClass
 import com.code7.techupdates.ui.common.contentWidth
+import com.code7.techupdates.ui.common.isExpandedWindow
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.components.StoryRow
 import com.code7.techupdates.ui.components.SwipeActions
@@ -58,6 +54,7 @@ import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -111,44 +108,15 @@ fun FeedScreen(
         actions.onSearchTextChange("")
     }
     BackHandler(enabled = searching, onBack = closeSearch)
-    WithWindowWidthClass { widthClass ->
-        val feedContent = @Composable {
-            FeedScaffold(
-                state = state,
-                actions = actions,
-                searching = searching,
-                onOpenSearch = { searching = true },
-                onCloseSearch = closeSearch,
-                snackbarHostState = snackbarHostState,
-                swipeStates = swipeStates,
-            )
-        }
-        when (widthClass) {
-            WindowWidthClass.Compact,
-            WindowWidthClass.Medium,
-            -> {
-                feedContent()
-            }
-
-            WindowWidthClass.Expanded -> {
-                ThreeZoneScaffold(
-                    sidebar = {
-                        ThreeZonePlaceholder(
-                            label = stringResource(Res.string.feed_sidebar_placeholder),
-                            insetsSides = WindowInsetsSides.Start,
-                        )
-                    },
-                    content = feedContent,
-                    inspector = {
-                        ThreeZonePlaceholder(
-                            label = stringResource(Res.string.feed_inspector_placeholder),
-                            insetsSides = WindowInsetsSides.End,
-                        )
-                    },
-                )
-            }
-        }
-    }
+    FeedScaffold(
+        state = state,
+        actions = actions,
+        searching = searching,
+        onOpenSearch = { searching = true },
+        onCloseSearch = closeSearch,
+        snackbarHostState = snackbarHostState,
+        swipeStates = swipeStates,
+    )
 }
 
 @Composable
@@ -161,6 +129,8 @@ private fun FeedScaffold(
     snackbarHostState: SnackbarHostState,
     swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
+    // With the sidebar the feed, topic and wordmark live there: the screen says which feed it shows.
+    val expanded = isExpandedWindow
     Scaffold(
         topBar = {
             FeedTopBar(
@@ -169,13 +139,15 @@ private fun FeedScaffold(
                 onSearchTextChange = actions.onSearchTextChange,
                 onOpenSearch = onOpenSearch,
                 onCloseSearch = onCloseSearch,
+                header = if (expanded) stringResource(state.tab.labelRes) else null,
+                headerDetail = if (expanded && !state.isFiltered) storyCountText(state.content) else null,
             )
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Column(Modifier.contentWidth()) {
-                if (!searching) {
+                if (!searching && !expanded) {
                     SegmentedControl(
                         items = FeedTab.entries.map { stringResource(it.labelRes) },
                         selected = state.tab.ordinal,
@@ -184,7 +156,7 @@ private fun FeedScaffold(
                         testIds = FeedTab.entries.map { "news-tab-${it.name.lowercase().replace('_', '-')}" },
                     )
                 }
-                TopicChips(state.topicId, actions.onSelectTopic)
+                if (!expanded) TopicChips(state.topicId, actions.onSelectTopic)
                 FeedCountLine(state)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -197,6 +169,18 @@ private fun FeedScaffold(
             }
         }
     }
+}
+
+/** With a search or topic, [FeedCountLine] has the count. */
+private val FeedUiState.isFiltered: Boolean get() = query.isNotEmpty() || topicId.isNotEmpty()
+
+/** "30 stories" for the header of the Expanded layout; nothing while loading or when the feed failed. */
+@Composable
+private fun storyCountText(content: FeedContent): String? {
+    if (content !is FeedContent.Stories) return null
+    val count = content.cards.size
+    val number = if (content.canLoadMore) stringResource(Res.string.feed_count_more, count) else count.toString()
+    return pluralStringResource(Res.plurals.feed_header_stories, count, number)
 }
 
 @Composable
@@ -308,15 +292,6 @@ private fun previewStories(offline: Boolean) =
 private fun FeedScreenPreview() {
     Code7Theme(dynamicColor = false) {
         FeedScreen(FeedUiState(topicId = "AI", content = previewStories(offline = true)), FeedActions())
-    }
-}
-
-@Preview(name = "Expanded light", showBackground = true, widthDp = 1280, heightDp = 800)
-@Preview(name = "Expanded dark", showBackground = true, widthDp = 1280, heightDp = 800, uiMode = PreviewUiMode.NIGHT)
-@Composable
-private fun FeedScreenExpandedPreview() {
-    Code7Theme(dynamicColor = false) {
-        FeedScreen(FeedUiState(topicId = "AI", content = previewStories(offline = false)), FeedActions())
     }
 }
 

@@ -68,6 +68,7 @@ import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.MonoFamily
 import com.code7.techupdates.ui.theme.PreviewUiMode
+import com.code7.techupdates.ui.theme.meta
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -79,7 +80,10 @@ private val WordmarkPathSize = 14.sp
 private val SearchTextStyle: TextStyle
     @Composable get() = TextStyle(fontFamily = MonoFamily, fontSize = 15.sp, fontWeight = FontWeight.Medium)
 
-/** Wordmark and search; while [searching], a search field instead. */
+/**
+ * Wordmark and search; while [searching], a search field instead. With a [header] (the window is Expanded, the
+ * sidebar has the wordmark) the title of the screen and its [headerDetail] stand in for the wordmark.
+ */
 @Composable
 internal fun FeedTopBar(
     searching: Boolean,
@@ -88,6 +92,8 @@ internal fun FeedTopBar(
     onOpenSearch: () -> Unit,
     onCloseSearch: () -> Unit,
     testPrefix: String = "news",
+    header: String? = null,
+    headerDetail: String? = null,
 ) {
     if (searching) {
         Bar {
@@ -108,7 +114,11 @@ internal fun FeedTopBar(
         }
     } else {
         Bar {
-            Wordmark(Modifier.weight(1f).padding(start = 12.dp))
+            if (header == null) {
+                Wordmark(Modifier.weight(1f).padding(start = 12.dp))
+            } else {
+                Header(header, headerDetail, Modifier.weight(1f).padding(start = 12.dp))
+            }
             IconButton(onClick = onOpenSearch, modifier = Modifier.testTag("$testPrefix-search")) {
                 Icon(
                     painterResource(Res.drawable.ic_search),
@@ -137,7 +147,34 @@ private fun Bar(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun Wordmark(modifier: Modifier = Modifier) {
+private fun Header(
+    title: String,
+    detail: String?,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.meta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 12.dp).testTag("feed-header-count"),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun Wordmark(modifier: Modifier = Modifier) {
     val path =
         SpanStyle(
             color = MaterialTheme.colorScheme.primary,
