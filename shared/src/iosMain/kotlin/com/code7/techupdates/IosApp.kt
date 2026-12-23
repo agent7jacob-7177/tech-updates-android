@@ -1,6 +1,9 @@
 package com.code7.techupdates
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,14 +33,19 @@ import platform.Foundation.NSUserDomainMask
 /** The iOS app's root view controller: the shared [App] (the Xcode project hosts it). */
 fun MainViewController(): MainViewController {
     IosApp.start()
-    val startRoute = screenRoute(NSProcessInfo.processInfo.arguments.filterIsInstance<String>())
+    val arguments = NSProcessInfo.processInfo.arguments.filterIsInstance<String>()
+    val startRoute = screenRoute(arguments)
+    val slowMessages = hasSlowMessages(arguments)
     return ComposeUIViewController {
         val storyId by IosApp.pendingStoryId.collectAsStateWithLifecycle()
-        App(
-            deepLinkStoryId = storyId,
-            onDeepLinkHandled = { IosApp.pendingStoryId.value = null },
-            startRoute = startRoute,
-        )
+        val accessibility = if (slowMessages) SlowMessages else LocalAccessibilityManager.current
+        CompositionLocalProvider(LocalAccessibilityManager provides accessibility) {
+            App(
+                deepLinkStoryId = storyId,
+                onDeepLinkHandled = { IosApp.pendingStoryId.value = null },
+                startRoute = startRoute,
+            )
+        }
     }
 }
 
@@ -52,6 +60,27 @@ internal fun screenRoute(arguments: List<String>): String? {
     val flag = arguments.indexOf("-screen")
     if (flag < 0) return null
     return arguments.getOrNull(flag + 1)?.takeIf { it in TopLevelScreens || DetailScreen.matches(it) }
+}
+
+/**
+ * True with a `-slowMessages true` launch argument, for the regression flows only: reading the screen takes the
+ * test tool about 10 s on iOS, longer than the 4 s an Undo message stays up.
+ */
+internal fun hasSlowMessages(arguments: List<String>): Boolean {
+    val flag = arguments.indexOf("-slowMessages")
+    return flag >= 0 && arguments.getOrNull(flag + 1) == "true"
+}
+
+/** Keeps messages up for a minute; Material asks this for how long to show each one. */
+private object SlowMessages : AccessibilityManager {
+    private const val MESSAGE_MS = 60_000L
+
+    override fun calculateRecommendedTimeoutMillis(
+        originalTimeoutMillis: Long,
+        containsIcons: Boolean,
+        containsText: Boolean,
+        containsControls: Boolean,
+    ): Long = maxOf(originalTimeoutMillis, MESSAGE_MS)
 }
 
 /** App-wide iOS state: the [AppContainer], deep links and the background job's schedule. */

@@ -3,6 +3,9 @@ appId: com.code7.techupdates
 ---
 - launchApp:
     clearState: true
+    # iOS only (Android ignores it): messages stay up long enough for Maestro to read the screen and tap Undo.
+    arguments:
+      slowMessages: "true"
 - extendedWaitUntil:
     visible:
       id: "news-item-0"

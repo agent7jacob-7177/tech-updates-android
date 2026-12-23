@@ -20,4 +20,11 @@ class ScreenRouteTest {
         assertNull(screenRoute(listOf("/app", "-screen", "story/{id}")))
         assertNull(screenRoute(listOf("/app", "-screen", "admin")))
     }
+
+    @Test
+    fun slowMessages_needTheLaunchArgument() {
+        assertEquals(true, hasSlowMessages(listOf("/app", "-slowMessages", "true")))
+        assertEquals(false, hasSlowMessages(listOf("/app", "-slowMessages", "false")))
+        assertEquals(false, hasSlowMessages(listOf("/app")))
+    }
 }
