@@ -121,10 +121,9 @@ class HeroImageRepository(
         mutex.withLock { failures.entries.removeAll { now - it.value >= HeroImagePolicy.RETRY_AFTER_FAILURE_MILLIS } }
     }
 
-    suspend fun clear() {
-        orNull { dao.clear() }
-        mutex.withLock { failures.clear() }
-    }
+    /** How many callers wait for the running request for [articleUrl]; lets tests know that a caller has joined it. */
+    internal suspend fun waiters(articleUrl: String): Int =
+        mutex.withLock { inflight[pageKey(articleUrl)]?.waiters ?: 0 }
 
     /** The key of an https article page; http pages and other schemes are never looked at. */
     private fun pageKey(articleUrl: String): String? = safeUrl(articleUrl)?.takeIf { it.startsWith("https://") }

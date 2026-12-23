@@ -295,6 +295,7 @@ private fun ArticleScrollColumn(
                     body = state.body,
                     nowEpochSec = state.nowEpochSec,
                     actions = actions,
+                    scrollState = scrollState,
                     endActions = markReadAndCloseActions(state.isRead, actions.onMarkReadAndClose),
                     modifier = Modifier.onGloballyPositioned { onEndPositioned(it.positionInRoot().y) },
                 )

@@ -1,12 +1,15 @@
 package com.code7.techupdates.uitest
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.ui.comments.CommentsActions
 import com.code7.techupdates.ui.comments.CommentsPreviewData
 import com.code7.techupdates.ui.comments.CommentsScreen
+import com.code7.techupdates.ui.components.HeroImages
+import com.code7.techupdates.ui.components.LocalHeroImages
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedScreen
 import com.code7.techupdates.ui.feed.PreviewData
@@ -54,6 +57,16 @@ abstract class TabletScreenshots(
             roborazziOptions = OPTIONS,
         )
     }
+
+    @Test fun readerHero() =
+        capture("reader_hero", readyText = "announcement") {
+            HeroPictures.install(HeroPictures.URL to HeroPictures.picture())
+            CompositionLocalProvider(
+                LocalHeroImages provides HeroImages(FakeHeroImages(HeroPictures.URL), allowed = true),
+            ) {
+                ReaderScreen(ReaderPreviewData.article, ReaderActions())
+            }
+        }
 
     @Test fun feed() = capture("feed") { FeedScreen(UiFixtures.feed, FeedActions()) }
 

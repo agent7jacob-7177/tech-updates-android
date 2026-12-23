@@ -54,7 +54,7 @@ class AppContainer(
         HeroImageRepository(createPageImageApi(), database.articleImageDao())
     }
 
-    /** Preview pictures of articles (task 2106); nothing in the UI uses it yet. */
+    /** Preview pictures of articles (task 2106); the article page uses it through `LocalHeroImages`. */
     val heroImages: HeroImageSource get() = heroImageRepository
     val learnerStore: LearnerStore by lazy { RoomLearnerStore(database) }
     val libraryRepository: LibraryRepository by lazy { LibraryRepository(database, learnerStore) }

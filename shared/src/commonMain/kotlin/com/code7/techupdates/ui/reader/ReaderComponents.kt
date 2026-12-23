@@ -1,6 +1,7 @@
 package com.code7.techupdates.ui.reader
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,8 +18,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -28,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Story
+import com.code7.techupdates.domain.dropLeadingImage
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.card_points
@@ -61,10 +68,14 @@ internal fun ReaderArticle(
     body: ReaderBody,
     nowEpochSec: Long,
     actions: ReaderActions,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
     endActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
-    Column(Modifier.riseIn(0)) {
+    var columnWidth by remember { mutableIntStateOf(0) }
+    val hero = rememberReaderHero(story.originalUrl, scrollState, columnWidth)
+    Column(Modifier.riseIn(0).onSizeChanged { columnWidth = it.width }) {
+        hero?.Picture()
         Text(
             text = story.story.title.ifEmpty { stringResource(Res.string.reader_untitled) },
             style = MaterialTheme.typography.headlineSmall.copy(lineBreak = LineBreak.Heading),
@@ -76,7 +87,7 @@ internal fun ReaderArticle(
         HorizontalDivider(Modifier.padding(vertical = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
         when (body) {
             ReaderBody.Loading -> ArticleSkeleton()
-            is ReaderBody.Ready -> ArticleContent(body, actions)
+            is ReaderBody.Ready -> ArticleContent(body, actions, hero?.takeIf { it.visible }?.url)
         }
         Spacer(Modifier.height(24.dp))
         EndNote(story, hasCopy = body.hasText, endActions, modifier)
@@ -131,11 +142,20 @@ private fun BylineText(
 private fun ArticleContent(
     body: ReaderBody.Ready,
     actions: ReaderActions,
+    heroUrl: String?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (body.storyHtml != null) StoryText(body.storyHtml)
         if (body.note != null) NoteCard(body.note, actions)
-        if (body.markdown != null) ArticleMarkdown(body.markdown)
+        if (body.markdown != null) {
+            // The hero shows the article's first picture: it is not drawn a second time.
+            val markdown =
+                remember(body.markdown, heroUrl) {
+                    heroUrl?.let { dropLeadingImage(body.markdown, it) }
+                        ?: body.markdown
+                }
+            ArticleMarkdown(markdown)
+        }
     }
 }
 

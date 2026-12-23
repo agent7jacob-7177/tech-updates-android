@@ -1,6 +1,7 @@
 package com.code7.techupdates.uitest
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -10,6 +11,8 @@ import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.comments.CommentsActions
 import com.code7.techupdates.ui.comments.CommentsPreviewData
 import com.code7.techupdates.ui.comments.CommentsScreen
+import com.code7.techupdates.ui.components.HeroImages
+import com.code7.techupdates.ui.components.LocalHeroImages
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedContent
 import com.code7.techupdates.ui.feed.FeedScreen
@@ -199,6 +202,16 @@ class ScreenshotTest {
         }
 
     /** Pulled up past the end, a little over halfway to "Release to mark read" (#333). */
+    private fun readerHero(theme: ThemeMode) =
+        capture("reader_hero", theme, readyText = "announcement") {
+            HeroPictures.install(HeroPictures.URL to HeroPictures.picture())
+            CompositionLocalProvider(
+                LocalHeroImages provides HeroImages(FakeHeroImages(HeroPictures.URL), allowed = true),
+            ) {
+                ReaderScreen(ReaderPreviewData.article, ReaderActions())
+            }
+        }
+
     private fun readerEndPull(theme: ThemeMode) =
         capture("reader_end_pull", theme, readyText = "announcement") {
             ReaderScreen(ReaderPreviewData.article, ReaderActions(), endPull = remember { EndPullState(0.6f) })
@@ -259,6 +272,10 @@ class ScreenshotTest {
     @Test fun readerArticle_light() = reader(ThemeMode.LIGHT)
 
     @Test fun readerArticle_dark() = reader(ThemeMode.DARK)
+
+    @Test fun readerHero_light() = readerHero(ThemeMode.LIGHT)
+
+    @Test fun readerHero_dark() = readerHero(ThemeMode.DARK)
 
     @Test fun readerEndPull_light() = readerEndPull(ThemeMode.LIGHT)
 
