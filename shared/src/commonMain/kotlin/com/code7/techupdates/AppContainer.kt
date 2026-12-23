@@ -6,6 +6,8 @@ import com.code7.techupdates.data.ArticleCache
 import com.code7.techupdates.data.ArticlePrefetcher
 import com.code7.techupdates.data.ArticleRepository
 import com.code7.techupdates.data.CommentModeration
+import com.code7.techupdates.data.HeroImageRepository
+import com.code7.techupdates.data.HeroImageSource
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.LibraryRepository
 import com.code7.techupdates.data.NetworkStatus
@@ -17,6 +19,7 @@ import com.code7.techupdates.data.imagesAllowedFlow
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.SettingsStore
 import com.code7.techupdates.data.remote.HnApi
+import com.code7.techupdates.data.remote.PageImageApi
 import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.work.PrefetchScheduler
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +38,7 @@ class AppContainer(
     createNetworkStatus: () -> NetworkStatus,
     createHnApi: () -> HnApi = { HnApi() },
     createReaderApi: () -> ReaderApi = { ReaderApi() },
+    createPageImageApi: () -> PageImageApi = { PageImageApi() },
     /** Shown in Settings, e.g. "v0.1.0 (1)" (see [versionLabel]). */
     val versionLabel: String = "",
 ) {
@@ -46,6 +50,12 @@ class AppContainer(
     val database: AppDatabase by lazy(createDatabase)
     val articleCache: ArticleCache by lazy { ArticleCache(database.articleDao()) }
     val articleRepository: ArticleRepository by lazy { ArticleRepository(readerApi, articleCache) }
+    private val heroImageRepository: HeroImageRepository by lazy {
+        HeroImageRepository(createPageImageApi(), database.articleImageDao())
+    }
+
+    /** Preview pictures of articles (task 2106); nothing in the UI uses it yet. */
+    val heroImages: HeroImageSource get() = heroImageRepository
     val learnerStore: LearnerStore by lazy { RoomLearnerStore(database) }
     val libraryRepository: LibraryRepository by lazy { LibraryRepository(database, learnerStore) }
     val commentModeration: CommentModeration by lazy { RoomCommentModeration(database) }
@@ -55,7 +65,10 @@ class AppContainer(
             feeds = storyRepository,
             articles = articleRepository,
             readIds = { libraryRepository.readIds().first() },
-            cleanup = articleCache::cleanup,
+            cleanup = {
+                articleCache.cleanup()
+                heroImageRepository.cleanup()
+            },
         )
     }
     val networkStatus: NetworkStatus by lazy(createNetworkStatus)

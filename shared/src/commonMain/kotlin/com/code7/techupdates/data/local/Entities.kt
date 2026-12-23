@@ -88,6 +88,17 @@ data class ArticleEntity(
     @ColumnInfo(name = "size_bytes") val sizeBytes: Int,
 )
 
+/**
+ * What the last look at an article page found (task 2106): [imageUrl] is its preview picture, or null when
+ * the page definitely has none. [checkedAt] is epoch millis; the repository decides when a row is too old.
+ */
+@Entity(tableName = "article_images", indices = [Index("checked_at")])
+data class ArticleImageEntity(
+    @PrimaryKey @ColumnInfo(name = "page_url") val pageUrl: String,
+    @ColumnInfo(name = "image_url") val imageUrl: String?,
+    @ColumnInfo(name = "checked_at") val checkedAt: Long,
+)
+
 /** A comment the user hid or reported (task 1116, App Store guideline 1.2); Hacker News item ids are global. */
 @Entity(tableName = "hidden_comments")
 data class HiddenCommentEntity(
