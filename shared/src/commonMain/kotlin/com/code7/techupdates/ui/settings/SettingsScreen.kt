@@ -125,6 +125,8 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
                 onSelectTheme = viewModel::selectTheme,
                 onDynamicColorChange = viewModel::setDynamicColor,
                 onSelectDensity = viewModel::selectDensity,
+                onShowImagesChange = viewModel::setShowImages,
+                onImagesWifiOnlyChange = viewModel::setImagesWifiOnly,
                 onBackgroundDownloadChange = viewModel::setBackgroundDownload,
                 onMobileDataChange = viewModel::setDownloadOnMobileData,
                 onRequestReset = viewModel::requestReset,
@@ -142,10 +144,11 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
 /** Order the cards rise in. */
 internal object CardIndex {
     const val APPEARANCE = 0
-    const val DOWNLOADS = 1
-    const val FOR_YOU = 2
-    const val COMMENTS = 3
-    const val ABOUT = 4
+    const val IMAGES = 1
+    const val DOWNLOADS = 2
+    const val FOR_YOU = 3
+    const val COMMENTS = 4
+    const val ABOUT = 5
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -185,6 +188,7 @@ fun SettingsScreen(
         ) {
             if (!state.isLoading) {
                 AppearanceSection(state, actions)
+                ImagesSection(state, actions)
                 DownloadsSection(state, actions)
             }
             ForYouSection(actions.onRequestReset)

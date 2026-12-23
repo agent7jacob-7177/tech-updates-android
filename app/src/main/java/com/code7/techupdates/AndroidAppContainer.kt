@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.code7.techupdates.data.FilePageSnapshots
+import com.code7.techupdates.data.NetworkStatus
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.createAppDatabase
@@ -29,6 +30,7 @@ fun androidAppContainer(
         FilePageSnapshots(Path(File(it.filesDir, "feed_pages").path))
     },
     createPrefetchScheduler: (Context) -> PrefetchScheduler = ::WorkManagerPrefetchScheduler,
+    createNetworkStatus: (Context) -> NetworkStatus = ::AndroidNetworkStatus,
 ): AppContainer {
     val appContext = context.applicationContext
     return AppContainer(
@@ -36,6 +38,7 @@ fun androidAppContainer(
         createSettingsDataStore = { createSettingsDataStore(appContext) },
         createPageSnapshots = { createPageSnapshots(appContext) },
         createPrefetchScheduler = { createPrefetchScheduler(appContext) },
+        createNetworkStatus = { createNetworkStatus(appContext) },
         createHnApi = createHnApi,
         createReaderApi = createReaderApi,
         versionLabel = versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),

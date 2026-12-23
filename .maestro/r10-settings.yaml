@@ -50,6 +50,18 @@ tags:
       - tapOn:
           id: "settings-dynamic-color"
 
+# Pictures: both switches start on (Show images, Only on Wi-Fi) and stay at those defaults.
+- scrollUntilVisible:
+    element:
+      id: "settings-show-images"
+- assertVisible:
+    id: "settings-show-images"
+    checked: true
+- assertVisible:
+    id: "settings-images-wifi-only"
+    checked: true
+    enabled: true
+
 # Background downloads off disables "Also on mobile data"; back on, and mobile data on.
 - scrollUntilVisible:
     element:
@@ -90,6 +102,15 @@ tags:
 - assertVisible:
     id: "settings-density-compact"
     selected: true
+- scrollUntilVisible:
+    element:
+      id: "settings-show-images"
+- assertVisible:
+    id: "settings-show-images"
+    checked: true
+- assertVisible:
+    id: "settings-images-wifi-only"
+    checked: true
 - scrollUntilVisible:
     element:
       id: "settings-mobile-data"

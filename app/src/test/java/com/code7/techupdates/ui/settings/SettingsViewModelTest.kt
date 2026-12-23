@@ -4,6 +4,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
+import com.code7.techupdates.data.local.ImagePrefs
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.comments.FakeModeration
@@ -32,10 +33,19 @@ class SettingsViewModelTest {
     private val appearance = FakeAppearance()
     private val learner = CountingLearner()
     private val background = FakeBackgroundFetch()
+    private val images = FakeImages()
     private val moderation = FakeModeration()
 
     private fun viewModel(dynamicSupported: Boolean = true) =
-        SettingsViewModel(appearance, background, learner, moderation, dynamicSupported, versionLabel = "v1.2.3 (4)")
+        SettingsViewModel(
+            appearance,
+            background,
+            images,
+            learner,
+            moderation,
+            dynamicSupported,
+            versionLabel = "v1.2.3 (4)",
+        )
 
     private suspend fun ReceiveTurbine<SettingsUiState>.awaitUntil(
         predicate: (SettingsUiState) -> Boolean,
@@ -134,6 +144,42 @@ class SettingsViewModelTest {
                 vm.selectDensity(Density.COMFORTABLE)
                 assertEquals(Density.COMFORTABLE, awaitItem().density)
                 assertEquals(Density.COMFORTABLE, appearance.density.value)
+            }
+        }
+
+    @Test
+    fun images_defaultToShownOnWifiOnly() =
+        runTest {
+            viewModel().uiState.test {
+                val state = awaitUntil { !it.isLoading }
+                assertTrue(state.showImages)
+                assertTrue(state.imagesWifiOnly)
+            }
+        }
+
+    @Test
+    fun images_showStoredValues() =
+        runTest {
+            images.images.value = ImagePrefs(show = false, wifiOnly = false)
+            viewModel().uiState.test {
+                val state = awaitUntil { !it.isLoading }
+                assertFalse(state.showImages)
+                assertFalse(state.imagesWifiOnly)
+            }
+        }
+
+    @Test
+    fun imageSetters_persistAndUpdateState() =
+        runTest {
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitUntil { !it.isLoading }
+                vm.setImagesWifiOnly(false)
+                awaitUntil { !it.imagesWifiOnly }
+                assertEquals(ImagePrefs(show = true, wifiOnly = false), images.images.value)
+                vm.setShowImages(false)
+                awaitUntil { !it.showImages }
+                assertEquals(ImagePrefs(show = false, wifiOnly = false), images.images.value)
             }
         }
 
