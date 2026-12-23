@@ -2,6 +2,7 @@ package com.code7.techupdates.ui.feed
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,10 +36,16 @@ import com.code7.techupdates.resources.feed_empty_subtitle
 import com.code7.techupdates.resources.feed_empty_title
 import com.code7.techupdates.resources.feed_error_subtitle
 import com.code7.techupdates.resources.feed_error_title
+import com.code7.techupdates.resources.feed_inspector_placeholder
 import com.code7.techupdates.resources.feed_retry
+import com.code7.techupdates.resources.feed_sidebar_placeholder
 import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.BackHandler
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
+import com.code7.techupdates.ui.common.ThreeZonePlaceholder
+import com.code7.techupdates.ui.common.ThreeZoneScaffold
+import com.code7.techupdates.ui.common.WindowWidthClass
+import com.code7.techupdates.ui.common.WithWindowWidthClass
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.components.StoryRow
@@ -104,14 +111,64 @@ fun FeedScreen(
         actions.onSearchTextChange("")
     }
     BackHandler(enabled = searching, onBack = closeSearch)
+    WithWindowWidthClass { widthClass ->
+        val feedContent = @Composable {
+            FeedScaffold(
+                state = state,
+                actions = actions,
+                searching = searching,
+                onOpenSearch = { searching = true },
+                onCloseSearch = closeSearch,
+                snackbarHostState = snackbarHostState,
+                swipeStates = swipeStates,
+            )
+        }
+        when (widthClass) {
+            WindowWidthClass.Compact,
+            WindowWidthClass.Medium,
+            -> {
+                feedContent()
+            }
+
+            WindowWidthClass.Expanded -> {
+                ThreeZoneScaffold(
+                    sidebar = {
+                        ThreeZonePlaceholder(
+                            label = stringResource(Res.string.feed_sidebar_placeholder),
+                            insetsSides = WindowInsetsSides.Start,
+                        )
+                    },
+                    content = feedContent,
+                    inspector = {
+                        ThreeZonePlaceholder(
+                            label = stringResource(Res.string.feed_inspector_placeholder),
+                            insetsSides = WindowInsetsSides.End,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedScaffold(
+    state: FeedUiState,
+    actions: FeedActions,
+    searching: Boolean,
+    onOpenSearch: () -> Unit,
+    onCloseSearch: () -> Unit,
+    snackbarHostState: SnackbarHostState,
+    swipeStates: Map<String, SwipeToDismissBoxState>,
+) {
     Scaffold(
         topBar = {
             FeedTopBar(
                 searching = searching,
                 searchText = state.searchText,
                 onSearchTextChange = actions.onSearchTextChange,
-                onOpenSearch = { searching = true },
-                onCloseSearch = closeSearch,
+                onOpenSearch = onOpenSearch,
+                onCloseSearch = onCloseSearch,
             )
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
@@ -251,6 +308,15 @@ private fun previewStories(offline: Boolean) =
 private fun FeedScreenPreview() {
     Code7Theme(dynamicColor = false) {
         FeedScreen(FeedUiState(topicId = "AI", content = previewStories(offline = true)), FeedActions())
+    }
+}
+
+@Preview(name = "Expanded light", showBackground = true, widthDp = 1280, heightDp = 800)
+@Preview(name = "Expanded dark", showBackground = true, widthDp = 1280, heightDp = 800, uiMode = PreviewUiMode.NIGHT)
+@Composable
+private fun FeedScreenExpandedPreview() {
+    Code7Theme(dynamicColor = false) {
+        FeedScreen(FeedUiState(topicId = "AI", content = previewStories(offline = false)), FeedActions())
     }
 }
 
