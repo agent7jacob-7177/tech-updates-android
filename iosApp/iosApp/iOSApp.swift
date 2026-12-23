@@ -8,6 +8,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        #if DEBUG
+        DemoWorld.installIfRequested()
+        #endif
         BgTaskPrefetchSchedulerKt.registerBackgroundFetch()
         return true
     }
@@ -32,7 +35,11 @@ struct IOSApp: App {
 /// Hosts the Compose UI full-screen; Compose applies the safe-area insets itself.
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        IosAppKt.MainViewController()
+        let controller = IosAppKt.MainViewController()
+        #if DEBUG
+        DemoWorld.current?.seed()
+        #endif
+        return controller
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}

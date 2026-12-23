@@ -34,3 +34,10 @@ resets demo mode, size and density, also on failure. Without that argument the c
 emulator CI job does not run it. The test serves the stories through canned HTTP and a Coil fetcher; a request for
 anything else fails the test. The demo files are test assets only (`assets.srcDir`), never part of the app.
 Look at every PNG afterwards. The tablet sets (`tablet7/`, `tablet10/`) are not made this way yet.
+
+### iPhone and iPad (task 2236)
+
+`scripts/ios-screenshots.sh` (run by the `ios` workflow, see `docs/IOS_RELEASE.md`) starts the debug app with
+`-demoWorld docs/play/demo`. `iosApp/iosApp/DemoWorld.swift` then answers every request of the app from these files,
+teaches For you with four opened stories and saves four stories for the Library. A request for anything else fails the
+script. The file is inside `#if DEBUG`, so release builds do not contain it.

@@ -121,7 +121,8 @@ Files are numbered in the order the screens are taken (`01-<screen>.png`, ...). 
 branch: Actions → **iOS** → Run workflow, then download the artifacts from the run. Each simulator is
 created for the run and deleted afterwards, so parallel jobs on one Mac don't share a device. Apple's size
 list: <https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications>.
-Uploading the screenshots to App Store Connect is a manual step.
+The screens show the invented stories and generated pictures of `docs/play/demo` (see `docs/play/README.md`), never real
+sites or their pictures. Uploading the screenshots to App Store Connect is a manual step.
 
 ## Checking the Release build without secrets
 
