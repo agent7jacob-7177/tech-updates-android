@@ -33,6 +33,7 @@ object UiTestDevice {
 
     /** An 11" tablet upright and a small one on its side, at mdpi to keep the goldens small. */
     const val TABLET_PORTRAIT = "en-rUS-w834dp-h1194dp-xlarge-notlong-notround-port-mdpi-keyshidden-nonav"
+    const val TABLET_MINI_PORTRAIT = "en-rUS-w744dp-h1133dp-xlarge-notlong-notround-port-mdpi-keyshidden-nonav"
     const val TABLET_LANDSCAPE = "en-rUS-w1280dp-h800dp-xlarge-long-notround-land-mdpi-keyshidden-nonav"
 
     /** An iPad mini on its side: the narrowest common Expanded window. */

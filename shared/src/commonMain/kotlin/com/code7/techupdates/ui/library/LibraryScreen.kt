@@ -57,12 +57,15 @@ import com.code7.techupdates.resources.library_tab_read
 import com.code7.techupdates.resources.library_undo
 import com.code7.techupdates.resources.nav_library
 import com.code7.techupdates.ui.common.AdaptiveContainer
+import com.code7.techupdates.ui.common.BottomEdgeContent
+import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.isExpandedWindow
 import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
+import com.code7.techupdates.ui.discussion.KeepPickedRowVisible
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.UndoSnackbarHost
 import com.code7.techupdates.ui.feed.showUndo
@@ -198,14 +201,16 @@ fun LibraryScreen(
             }
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            // With the sidebar, its Library section chooses the list.
-            if (!isExpandedWindow) LibraryTabs(state, actions.onSelectTab)
-            when {
-                state.isLoading -> Unit
-                state.cards.isEmpty() -> EmptyLibrary(state.tab)
-                else -> LibraryList(state, actions)
+    ) { scaffoldPadding ->
+        BottomEdgeContent(scaffoldPadding) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                // With the sidebar, its Library section chooses the list.
+                if (!isExpandedWindow) LibraryTabs(state, actions.onSelectTab)
+                when {
+                    state.isLoading -> Unit
+                    state.cards.isEmpty() -> EmptyLibrary(state.tab)
+                    else -> LibraryList(state, actions)
+                }
             }
         }
     }
@@ -276,10 +281,11 @@ private fun LibraryList(
     val hint = stringResource(if (isLater) Res.string.library_hint_later else Res.string.library_hint_read)
 
     AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
+        KeepPickedRowVisible(listState) { key, storyId -> key == "${state.tab}-$storyId" }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(horizontal = sideMargin),
+            contentPadding = PaddingValues(start = sideMargin, end = sideMargin, bottom = LocalBottomEdge.current),
         ) {
             itemsIndexed(state.cards, key = { _, card -> "${state.tab}-${card.story.id}" }) { index, card ->
                 SwipeableCard(

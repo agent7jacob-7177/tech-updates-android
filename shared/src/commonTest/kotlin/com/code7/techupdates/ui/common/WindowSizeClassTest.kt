@@ -27,11 +27,28 @@ class WindowSizeClassTest {
     }
 
     @Test
-    fun tabletsUpright_areNotExpanded() {
+    fun tabletsUpright_areTall() {
+        assertEquals(WindowSizeClass.Tall, sizeClass(744, 1133))
+        assertEquals(WindowSizeClass.Tall, sizeClass(834, 1194))
+        assertEquals(WindowSizeClass.Tall, sizeClass(1032, 1376))
+        assertEquals(WindowSizeClass.Tall, sizeClass(800, 1280))
         assertNotEquals(WindowSizeClass.Expanded, sizeClass(834, 1194))
         assertNotEquals(WindowSizeClass.Expanded, sizeClass(1032, 1376))
-        assertEquals(WindowSizeClass.Medium, sizeClass(834, 1194))
-        assertEquals(WindowSizeClass.Medium, sizeClass(1032, 1376))
+    }
+
+    @Test
+    fun smallWindowsAndLowTablets_keepTheBottomBar() {
+        assertEquals(WindowSizeClass.Medium, sizeClass(673, 841))
+        assertEquals(WindowSizeClass.Medium, sizeClass(1024, 768))
+        assertEquals(WindowSizeClass.Compact, sizeClass(393, 851))
+    }
+
+    @Test
+    fun tallNeedsBothWidthAndHeight() {
+        assertEquals(WindowSizeClass.Tall, sizeClass(700, 800))
+        assertEquals(WindowSizeClass.Medium, sizeClass(699, 800))
+        assertEquals(WindowSizeClass.Medium, sizeClass(700, 799))
+        assertEquals(WindowSizeClass.Tall, sizeClass(1079, 800))
     }
 
     @Test
@@ -39,9 +56,9 @@ class WindowSizeClassTest {
         assertEquals(WindowSizeClass.Compact, sizeClass(0, 0))
         assertEquals(WindowSizeClass.Compact, sizeClass(599, 900))
         assertEquals(WindowSizeClass.Medium, sizeClass(600, 900))
-        assertEquals(WindowSizeClass.Medium, sizeClass(839, 800))
-        assertEquals(WindowSizeClass.Medium, sizeClass(840, 800))
-        assertEquals(WindowSizeClass.Medium, sizeClass(1079, 800))
+        assertEquals(WindowSizeClass.Medium, sizeClass(699, 900))
+        assertEquals(WindowSizeClass.Medium, sizeClass(839, 700))
+        assertEquals(WindowSizeClass.Medium, sizeClass(1079, 700))
     }
 
     @Test

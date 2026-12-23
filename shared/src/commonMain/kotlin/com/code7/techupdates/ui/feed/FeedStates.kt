@@ -44,6 +44,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.feed_all_read_subtitle
+import com.code7.techupdates.resources.feed_all_read_title
+import com.code7.techupdates.resources.feed_empty_subtitle
+import com.code7.techupdates.resources.feed_empty_title
 import com.code7.techupdates.resources.feed_error_load_more
 import com.code7.techupdates.resources.feed_load_more
 import com.code7.techupdates.resources.feed_loading_latest
@@ -217,3 +221,13 @@ private object Skeleton {
 
 /** Width fraction and height (dp) of each skeleton line: source, two title lines, meta. */
 private val SkeletonLines = listOf(0.4f to 11, 0.9f to 14, Skeleton.SecondTitleLine, 0.5f to 11)
+
+/** The message of a feed with no story: nothing yet, or everything read. */
+@Composable
+internal fun FeedEmpty(content: FeedContent.Stories) {
+    val allRead = content.hiddenCount > 0
+    FeedMessage(
+        title = stringResource(if (allRead) Res.string.feed_all_read_title else Res.string.feed_empty_title),
+        message = stringResource(if (allRead) Res.string.feed_all_read_subtitle else Res.string.feed_empty_subtitle),
+    )
+}

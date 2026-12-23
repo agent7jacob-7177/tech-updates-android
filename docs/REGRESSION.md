@@ -17,7 +17,13 @@ unless a platform note says otherwise.
 | Jump to a screen | not available | launch argument `-screen <route>` (`news`, `foryou`, `library`, `settings`, `story/<id>`, `comments/<id>`) |
 
 - **Phone** means a narrow window. **Tablet/iPad** puts the content in one centred column: at most 840 dp wide,
-  720 dp for the reader. Upright (below 1080 dp wide or 600 dp high) it keeps the bottom bar; on its side
+  720 dp for the reader. A tablet held upright (**Tall**, at least 700 dp wide and 800 dp high, but not Expanded) has
+  a 56 dp icon strip (`icon-strip`) instead of the bottom bar, with the four destinations as icons (the label is only
+  their accessibility description; same `nav-*` tags), and the screens keep their own wordmark, feed control, topic
+  chips and library tabs. A pick on News, For you or Library opens the discussion sheet at the bottom (45 % of the
+  window's height, the whole width, not modal: the list above stays usable and ends at its top edge; no sheet and no
+  empty state without a pick): tags `discussion-sheet`, `discussion-header`, `discussion-title`,
+  `discussion-open-article`, `discussion-share`, `discussion-close`. Smaller windows keep the bottom bar. On its side
   (**Expanded**, 1080x600 dp and up) a 280 dp sidebar replaces it, with the destinations, the feeds, the library lists
   and the topics, and the screens drop their wordmark, feed control, topic chips and library tabs. The test tags stay
   the same, on the sidebar's rows: `nav-*`, `news-tab-*`, `library-tab-*`, `news-topic-*` (`foryou-topic-*` while
@@ -70,6 +76,10 @@ scripts/regression.sh android tablet --device <serial>
 `tablet-tabs` opens every tab, the discussion panel and the reader (through the panel's article button);
 `tablet-panel` picks a story and another one (by row and by comments button), checks the selected row, opens the
 article from the panel and comes back to it, checks that For you has its own (empty) panel and closes the panel;
+`tablet-sheet` runs in the tall window (icon strip, no sheet or empty state before a pick, opening the sheet by row and
+by comments button, the marked row, closing it with its button and with Back, "Read article" to the full-screen reader
+and back to the same sheet, and turning the tablet with the story picked: the panel shows it and the sheet again
+after the turn; `-e TALL=... -e WIDE=...` for a portrait-native tablet);
 `tablet-rotation` uses `setOrientation` to turn the tablet away from its
 natural orientation and back, checks that the selected tab, the list and the open reader survive, and takes a
 screenshot in each orientation (in the run's debug output, `artifacts/.../takeScreenshot/`). Maestro's `PORTRAIT`
@@ -265,10 +275,14 @@ full-screen discussion from a list: a tap on a row or its comments button fills 
 thread, folding and report/hide/block, the picked row is marked, "Read article" in the panel opens the reader (and
 back returns to the same panel, list position and folded threads), the close button, Android Back and Escape return
 to the empty panel, and each of News, For you and Library keeps its own story. Turning to the phone layout and back
-keeps the story.
+keeps the story. In the tall window (a tablet held upright) the same happens in the sheet at the bottom: no sheet and
+no empty state without a pick, the picked row marked and scrolled clear of the sheet, "Read article" ("Read post" for
+a story without a link) to the reader and back to the same sheet, the close button and Back close it, and the pick
+is in the panel after turning the tablet and back in the sheet after turning it again.
 
 **Covered by**
-- `DiscussionPanelTest.*`, `EscapeClosesPanelTest.*`, `PanelWidthTest.*`, `StoryRowNarrowListTest.*`; flows `tablet-panel`, `tablet-tabs`
+- `DiscussionPanelTest.*`, `TallShellTest.*`, `EscapeClosesPanelTest.*`, `PanelWidthTest.*`, `StoryRowNarrowListTest.*`; flows `tablet-panel`, `tablet-sheet`, `tablet-tabs`
+- Screenshots `tablet_portrait_sheet_{news,library}[_dark]`, `tablet_ipad_mini_portrait_sheet_news[_dark]`
 - Screenshots `tablet_landscape_panel_{empty,thread,for_you,library}[_dark]`, `tablet_ipad_mini_panel_*[_dark]`
 - `CommentsScreenTest.nestedComments_render_andDeepRepliesExpand`, `.tappingComment_collapsesSubtree_withReplyCount`, `.noComments_showsEmptyText`, `.opBadge_isShownOnlyOnTheStoryAuthorsComments`
 - `OpenReaderFromCommentsTest.*`; `CommentThreadTest`

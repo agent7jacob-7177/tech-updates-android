@@ -1,0 +1,210 @@
+# Tablet, tall window (a tablet held upright): the icon strip instead of the bottom bar and the discussion sheet at the
+# bottom. Opening and closing the sheet, the article from it, and turning the tablet with a story picked.
+# Maestro's PORTRAIT is the natural orientation, so on a landscape-native tablet (tu_tablet35, 2560x1600) the tall
+# window is LANDSCAPE_LEFT and the wide one PORTRAIT; on a portrait-native tablet (an iPad) it is the other way round.
+# The flow starts in the tall window, which is the natural one only on a portrait-native tablet: set TALL and WIDE
+# (maestro test -e TALL=PORTRAIT -e WIDE=LANDSCAPE_LEFT ...), the defaults are those of tu_tablet35.
+appId: com.code7.techupdates
+env:
+  TALL: LANDSCAPE_LEFT
+  WIDE: PORTRAIT
+tags:
+  - tablet
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: ${TALL}
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/wait-feed.yaml
+
+# The strip: the four destinations with no labels of their own, no sidebar; the screen keeps its own controls.
+- assertVisible:
+    id: "icon-strip"
+- assertVisible:
+    id: "nav-news"
+    selected: true
+- assertVisible:
+    id: "nav-foryou"
+- assertVisible:
+    id: "nav-library"
+- assertVisible:
+    id: "nav-settings"
+- assertNotVisible:
+    id: "sidebar"
+- assertVisible:
+    id: "news-tab-top"
+- takeScreenshot: tablet-sheet-0-strip
+
+# Before a pick there is no sheet and no empty state; Settings has none either.
+- assertNotVisible:
+    id: "discussion-sheet"
+- assertNotVisible:
+    id: "discussion-empty"
+- tapOn:
+    id: "nav-settings"
+- assertNotVisible:
+    id: "discussion-sheet"
+- tapOn:
+    id: "nav-news"
+
+# Picking a story opens the sheet: its thread, the row marked, no screen opened, the list above still there.
+- tapOn:
+    id: "news-item-1"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- assertVisible:
+    id: "discussion-sheet"
+- assertVisible:
+    id: "discussion-title"
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-1
+- runFlow:
+    file: subflows/assert-not-picked.yaml
+    env:
+      ROW: news-item-0
+- assertVisible:
+    id: "news-item-0"
+- assertVisible:
+    id: "icon-strip"
+- assertNotVisible:
+    id: "comments-back"
+- takeScreenshot: tablet-sheet-1-open
+
+# Another story, by its comments button, replaces it.
+- tapOn:
+    id: "news-item-2-comments"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-2
+- runFlow:
+    file: subflows/assert-not-picked.yaml
+    env:
+      ROW: news-item-1
+
+# The close button closes the sheet and clears the mark.
+- tapOn:
+    id: "discussion-close"
+- assertNotVisible:
+    id: "discussion-sheet"
+- runFlow:
+    file: subflows/assert-not-picked.yaml
+    env:
+      ROW: news-item-2
+- assertNotVisible:
+    id: "discussion-empty"
+
+# Back closes it too (Android; on iOS the sheet has the close button only).
+- tapOn:
+    id: "news-item-1"
+- extendedWaitUntil:
+    visible:
+      id: "discussion-title"
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      - assertNotVisible:
+          id: "discussion-sheet"
+      - assertVisible:
+          id: "nav-news"
+          selected: true
+
+# A story with a link: the sheet's article button opens the full-screen reader, and back returns to the same sheet.
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: article
+- tapOn:
+    text: ${output.article}
+- extendedWaitUntil:
+    visible:
+      id: "discussion-title"
+    timeout: 60000
+- tapOn:
+    id: "discussion-open-article"
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- assertVisible:
+    id: "reader-comments"
+- assertNotVisible:
+    id: "icon-strip"
+- assertNotVisible:
+    id: "discussion-sheet"
+- takeScreenshot: tablet-sheet-2-reader
+- tapOn:
+    id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- assertVisible:
+    id: "discussion-sheet"
+- assertVisible:
+    id: "discussion-title"
+    text: ${output.article}
+
+# Turn the tablet with the story picked: it is in the panel of the wide window, and back in the sheet.
+- setOrientation: ${WIDE}
+- extendedWaitUntil:
+    visible:
+      id: "discussion-panel"
+    timeout: 30000
+- assertNotVisible:
+    id: "discussion-sheet"
+- assertNotVisible:
+    id: "icon-strip"
+- assertVisible:
+    id: "sidebar"
+- assertVisible:
+    id: "discussion-title"
+    text: ${output.article}
+- takeScreenshot: tablet-sheet-3-turned
+- setOrientation: ${TALL}
+- extendedWaitUntil:
+    visible:
+      id: "discussion-sheet"
+    timeout: 30000
+- assertNotVisible:
+    id: "discussion-panel"
+- assertVisible:
+    id: "icon-strip"
+- assertVisible:
+    id: "discussion-title"
+    text: ${output.article}
+
+# A story picked in the wide window is in the sheet when the tablet is turned upright.
+- setOrientation: ${WIDE}
+- extendedWaitUntil:
+    visible:
+      id: "discussion-panel"
+    timeout: 30000
+- tapOn:
+    id: "news-item-3"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- setOrientation: ${TALL}
+- extendedWaitUntil:
+    visible:
+      id: "discussion-sheet"
+    timeout: 30000
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-3

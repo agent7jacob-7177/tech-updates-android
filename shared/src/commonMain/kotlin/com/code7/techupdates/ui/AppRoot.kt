@@ -1,6 +1,8 @@
 package com.code7.techupdates.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -58,6 +61,7 @@ import com.code7.techupdates.ui.library.LibraryViewModel
 import com.code7.techupdates.ui.reader.ReaderRoute
 import com.code7.techupdates.ui.settings.SettingsRoute
 import com.code7.techupdates.ui.sidebar.AppSidebar
+import com.code7.techupdates.ui.sidebar.IconStrip
 import com.code7.techupdates.ui.sidebar.SidebarActions
 import com.code7.techupdates.ui.sidebar.SidebarCounts
 import com.code7.techupdates.ui.sidebar.SidebarWidth
@@ -83,8 +87,10 @@ private val TopLevelRoutes = TopLevelItems.map { it.route }
 
 /**
  * App shell: navigation (News, For you, Library, Settings) plus full-screen reader and comments. The navigation is
- * the bottom bar, or at [WindowSizeClass.Expanded] the sidebar beside the content; the same content stays composed
- * when the window changes between the two, so the open screen, its selections and its scroll position stay.
+ * the bottom bar, at [WindowSizeClass.Tall] the icon strip, or at [WindowSizeClass.Expanded] the sidebar beside the
+ * content; the same content stays composed when the window changes between them, so the open screen, its
+ * selections, its scroll position and the story each screen has picked for the discussion (the panel at Expanded,
+ * the sheet at Tall) stay.
  * [deepLinkStoryId] is a story to open from a web reader link (parsed by `DeepLink`, since
  * Navigation's URI patterns can't match the `#story/<id>` fragment); [onDeepLinkHandled] clears it.
  * [startRoute] is a screen to open once at launch (a top-level route or `story/<id>`/`comments/<id>`);
@@ -110,48 +116,50 @@ fun AppRoot(
     }
     WithWindowSizeClass(Modifier.fillMaxSize()) { sizeClass ->
         val expanded = sizeClass == WindowSizeClass.Expanded
+        val tall = sizeClass == WindowSizeClass.Tall
         val showSidebar = expanded && showNavigation
-        val panel = rememberShellPanel(navController, backStackEntry, openRoute, showPanel = showSidebar)
-        // One tree for both layouts, with the content at the same place in it: turning the device between the
-        // sidebar and the bottom bar must not rebuild the screens (that would lose their scroll positions). The
-        // panel comes after the content, so that it does not move it either.
-        Row(Modifier.fillMaxSize().closeOnEscape(enabled = panel.pickedId != null, onClose = panel.close)) {
-            if (showSidebar) {
-                SidebarHost(navController, backStackEntry, openRoute, selectDestination)
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .consumeSafeDrawing(WindowInsetsSides.Start, showSidebar)
-                    .consumeSafeDrawing(WindowInsetsSides.End, panel.shown),
-            ) {
-                AppContent(
-                    navController = navController,
-                    showBottomBar = showNavigation && !expanded,
-                    openRoute = openRoute,
-                    onSelectDestination = selectDestination,
-                    enteringForYou = enteringForYou,
-                    onForYouEntered = { enteringForYou = false },
-                    readFromReader = readFromReader,
-                    onReadFromReader = { readFromReader = it },
-                    panel = panel.bridge,
-                    deepLinkStoryId = deepLinkStoryId,
-                    onDeepLinkHandled = onDeepLinkHandled,
-                    startRoute = startRoute,
-                )
-            }
-            DiscussionPanelSlot(panel) { navController.navigate(Routes.story(it)) }
+        val showStrip = tall && showNavigation
+        val panel =
+            rememberShellPanel(
+                navController,
+                backStackEntry,
+                openRoute,
+                showPanel = showSidebar || showStrip,
+                docked = showStrip,
+            )
+        // One tree for all layouts, with the content at the same place in it: turning the device between the
+        // sidebar, the icon strip and the bottom bar must not rebuild the screens (that would lose their scroll
+        // positions). The panel comes after the content, so that it does not move it either. The sheet of the Tall
+        // layout is below the row, over its whole width; the list ends at its top edge.
+        Column(Modifier.fillMaxSize().closeOnEscape(enabled = panel.pickedId != null, onClose = panel.close)) {
+            ShellRow(
+                navController = navController,
+                backStackEntry = backStackEntry,
+                layout = ShellLayout(showSidebar, showStrip, expanded, tall),
+                panel = panel,
+                openRoute = openRoute,
+                selectDestination = selectDestination,
+                content = {
+                    AppContent(
+                        navController = navController,
+                        showBottomBar = showNavigation && !expanded && !tall,
+                        openRoute = openRoute,
+                        onSelectDestination = selectDestination,
+                        enteringForYou = enteringForYou,
+                        onForYouEntered = { enteringForYou = false },
+                        readFromReader = readFromReader,
+                        onReadFromReader = { readFromReader = it },
+                        panel = panel.bridge,
+                        deepLinkStoryId = deepLinkStoryId,
+                        onDeepLinkHandled = onDeepLinkHandled,
+                        startRoute = startRoute,
+                    )
+                },
+            )
+            if (tall) DiscussionSheetSlot(panel) { navController.navigate(Routes.story(it)) }
         }
     }
 }
-
-/** What [content]'s window insets on [side] are already used for by a neighbour (the sidebar, the panel). */
-@Composable
-private fun Modifier.consumeSafeDrawing(
-    side: WindowInsetsSides,
-    consume: Boolean,
-): Modifier = if (consume) consumeWindowInsets(WindowInsets.safeDrawing.only(side)) else this
 
 @Composable
 private fun AppContent(
@@ -205,59 +213,6 @@ private fun AppContent(
 }
 
 /**
- * The sidebar with the selections it shows and changes: the ones of the feed, For you and the library, which live in
- * their view models (scoped to the News entry, see [newsEntry]); there is no second copy of them here.
- */
-@Composable
-private fun SidebarHost(
-    navController: NavHostController,
-    backStackEntry: NavBackStackEntry?,
-    openRoute: String?,
-    onSelectDestination: (String) -> Unit,
-) {
-    val newsEntry = remember(backStackEntry) { backStackEntry?.let { navController.newsEntryOrNull() } }
-    if (newsEntry == null) {
-        // The graph is not set yet: keep the room so that the content does not jump.
-        Spacer(Modifier.width(SidebarWidth).fillMaxHeight())
-        return
-    }
-    val feedModel = viewModel<FeedViewModel>(newsEntry, factory = FeedViewModel.Factory)
-    val forYouModel = viewModel<ForYouBrowseViewModel>(newsEntry, factory = ForYouBrowseViewModel.Factory)
-    val libraryModel = viewModel<LibraryViewModel>(newsEntry, factory = LibraryViewModel.Factory)
-    val feed by feedModel.uiState.collectAsStateWithLifecycle()
-    val forYou by forYouModel.uiState.collectAsStateWithLifecycle()
-    val library by libraryModel.uiState.collectAsStateWithLifecycle()
-    val goTo = { route: String -> if (openRoute != route) navController.navigateTopLevel(route) }
-    val actions =
-        SidebarActions(
-            onSelectDestination = onSelectDestination,
-            onSelectFeed = { tab: FeedTab ->
-                feedModel.selectTab(tab)
-                goTo(Routes.NEWS)
-            },
-            onSelectLibraryTab = { tab: LibraryTab ->
-                libraryModel.selectTab(tab)
-                goTo(Routes.LIBRARY)
-            },
-            onSelectTopic = { topicId ->
-                val route = topicRoute(openRoute)
-                if (route == Routes.FOR_YOU) forYouModel.selectTopic(topicId) else feedModel.selectTopic(topicId)
-                goTo(route)
-            },
-        )
-    AppSidebar(
-        items = TopLevelItems,
-        selection = sidebarSelection(openRoute, feed.tab, feed.topicId, forYou.filter.topicId, library.tab),
-        counts =
-            SidebarCounts(
-                later = library.laterCount.takeUnless { library.isLoading },
-                read = library.readCount.takeUnless { library.isLoading },
-            ),
-        actions = actions,
-    )
-}
-
-/**
  * The News entry is the start destination, which top-level navigation never pops, so it is on the back stack
  * whenever a top-level screen is open. The view models that the sidebar shares with a screen are scoped to it.
  */
@@ -306,7 +261,7 @@ private fun AppNavHost(
     }
 }
 
-private fun NavHostController.navigateTopLevel(route: String) =
+internal fun NavHostController.navigateTopLevel(route: String) =
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true

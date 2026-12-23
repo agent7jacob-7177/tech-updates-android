@@ -122,11 +122,18 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 ## Navigation
 - One `NavHost` in `AppRoot.kt`; routes are constants in `Routes.kt`.
 - Four top-level destinations: `news`, `foryou`, `library`, `settings`. Each keeps its own state when you switch.
-  They are the bottom bar, or the sidebar at Expanded size (below).
+  They are the bottom bar, the icon strip at Tall size, or the sidebar at Expanded size (below).
 - Window size class: `windowSizeClass(width, height)` in `ui/common/WindowSizeClass.kt` is the one pure rule
-  (Compact < 600 dp wide; Medium from 600 dp; **Expanded from 1080 dp wide and 600 dp high**), provided by
-  `WithWindowSizeClass` at the top of `AppRoot` as `LocalWindowSizeClass`. A big phone on its side (915x412) is
-  Medium and keeps the bottom bar; tablets on their side (1133x744 and up) are Expanded; upright tablets are Medium.
+  (Compact < 600 dp wide; Medium from 600 dp; **Tall from 700 dp wide and 800 dp high**; **Expanded from 1080 dp wide
+  and 600 dp high**, which wins over Tall), provided by `WithWindowSizeClass` at the top of `AppRoot` as
+  `LocalWindowSizeClass`, with the window's size as `LocalWindowWidth` and `LocalWindowHeight`. A big phone on its side
+  (915x412) is Medium and keeps the bottom bar, as do 673x841 and 1024x768; tablets on their side (1133x744 and up) are
+  Expanded; upright tablets (744x1133, 834x1194, 1032x1376) are Tall.
+- The Tall layout: `IconStrip` (`ui/sidebar/IconStrip.kt`, 56 dp plus the start inset) replaces the bottom bar and has
+  no feeds, lists or topics, so the screens keep their own controls (`isExpandedWindow` is false). It shares
+  `NavDestinations` with the sidebar (order, `nav-<route>` tags, selection, tap), and has the same tab role and selected
+  style. `AppRoot`'s tree is `Column { Row { sidebar | strip; content; panel? }; sheet? }` for every size class, with the
+  content at the same place, so turning between Tall, Expanded and the phone layout rebuilds nothing.
 - The sidebar (`ui/sidebar/AppSidebar.kt`, 280 dp) belongs to the shell, not to a screen. At Expanded it replaces the
   bottom bar on the four top-level screens and is not shown in the reader and the full-screen discussion. `AppRoot`
   keeps one tree for both layouts (`Row { sidebar?; Scaffold { NavHost } }`, the content always at the same place),
@@ -155,6 +162,22 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   not move when it appears: turning to the phone layout drops the panel and keeps the list, turning back shows it with the
   same story. Back (`BackHandler` registered after the content) and Escape (`Modifier.closeOnEscape`, when the focus is
   inside the window) close it first. Focus and reading order: sidebar, list, panel.
+- The discussion sheet is the Tall counterpart of the panel (`DiscussionSheetSlot` in `ShellPanel.kt`): below the row,
+  over the full window width, `DiscussionSheetSpec.HeightShare` (45 %) of the window's height, docked rather than modal
+  (no scrim; the row above it is shorter, so the list ends at the sheet's top edge). It is the same
+  `DiscussionPanelHost` with `PanelLayout.Sheet`: the same thread, actions and `CommentsViewModel`, with a compact
+  header (site and numbers on one line, title at most 2 lines, "Read article", share and close in one row). Picks, the
+  list wiring (`PanelBridge`, `DiscussionPanelHandle.docked`), Back and Escape are the panel's, so a story picked in
+  one layout is in the other after a turn. It shows only with a pick (no empty state), animates with
+  `expandVertically`/`shrinkVertically` unless `rememberReduceMotion()`, and is there from the first frame after a turn or
+  the reader. While it is open the row consumes the window's bottom insets (the sheet pads its own content), and
+  `KeepPickedRowVisible` scrolls the list so that the picked row is not under the sheet (it follows the viewport as it
+  shrinks). "Read post" replaces "Read article" for a story without a link, in panel and sheet.
+- Bottom edge: with no bottom bar (Tall, Expanded) the screens' Scaffolds would pad the lists above the gesture bar and
+  leave a blank strip. `BottomEdgeContent` (`ui/common/BottomEdge.kt`) passes the Scaffold's bottom padding on as
+  `LocalBottomEdge`, which the lists (News, For you, Library, Settings) use as content padding: they draw to the window's
+  edge and the last row still scrolls clear. It is zero on phones, and while the sheet is open. Snackbars stay above
+  the bar (the Scaffold places them by its bottom inset) and above the sheet.
 - `story/{id}` (reader) and `comments/{id}` (discussion) are full screen, without the bottom bar. They
   also open from deep links, so Back falls back to News when nothing is below them.
 - The reader can close itself: pulling up past the end of the article (or the "Mark read and close"

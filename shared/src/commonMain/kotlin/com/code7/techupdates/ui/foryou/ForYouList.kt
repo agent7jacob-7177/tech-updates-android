@@ -35,6 +35,7 @@ import com.code7.techupdates.resources.for_you_count
 import com.code7.techupdates.resources.for_you_loading
 import com.code7.techupdates.resources.for_you_status_cold
 import com.code7.techupdates.ui.common.AdaptiveContainer
+import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.MessageState
 import com.code7.techupdates.ui.components.CountLine
 import com.code7.techupdates.ui.components.StoryRow
@@ -42,6 +43,7 @@ import com.code7.techupdates.ui.components.SwipeActions
 import com.code7.techupdates.ui.components.laterSwipeAction
 import com.code7.techupdates.ui.components.readSwipeAction
 import com.code7.techupdates.ui.components.riseIn
+import com.code7.techupdates.ui.discussion.KeepPickedRowVisible
 import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedViewModel
 import com.code7.techupdates.ui.feed.SkeletonList
@@ -78,10 +80,11 @@ fun ForYouList(
         return
     }
     AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
+        KeepPickedRowVisible(listState)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(horizontal = sideMargin),
+            contentPadding = PaddingValues(start = sideMargin, end = sideMargin, bottom = LocalBottomEdge.current),
         ) {
             state.insights?.let { insights ->
                 item(key = "insights") {
