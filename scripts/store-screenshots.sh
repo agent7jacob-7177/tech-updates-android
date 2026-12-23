@@ -62,7 +62,7 @@ sh_ rm -rf "/sdcard/Android/data/$PKG/files/store-screenshots"
 echo "== Run"
 RESULT="$WORK/instrument.txt"
 adb_ shell am instrument -w -r -e storeScreenshots true -e class "$PKG.ui.StoreScreenshots" \
-  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RESULT" || true; cp "$RESULT" /tmp/instrument-last.txt
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RESULT" || true
 
 echo "== Pull"
 adb_ pull "/sdcard/Android/data/$PKG/files/store-screenshots/." "$WORK/png" || true

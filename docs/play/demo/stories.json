@@ -29,8 +29,8 @@
     },
     {
       "id": "9003",
-      "title": "Ask HN: What small tool do you use every single day?",
-      "url": "",
+      "title": "The small tools forty developers use every single day",
+      "url": "https://pocketkit.example/9003",
       "author": "teacup_dev",
       "points": 438,
       "comments": 512,
@@ -110,8 +110,8 @@
       "comments": 87,
       "hoursAgo": 15,
       "art": {
-        "prompt": "a rubber ink roller with indigo ink rolling a smooth stripe of paint across thick white paper on a print shop table, coral ink stripe beside it, overhead photo",
-        "seed": 4109
+        "prompt": "one smooth curved ribbon of folded paper, indigo on one side and coral on the other, looping elegantly on a plain white background, paper craft, soft studio light, photo",
+        "seed": 5109
       }
     },
     {
