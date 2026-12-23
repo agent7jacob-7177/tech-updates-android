@@ -1,19 +1,10 @@
 package com.code7.techupdates.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -24,8 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -53,20 +42,8 @@ import com.code7.techupdates.ui.common.WithWindowSizeClass
 import com.code7.techupdates.ui.components.AppBottomBar
 import com.code7.techupdates.ui.components.BottomBarItem
 import com.code7.techupdates.ui.discussion.closeOnEscape
-import com.code7.techupdates.ui.feed.FeedTab
-import com.code7.techupdates.ui.feed.FeedViewModel
-import com.code7.techupdates.ui.foryou.ForYouBrowseViewModel
-import com.code7.techupdates.ui.library.LibraryTab
-import com.code7.techupdates.ui.library.LibraryViewModel
 import com.code7.techupdates.ui.reader.ReaderRoute
 import com.code7.techupdates.ui.settings.SettingsRoute
-import com.code7.techupdates.ui.sidebar.AppSidebar
-import com.code7.techupdates.ui.sidebar.IconStrip
-import com.code7.techupdates.ui.sidebar.SidebarActions
-import com.code7.techupdates.ui.sidebar.SidebarCounts
-import com.code7.techupdates.ui.sidebar.SidebarWidth
-import com.code7.techupdates.ui.sidebar.sidebarSelection
-import com.code7.techupdates.ui.sidebar.topicRoute
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 

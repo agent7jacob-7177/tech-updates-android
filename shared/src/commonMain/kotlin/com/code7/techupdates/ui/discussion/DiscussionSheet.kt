@@ -66,9 +66,8 @@ internal fun DiscussionSheet(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                    ),
+                    // The thread draws to the window's edge; its list keeps the gesture bar clear itself.
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             ) {
                 SheetHeader(state, actions, onClose)
                 CommentsList(state, actions, showStoryHeader = false)
@@ -90,12 +89,12 @@ private fun SheetHeader(
             .padding(
                 start = 16.dp,
                 end = 4.dp,
-                top = 2.dp,
-                bottom = 2.dp,
+                top = 8.dp,
+                bottom = 8.dp,
             ).testTag("discussion-header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 4.dp).padding(end = 8.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 4.dp).padding(end = 16.dp)) {
             if (story == null) {
                 if (state.content == CommentsContent.Loading) {
                     StoryHeaderSkeleton()
