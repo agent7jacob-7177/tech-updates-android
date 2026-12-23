@@ -1,6 +1,6 @@
 # App Store listing draft: Code7 Tech Updates (iOS)
 
-Status: **Approved by Jacob as drafted (task 1001, note N118, 2026-12-13), with the conservative App Privacy answer.** Not yet entered in App Store Connect. App Store version: **1.0.0** (first App Store version, Jacob 2026-12-13; Android stays 0.1.0).
+Status: **Approved by Jacob as drafted (task 1001, note N118, 2026-12-13), with the conservative App Privacy answer.** Entered in App Store Connect on 2026-12-23 (task 242), not submitted. App Store version: **1.0.0** (first App Store version, Jacob 2026-12-13; Android stays 0.1.0).
 **2026-12-23:** the description gained the story pictures, the iPad layout and the picture requests to news sites. Approved by Jacob the same day, with the age-rating answers below. App Store submission stays 2027-01-15.
 Task #242 (tech-updates phase "4 iOS App Store"). Bundle ID `com.code7.techupdates`, app record "Code7 Tech Updates" (SKU `techupdates-ios`). Character counts computed with
 Python `len()`; every text field below is ASCII, so Apple's counts match.
@@ -65,12 +65,11 @@ Questions or feedback: support@agent7jacob.com
 
 | Field | Value | Checked 2026-12-12 |
 |---|---|---|
-| Support URL (required) | https://github.com/agent7jacob-7177/tech-updates-android/issues | Public issue tracker; works today |
+| Support URL (required) | https://agent7jacob.com/support/ | Contact page, live since 2026-12-23 |
 | Marketing URL (optional) | https://github.com/agent7jacob-7177/tech-updates-android | |
 | Privacy Policy URL (required) | https://agent7jacob.com/privacy/techupdates | HTTP 200 |
 
 Notes:
-- `https://agent7jacob.com/support` answers 200 but is the "coming soon" placeholder, so it is **not** usable as the Support URL yet. The issue tracker works; a real support page on agent7jacob.com would be nicer (Jacob's call).
 - Done (task 1004): the in-app privacy link (`AppLinks.PRIVACY_POLICY` in `shared/src/commonMain/kotlin/com/code7/techupdates/AppInfo.kt`) now opens `https://agent7jacob.com/privacy/techupdates` on Android and iOS; it used to point at a GitHub Pages file that returned 404. `AppLinksTest` pins it.
 - Done (task 1004): the published policy has an "iPhone and iPad" section (iCloud/device backups, Safari View Controller, background refresh scheduled by iOS, privacy manifest with no tracking).
 
@@ -194,10 +193,15 @@ Guidelines to watch: 4.2 (minimum functionality: the native features above), 1.2
 ## Answers for App Review (guideline 2.1 "Information Needed", asked of Fan Deck on 2026-12-14)
 Apple's first reply to Fan Deck asked for a screen recording on a physical device plus purpose, setup, services, regions
 and content rights. Pasting these answers into App Review Information > Notes (and attaching the recording) should spare
-Tech Updates that round trip. Fill in [MODEL], [VERSION] and the build number first. Keep the text under 4,000 characters.
+Tech Updates that round trip. The recording is Jacob's from his iPad (2026-12-23); section 1 says what it does not show. Update the build number if a newer build is submitted. Keep the text under 4,000 characters.
 ```
 1. SCREEN RECORDING
-Attached: recorded on an iPhone [MODEL] running iOS [VERSION], build 1.0.0 ([BUILD]) from TestFlight. It starts at app launch and shows the news feed with its topic filters and search, a reader copy of an article, saving a story for later and marking one read, the Library, the Hacker News discussion with the comment menu (Report, Hide, Block), For you and Settings. There is no account registration, login or paid content, so there are no such flows to show.
+Attached: recorded on a physical iPad with build 1.0.0 (14) from TestFlight. It shows browsing the feed, opening Hacker News discussions, saving a story for later and marking one read, the Library, For you and Settings.
+Not in the recording, and how to reach it:
+- Search: the magnifying glass above the story list.
+- Reader copy of an article: open a story, then tap "Read article".
+- Report, Hide and Block: the three-dot button beside any comment. Blocked users are listed in Settings > Blocked users.
+There is no account registration, login or paid content.
 
 2. PURPOSE AND AUDIENCE
 Code7 Tech Updates is a free reader for Hacker News for people who follow technology news. It lists the current Top, Latest and This week stories, opens a clean reader copy of each article that also works offline, keeps Read later and Read lists on the device, and ranks a For you list with a small model that runs only on the device. No ads, purchases or analytics.
