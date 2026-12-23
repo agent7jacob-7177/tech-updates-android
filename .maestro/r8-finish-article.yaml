@@ -103,6 +103,12 @@ tags:
     when:
       platform: Android
     commands:
+      # A fresh Chrome also shows a one-time tip about minimizing, which takes the first Back.
+      - runFlow:
+          when:
+            visible: "Minimize tab.*"
+          commands:
+            - back
       - back
 - runFlow:
     when:
