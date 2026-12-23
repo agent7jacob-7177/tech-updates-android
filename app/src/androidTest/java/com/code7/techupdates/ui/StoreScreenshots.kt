@@ -99,10 +99,8 @@ class StoreScreenshots {
         awaitRows("news")
         // The last one saved is on top: the story that has comments.
         runBlocking {
-            SAVED.forEach { id ->
-                demo.installed.container.libraryRepository
-                    .toggleLater(demo.world.byId(id).story, true)
-            }
+            val library = demo.installed.container.libraryRepository
+            SAVED.forEach { library.toggleLater(demo.world.byId(it).story, true) }
         }
         compose.onNode(hasTestTag("nav-library")).performClick()
         awaitRows("later")
@@ -113,7 +111,10 @@ class StoreScreenshots {
     @Test
     fun wideDark() {
         assumeTrue(wide)
-        runBlocking { demo.installed.container.settings.setThemeMode(ThemeMode.DARK) }
+        runBlocking {
+            demo.installed.container.settings
+                .setThemeMode(ThemeMode.DARK)
+        }
         awaitRows("news")
         pickFirst("news-item-0")
         capture("04-dark")

@@ -33,7 +33,9 @@ full battery and Wi-Fi, no notifications), runs the androidTest class `StoreScre
 resets demo mode, size and density, also on failure. Without that argument the class is skipped, so the normal
 emulator CI job does not run it. The test serves the stories through canned HTTP and a Coil fetcher; a request for
 anything else fails the test. The demo files are test assets only (`assets.srcDir`), never part of the app.
-Look at every PNG afterwards. The tablet sets (`tablet7/`, `tablet10/`) are not made this way yet.
+`STORE_SET=tablet7` and `STORE_SET=tablet10` make the tablet sets the same way (task 2233): 1440x2560 upright, and
+2560x1440 on its side with the discussion beside the list; use a tablet AVD for `tablet10`.
+Look at every PNG afterwards.
 
 ### iPhone and iPad (task 2236)
 

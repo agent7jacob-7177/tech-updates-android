@@ -1,0 +1,44 @@
+# iPad App Store screenshots; run by scripts/ipad-store-screenshots.sh, not part of any suite.
+appId: com.code7.techupdates
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- launchApp:
+    clearState: true
+    arguments:
+      demoWorld: ${DEMO}
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- tapOn:
+    id: "news-item-0"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${PREFIX}news-discussion
+- tapOn:
+    id: "discussion-open-article"
+- extendedWaitUntil:
+    visible: "Reading progress"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${PREFIX}reader
+- tapOn:
+    id: "reader-back"
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "later-item-0"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${PREFIX}library

@@ -1,6 +1,7 @@
 # App Store listing draft: Code7 Tech Updates (iOS)
 
 Status: **Approved by Jacob as drafted (task 1001, note N118, 2026-12-13), with the conservative App Privacy answer.** Not yet entered in App Store Connect. App Store version: **1.0.0** (first App Store version, Jacob 2026-12-13; Android stays 0.1.0).
+**2026-12-23:** the description gained the story pictures, the iPad layout and the picture requests to news sites; these lines wait for Jacob's OK.
 Task #242 (tech-updates phase "4 iOS App Store"). Bundle ID `com.code7.techupdates`, app record "Code7 Tech Updates" (SKU `techupdates-ios`). Character counts computed with
 Python `len()`; every text field below is ASCII, so Apple's counts match.
 Source copy: `docs/play/listing.md` (Play listing), adapted for iOS (no Android-only features, "iPhone and iPad").
@@ -29,24 +30,25 @@ tech news,read later,startup,programming,ai,security,developer,technology,articl
 ```
 Name and subtitle words are indexed already, so they are not repeated here. "Hacker News" stays out of the keywords on purpose (it is Y Combinator's mark; guideline 2.3.7) and appears only descriptively in the subtitle and description, as other HN readers on the store do. If review objects, change the subtitle to `Tech news reader, offline`.
 
-### Description (2473/4000)
+### Description (2742/4000)
 ```
 Code7 Tech Updates is a reader for Hacker News. It shows the current Top, Latest and This week stories, lets you filter them by topic or search them, and opens a clean reader copy of each article with the Hacker News discussion alongside.
 
 WHAT YOU CAN DO
 - Browse Top, Latest and This week stories, filter by topic (AI, Machine Learning, Security, Programming, Hardware, Space, Startups) and search.
 - Read a reader copy of the linked article with a reading-progress bar, or open the original page.
+- See each story's picture in the list and at the top of the article. You can turn pictures off, and by default they load on Wi-Fi only.
 - Read the Hacker News discussion with foldable replies.
 - Swipe a story to save it for later or mark it as read. Both can be undone. Library keeps your Read later and Read lists on your iPhone or iPad.
 - For you: a small model that runs on your device learns from the stories you open, read or save and ranks new stories. It is not sent anywhere, and you can reset it in Settings.
 - Light, dark or system theme, and Comfortable or Compact density.
-- Works on iPhone and iPad.
+- On iPad, the discussion opens next to the story list.
 
 OFFLINE
 The app keeps a saved copy of each feed, so it opens with your last stories when you have no connection. With background downloads on, iOS lets the app fetch the article text of the top 30 stories from time to time, so they open without a network. Downloaded articles are kept for up to 7 days. You can turn this off in Settings. Articles you have not downloaded, the discussion and search need a connection.
 
 NO ACCOUNT, NO ADS, NO ANALYTICS
-There is no sign-in. The app has no ads and no analytics or crash-reporting SDKs. Your Read later list, reading history and learned preferences are stored only on your device. To get stories and articles the app contacts a few services, which receive your IP address and the request they answer: your search words go to the Algolia Hacker News API, the address of an article goes to the Jina Reader service to get its text, and site domains go to DuckDuckGo for small site icons. Images inside an article load from the sites that host them. Details are in the privacy policy.
+There is no sign-in. The app has no ads and no analytics or crash-reporting SDKs. Your Read later list, reading history and learned preferences are stored only on your device. To get stories and articles the app contacts a few services, which receive your IP address and the request they answer: your search words go to the Algolia Hacker News API, the address of an article goes to the Jina Reader service to get its text, and site domains go to DuckDuckGo for small site icons. Images inside an article load from the sites that host them. With pictures on, the app also asks the websites of the stories in your list for their preview picture. Details are in the privacy policy.
 
 DATA SOURCES AND CREDITS
 - Stories and comments: Hacker News, via the public Algolia Hacker News Search API.
@@ -144,14 +146,15 @@ Order for the listing (first three show in search results):
 5. `library`: Read later and Read. "Save for later, read offline".
 6. `settings`: theme and density (optional).
 
-The reader and comments shots show whatever story is on the HN front page at run time; check the story is
-neutral before uploading (no offensive title or comment in view), or pin `STORY_ID` in the script for the store run.
+All sets show the invented stories and generated pictures of `docs/play/demo`, never a real site. The files to upload
+are in `store/ios/screenshots/`: `iphone-6.3in`, `iphone-6.9in` (from the `ios.yml` artifacts) and `ipad-13in` (on its
+side, with the discussion beside the list, made by `scripts/ipad-store-screenshots.sh`). RGB, no alpha.
 
 ### Required sizes (App Store Connect screenshot specifications, fetched 2026-12-12)
 | Set | Simulator | Pixels | Status |
 |---|---|---|---|
 | iPhone with Dynamic Island, medium (listed as the required iPhone size) | iPhone 18 Pro (what `ios.yml` uses) | 1206 x 2622 | CI artifact `ios-screenshots` on every iOS run |
-| iPhone 6.9" (Dynamic Island, large; the brief's "6.9 inch required") | iPhone 18 Pro Max | 1320 x 2868 | **Not produced yet**: one manual run with `SIMULATOR: iPhone 18 Pro Max` (workflow_dispatch on a branch, or `mac-build`) |
+| iPhone 6.9" (Dynamic Island, large) | iPhone 18 Pro Max | 1320 x 2868 | `store/ios/screenshots/iphone-6.9in` |
 | iPad 13" (required: the app is universal, `TARGETED_DEVICE_FAMILY "1,2"`) | iPad Pro 13-inch (M5) | 2064 x 2752 | `docs/screenshots/ipad/ipad-13-news.png` (news only, task 845); take the other screens with the same simulator |
 
 Upload both iPhone sets so the listing is complete under either reading of Apple's rules.
@@ -206,12 +209,14 @@ No login, setup or sample data is needed.
 - Discussion: the Hacker News comments, read-only, with foldable replies. Each comment's menu offers Report comment (an email to support@agent7jacob.com, or "Flag on Hacker News"), Hide comment and Block the author; blocked users are managed in Settings.
 - Swipe a story to save it for later or mark it read; Library shows both lists.
 - For you: on-device ranking that learns from what is opened, read or saved; reset in Settings.
-- Settings: theme, density, background downloads, blocked users, privacy policy, credits.
+- iPad: a sidebar and the discussion beside the list; upright, the discussion opens in a sheet.
+- Settings: theme, density, pictures, background downloads, blocked users, privacy policy, credits.
 
 4. EXTERNAL SERVICES
 - Algolia Hacker News Search API (public): stories, comments and search.
 - Jina Reader (r.jina.ai): reader text of the linked article.
 - DuckDuckGo icon service: small site icons.
+- The linked websites themselves: the preview picture (og:image) that each page names for sharing; can be switched off in Settings.
 Images inside an article load from the sites that host them. The developer runs no server and receives no user data.
 
 5. REGIONS
