@@ -103,13 +103,16 @@ tags:
     when:
       platform: Android
     commands:
-      # A fresh Chrome also shows a one-time tip about minimizing, which takes the first Back.
+      - back
+      - waitForAnimationToEnd:
+          timeout: 3000
+      # Chrome sometimes shows a one-time tip, invisible to Maestro, which takes the first Back.
       - runFlow:
           when:
-            visible: "Minimize tab.*"
+            notVisible:
+              id: "reader-back"
           commands:
             - back
-      - back
 - runFlow:
     when:
       platform: iOS
