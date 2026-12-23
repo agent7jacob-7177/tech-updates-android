@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,6 +42,8 @@ import com.code7.techupdates.resources.feed_header_stories
 import com.code7.techupdates.resources.feed_retry
 import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.BackHandler
+import com.code7.techupdates.ui.common.BottomEdgeContent
+import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.isExpandedWindow
@@ -53,6 +56,7 @@ import com.code7.techupdates.ui.components.readSwipeAction
 import com.code7.techupdates.ui.components.rememberSwipeActionsState
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
+import com.code7.techupdates.ui.discussion.KeepPickedRowVisible
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.delay
@@ -154,28 +158,30 @@ private fun FeedScaffold(
             )
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            Column(Modifier.contentWidth()) {
-                if (!searching && !expanded) {
-                    SegmentedControl(
-                        items = FeedTab.entries.map { stringResource(it.labelRes) },
-                        selected = state.tab.ordinal,
-                        onSelect = { actions.onSelectTab(FeedTab.entries[it]) },
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        testIds = FeedTab.entries.map { "news-tab-${it.name.lowercase().replace('_', '-')}" },
-                    )
+    ) { scaffoldPadding ->
+        BottomEdgeContent(scaffoldPadding) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.contentWidth()) {
+                    if (!searching && !expanded) {
+                        SegmentedControl(
+                            items = FeedTab.entries.map { stringResource(it.labelRes) },
+                            selected = state.tab.ordinal,
+                            onSelect = { actions.onSelectTab(FeedTab.entries[it]) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            testIds = FeedTab.entries.map { "news-tab-${it.name.lowercase().replace('_', '-')}" },
+                        )
+                    }
+                    if (!expanded) TopicChips(state.topicId, actions.onSelectTopic)
+                    FeedCountLine(state)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
-                if (!expanded) TopicChips(state.topicId, actions.onSelectTopic)
-                FeedCountLine(state)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
-                onRefresh = actions.onRefresh,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) {
-                FeedBody(state.content, state.query, actions, swipeStates)
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = actions.onRefresh,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) {
+                    FeedBody(state.content, state.query, actions, swipeStates)
+                }
             }
         }
     }
@@ -229,27 +235,19 @@ private fun StoryList(
 ) {
     val colors = MaterialTheme.colorScheme
     AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = sideMargin)) {
+        val listState = rememberLazyListState()
+        KeepPickedRowVisible(listState)
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(start = sideMargin, end = sideMargin, bottom = LocalBottomEdge.current),
+        ) {
             content.offlineSinceEpochSec?.let { since ->
                 item(key = "offline") {
                     OfflineBanner(timeAgo(since, content.nowEpochSec))
                 }
             }
-            if (content.isEmpty) {
-                item(key = "empty") {
-                    val allRead = content.hiddenCount > 0
-                    FeedMessage(
-                        title =
-                            stringResource(
-                                if (allRead) Res.string.feed_all_read_title else Res.string.feed_empty_title,
-                            ),
-                        message =
-                            stringResource(
-                                if (allRead) Res.string.feed_all_read_subtitle else Res.string.feed_empty_subtitle,
-                            ),
-                    )
-                }
-            }
+            if (content.isEmpty) item(key = "empty") { FeedEmpty(content) }
             itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
                 LaunchedEffect(card.story.id) {
                     delay(FeedViewModel.IMPRESSION_DELAY_MS)

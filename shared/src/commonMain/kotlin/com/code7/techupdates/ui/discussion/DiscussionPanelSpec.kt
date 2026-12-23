@@ -32,3 +32,18 @@ fun discussionPanelWidth(
         DiscussionPanelSpec.NarrowWidth
     }
 }
+
+/** Sizes of the discussion sheet at the bottom of a Tall window (a tablet held upright). */
+object DiscussionSheetSpec {
+    /** The sheet's share of the window's height. */
+    const val HEIGHT_SHARE = 0.45f
+
+    /** How long it takes to open and close (not with reduced motion). */
+    const val ANIMATION_MILLIS = 250
+}
+
+/** Where the discussion is: the panel at the right of an Expanded window, or the sheet at the bottom of a Tall one. */
+enum class PanelLayout {
+    Side,
+    Sheet,
+}

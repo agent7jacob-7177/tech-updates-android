@@ -1,7 +1,9 @@
 # Tablet: rotate away from the natural orientation and back. The selected tab, the open screen and the list survive,
 # and a screenshot is taken in each orientation as evidence (under the run's debug output, `takeScreenshot/`).
 # Maestro's PORTRAIT is the device's natural orientation, and LANDSCAPE_LEFT a quarter turn from it. tu_tablet35 is a
-# 2560x1600 panel, so there PORTRAIT is the wide (landscape-shaped) window and LANDSCAPE_LEFT the tall (portrait-shaped) one.
+# 2560x1600 panel, so there PORTRAIT is the wide (landscape-shaped, Expanded) window and LANDSCAPE_LEFT the tall
+# (portrait-shaped, Tall) one: icon strip instead of the bottom bar, discussion in a sheet at the bottom. The story
+# picked in one is in the other (tablet-sheet has the details).
 appId: com.code7.techupdates
 tags:
   - tablet
@@ -61,15 +63,23 @@ onFlowComplete:
     timeout: 30000
 - tapOn:
     id: "news-item-1"
-# A wide window shows the discussion in the panel first; the article button opens the reader. A narrow one
-# (the tall orientation of a landscape-native tablet) opens the reader at once.
+# The wide window shows the discussion in the panel first, the tall one in the sheet (with the icon strip, and no
+# empty state); the article button opens the reader from either.
+- extendedWaitUntil:
+    visible:
+      id: "discussion-open-article"
+    timeout: 60000
 - runFlow:
     when:
       visible:
-        id: "discussion-open-article"
+        id: "discussion-sheet"
     commands:
-      - tapOn:
-          id: "discussion-open-article"
+      - assertVisible:
+          id: "icon-strip"
+      - assertNotVisible:
+          id: "discussion-empty"
+- tapOn:
+    id: "discussion-open-article"
 - extendedWaitUntil:
     visible:
       id: "reader-share"

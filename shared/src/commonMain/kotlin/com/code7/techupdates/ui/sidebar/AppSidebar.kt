@@ -190,18 +190,16 @@ private fun Destinations(
     selection: SidebarSelection,
     actions: SidebarActions,
 ) {
-    Column(Modifier.selectableGroup()) {
-        items.forEach { item ->
-            SidebarRow(
-                label = stringResource(item.label),
-                selected = item.route == selection.route,
-                onClick = { actions.onSelectDestination(item.route) },
-                modifier = Modifier.testTag("nav-${item.route}"),
-                icon = item.icon,
-                role = Role.Tab,
-                emphasised = true,
-            )
-        }
+    NavDestinations(items, selection.route, actions.onSelectDestination) { item, selected, onClick, tag ->
+        SidebarRow(
+            label = stringResource(item.label),
+            selected = selected,
+            onClick = onClick,
+            modifier = tag,
+            icon = item.icon,
+            role = Role.Tab,
+            emphasised = true,
+        )
     }
 }
 

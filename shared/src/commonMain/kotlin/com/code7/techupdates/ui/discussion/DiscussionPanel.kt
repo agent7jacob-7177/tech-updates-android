@@ -57,6 +57,7 @@ import com.code7.techupdates.resources.panel_close
 import com.code7.techupdates.resources.panel_empty_hint
 import com.code7.techupdates.resources.panel_empty_title
 import com.code7.techupdates.resources.panel_open_article
+import com.code7.techupdates.resources.panel_open_post
 import com.code7.techupdates.resources.reader_untitled
 import com.code7.techupdates.ui.comments.CommentsActions
 import com.code7.techupdates.ui.comments.CommentsContent
@@ -89,9 +90,10 @@ fun DiscussionPanelHost(
     onClose: () -> Unit,
     onOpenArticle: (String) -> Unit,
     modifier: Modifier = Modifier,
+    layout: PanelLayout = PanelLayout.Side,
 ) {
     if (storyId == null) {
-        DiscussionPanel(null, CommentsActions(), onClose, modifier)
+        DiscussionPanel(null, CommentsActions(), onClose, modifier, layout)
         return
     }
     key(storyId) {
@@ -104,14 +106,15 @@ fun DiscussionPanelHost(
         LaunchedEffect(model) { model.refreshIfStale() }
         val state by model.uiState.collectAsStateWithLifecycle()
         val actions = rememberCommentsActions(model, onBack = onClose, onOpenStory = onOpenArticle)
-        DiscussionPanel(state, actions, onClose, modifier)
+        DiscussionPanel(state, actions, onClose, modifier, layout)
     }
 }
 
 /**
  * The panel: a divider at its left edge, then the header (title, site, numbers, the button to the article, share,
  * close) over the thread, or the empty state when [state] is null. [actions] are the discussion's; `onOpenStory`
- * opens the article.
+ * opens the article. As the [PanelLayout.Sheet] at the bottom of a tall window it has a divider at its top edge and
+ * a compact header (see [SheetHeader]); there it is never empty.
  */
 @Composable
 fun DiscussionPanel(
@@ -119,7 +122,12 @@ fun DiscussionPanel(
     actions: CommentsActions,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    layout: PanelLayout = PanelLayout.Side,
 ) {
+    if (layout == PanelLayout.Sheet) {
+        if (state != null) DiscussionSheet(state, actions, onClose, modifier)
+        return
+    }
     Row(modifier.fillMaxHeight().background(MaterialTheme.colorScheme.background).testTag("discussion-panel")) {
         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (state == null) {
@@ -195,24 +203,44 @@ private fun PanelHeader(
         } else {
             StoryTitleRow(story, state.nowEpochSec, actions, onClose)
         }
-        Button(
-            onClick = actions.onOpenStory,
-            shape = RoundedCornerShape(13.dp),
-            modifier =
-                Modifier
-                    .padding(top = 12.dp, end = 12.dp)
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("discussion-open-article"),
-        ) {
-            Icon(
-                painterResource(Res.drawable.ic_open_external),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.panel_open_article))
-        }
+        OpenArticleButton(
+            actions,
+            state.story,
+            Modifier.padding(top = 12.dp, end = 12.dp).fillMaxWidth(),
+        )
+    }
+}
+
+/**
+ * The button to the article, in the panel's header and the sheet's: "Read article", or "Read post" for a story that
+ * has no link (Ask HN, Tell HN), where the post itself is what the reader shows.
+ */
+@Composable
+internal fun OpenArticleButton(
+    actions: CommentsActions,
+    story: Story?,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = actions.onOpenStory,
+        shape = RoundedCornerShape(13.dp),
+        modifier = modifier.heightIn(min = 48.dp).testTag("discussion-open-article"),
+    ) {
+        Icon(
+            painterResource(Res.drawable.ic_open_external),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        val label =
+            if (story != null &&
+                story.url.isNullOrBlank()
+            ) {
+                Res.string.panel_open_post
+            } else {
+                Res.string.panel_open_article
+            }
+        Text(stringResource(label), maxLines = 1)
     }
 }
 
@@ -269,7 +297,7 @@ private fun StoryTitleRow(
 }
 
 @Composable
-private fun PanelButtons(
+internal fun PanelButtons(
     actions: CommentsActions,
     onClose: () -> Unit,
 ) {

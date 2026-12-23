@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -37,6 +38,9 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
@@ -420,6 +424,33 @@ class DiscussionPanelTest {
         assertTrue("the list is at least 360 dp wide: ${list.width}", list.width.value >= 360f)
     }
 
+    @Test
+    fun withoutABottomBar_theListsDrawToTheWindowsEdge_withTheGestureBarAsContentPadding() {
+        launch()
+        compose.runOnUiThread {
+            val bar = (GESTURE_BAR * compose.activity.resources.displayMetrics.density).toInt()
+            val insets =
+                WindowInsetsCompat
+                    .Builder()
+                    .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bar))
+                    .build()
+            ViewCompat.dispatchApplyWindowInsets(compose.activity.window.decorView, insets)
+        }
+        compose.waitForIdle()
+        val list =
+            compose.onNode(
+                hasScrollToIndexAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
+                    !hasAnyAncestor(hasTestTag("discussion-panel")),
+            )
+        compose.awaitCondition { list.getBoundsInRoot().bottom.value >= HIGH.value - 1f }
+        list.performScrollToIndex(STORIES)
+        awaitTag("news-item-${STORIES - 1}")
+        compose.awaitCondition {
+            tag("news-item-${STORIES - 1}").getBoundsInRoot().bottom.value <= HIGH.value - GESTURE_BAR + 1f
+        }
+    }
+
     /** In-memory settings: the app's DataStore is a process-wide singleton that would leak between tests. */
     private class InMemoryPreferences : DataStore<Preferences> {
         override val data = MutableStateFlow(emptyPreferences())
@@ -436,6 +467,7 @@ class DiscussionPanelTest {
         val IPAD_MINI_HIGH: Dp = 744.dp
         val HIGH: Dp = 800.dp
         const val STORIES = 40
+        const val GESTURE_BAR = 48
         const val SCROLLED_TO = 12
         const val FRAME = 100L
         const val NARROW_LIMIT = 400f

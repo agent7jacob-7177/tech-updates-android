@@ -80,6 +80,8 @@ import com.code7.techupdates.resources.settings_theme_system_short
 import com.code7.techupdates.resources.settings_unblock
 import com.code7.techupdates.resources.settings_unblock_description
 import com.code7.techupdates.ui.common.AdaptiveContainer
+import com.code7.techupdates.ui.common.BottomEdgeContent
+import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -177,23 +179,25 @@ fun SettingsScreen(
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .contentWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        ) {
-            if (!state.isLoading) {
-                AppearanceSection(state, actions)
-                ImagesSection(state, actions)
-                DownloadsSection(state, actions)
+    ) { scaffoldPadding ->
+        BottomEdgeContent(scaffoldPadding) { padding ->
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .contentWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalBottomEdge.current),
+            ) {
+                if (!state.isLoading) {
+                    AppearanceSection(state, actions)
+                    ImagesSection(state, actions)
+                    DownloadsSection(state, actions)
+                }
+                ForYouSection(actions.onRequestReset)
+                CommentsSection(state.blockedAuthors.size, actions.onOpenBlocked)
+                AboutSection(state.versionLabel, actions.onOpenLink)
             }
-            ForYouSection(actions.onRequestReset)
-            CommentsSection(state.blockedAuthors.size, actions.onOpenBlocked)
-            AboutSection(state.versionLabel, actions.onOpenLink)
         }
     }
     if (state.confirmingReset) ResetDialog(actions)

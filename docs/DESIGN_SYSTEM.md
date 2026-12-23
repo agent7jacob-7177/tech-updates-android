@@ -121,8 +121,8 @@ Every screen uses these. Do not restyle them inside a screen.
 iPad, Android tablets and landscape keep one centred column (`ui/common/ContentWidth.kt`): lists, bars
 and forms stop at 840 dp (`ContentMaxWidth`), the article at 720 dp (`ReadingMaxWidth`). Use
 `Modifier.contentWidth()`, or `AdaptiveContainer` where the element itself stays full width (lazy lists,
-bars with a background). `TabletScreenshotTest` covers 834x1194 and 1280x800 dp; at 1280x800 the four main screens are shown with the sidebar,
-light and dark (`tablet_landscape_{feed,for_you,library,settings}[_dark].png`).
+bars with a background). `TabletScreenshotTest` covers 834x1194 and 1280x800 dp; at 834x1194 the four main screens are shown with the icon strip and at 1280x800 with the sidebar,
+light and dark (`tablet_{portrait,landscape}_{feed,for_you,library,settings}[_dark].png`).
 
 ### Sidebar (Expanded windows)
 
@@ -136,6 +136,27 @@ the window is low. Only what applies to the open screen is highlighted. The scre
 (no wordmark, feed control, topic chips or library tabs); News and For you get a title header, News with its story
 count, and search stays in it. Test tags: `nav-<route>`, `news-tab-*`, `library-tab-*`, and `news-topic-*` (`foryou-topic-*`
 while For you is open).
+
+### Icon strip and discussion sheet (Tall windows)
+
+A tablet held upright (at least 700 dp wide **and** 800 dp high, not Expanded: 744x1133, 834x1194, 1032x1376) has no
+bottom bar: `IconStrip` (`ui/sidebar/IconStrip.kt`) is 56 dp wide plus the start safe-area inset, `surfaceContainerLow`,
+with an `outlineVariant` divider on its right edge. Its four destinations use the existing icons (20 dp) in 48 dp
+targets (10 dp corners); the selected one has the sidebar's `primaryContainer` pill and a primary icon. No visible labels:
+the label is the content description. `Role.Tab` with selected state and the `nav-<route>` tags, like the sidebar's
+destinations (`NavDestinations`). There is no logo in the strip; the wordmark stays in the screens, which keep their own
+controls (feed control, topic chips, library tabs).
+
+The discussion sheet (`DiscussionPanel` with `PanelLayout.Sheet`, tag `discussion-sheet`) is at the bottom of the window
+on News, For you and Library after a pick: 45 % of the window's height, the whole width including below the strip,
+`background` colour, a 1 dp `outlineVariant` divider on its top edge, safe-area insets at the bottom and sides. Docked, not
+modal: no scrim, the list above stays usable and ends at its top edge. Compact header (well under a third of the
+sheet): source line and points / comments / age / author on one line, the title (`titleMedium` 17 sp, at most 2 lines),
+and at the right the "Read article" button (48 dp high, `primary`; "Read post" for a story without a link), share and
+close (48 dp). The thread is the panel's. Opening and closing animates (250 ms) unless the system asks for reduced motion.
+The picked row is marked as in the panel and scrolled into view when the sheet would cover it. Goldens:
+`tablet_portrait_{feed,for_you,library,settings}[_dark]` (with the strip), `tablet_portrait_sheet_{news,library}[_dark]`
+and `tablet_ipad_mini_portrait_sheet_news[_dark]` (744x1133).
 
 ### Discussion panel (Expanded windows)
 

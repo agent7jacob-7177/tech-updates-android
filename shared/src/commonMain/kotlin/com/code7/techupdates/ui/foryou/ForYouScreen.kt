@@ -29,6 +29,7 @@ import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.nav_for_you
 import com.code7.techupdates.ui.common.BackHandler
+import com.code7.techupdates.ui.common.BottomEdgeContent
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.isExpandedWindow
@@ -146,19 +147,21 @@ fun ForYouScreen(
             )
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (!expanded) {
-                Box(Modifier.contentWidth()) {
-                    TopicChips(browse.filter.topicId, cardActions.onSelectTopic, testPrefix = "foryou")
+    ) { scaffoldPadding ->
+        BottomEdgeContent(scaffoldPadding) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                if (!expanded) {
+                    Box(Modifier.contentWidth()) {
+                        TopicChips(browse.filter.topicId, cardActions.onSelectTopic, testPrefix = "foryou")
+                    }
                 }
-            }
-            PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
-                onRefresh = actions.onRefresh,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) {
-                ForYouList(state, actions, cardActions, nowEpochSec, browse.filter)
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = actions.onRefresh,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) {
+                    ForYouList(state, actions, cardActions, nowEpochSec, browse.filter)
+                }
             }
         }
     }

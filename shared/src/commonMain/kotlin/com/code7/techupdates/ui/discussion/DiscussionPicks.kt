@@ -1,8 +1,14 @@
 package com.code7.techupdates.ui.discussion
 
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -45,6 +51,8 @@ class DiscussionPicksViewModel : ViewModel() {
 class DiscussionPanelHandle(
     val pickedStoryId: String?,
     val onPick: (storyId: String) -> Unit,
+    /** True when the discussion is in the sheet at the bottom, which covers part of the list when it opens. */
+    val docked: Boolean = false,
 )
 
 /**
@@ -53,11 +61,38 @@ class DiscussionPanelHandle(
  */
 val LocalPickedStory = compositionLocalOf<PickedStory?> { null }
 
-/** [id] is null while nothing is picked. */
+/** [id] is null while nothing is picked; [docked] is true while the discussion is in the sheet below the list. */
 @Immutable
 data class PickedStory(
     val id: String?,
+    val docked: Boolean = false,
 )
+
+/**
+ * Keeps the picked row of [listState] in view while the discussion is in the sheet: the sheet opens over the bottom
+ * of the window and the list ends at its top edge, so a row that was above the sheet's place would be covered. The
+ * list follows its own viewport (the sheet opens with an animation, or the window is turned), scrolling down just
+ * far enough for the row's bottom edge to stay in it. Without a docked pick nothing happens, and the user's own
+ * scrolling is never touched: only a change of the viewport or of the pick moves it. [isRowOf] says whether a lazy
+ * item key is the row of a story (the story id itself, by default).
+ */
+@Composable
+fun KeepPickedRowVisible(
+    listState: LazyListState,
+    isRowOf: (key: Any, storyId: String) -> Boolean = { key, storyId -> key == storyId },
+) {
+    val picked = LocalPickedStory.current?.takeIf { it.docked }?.id ?: return
+    val matches by rememberUpdatedState(isRowOf)
+    LaunchedEffect(picked, listState) {
+        snapshotFlow { listState.layoutInfo.let { it.viewportEndOffset - it.afterContentPadding } }
+            .collect { viewportEnd ->
+                val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { matches(it.key, picked) }
+                val hidden = row?.let { it.offset + it.size - viewportEnd } ?: 0
+                // Never further than the row's top edge: a row taller than what is left is shown from its top.
+                if (row != null && hidden > 0) listState.scrollBy(minOf(hidden, row.offset.coerceAtLeast(0)).toFloat())
+            }
+    }
+}
 
 /** True for the row of [storyId] in a list with the panel, false for the others; null when there is no panel. */
 @Composable
