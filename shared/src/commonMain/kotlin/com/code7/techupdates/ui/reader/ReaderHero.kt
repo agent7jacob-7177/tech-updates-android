@@ -35,6 +35,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.code7.techupdates.ui.common.ReadingMaxWidth
+import com.code7.techupdates.ui.components.HeroImageSize
 import com.code7.techupdates.ui.components.HeroImageState
 import com.code7.techupdates.ui.components.rememberHeroImage
 import com.code7.techupdates.ui.components.rememberReduceMotion
@@ -56,9 +57,6 @@ internal object ReaderHeroSpec {
     val ColumnSidePadding = 20.dp
     val ColumnTopPadding = 18.dp
 
-    /** Smaller pictures (logos, tracking pixels) count as none. */
-    const val MIN_WIDTH_PX = 200
-    const val MIN_HEIGHT_PX = 100
     const val FADE_MILLIS = 150
 }
 
@@ -133,7 +131,7 @@ internal fun rememberReaderHero(
     val state by painter.state.collectAsState()
     val loaded =
         (state as? AsyncImagePainter.State.Success)?.result?.image?.let {
-            it.width >= ReaderHeroSpec.MIN_WIDTH_PX && it.height >= ReaderHeroSpec.MIN_HEIGHT_PX
+            HeroImageSize.isUsable(it.width, it.height)
         } == true
     // Decided once, when the picture is ready: late arrivals are not inserted above a reader who moved on.
     // Saveable, so turning the device keeps the picture of a reader who has scrolled past it.

@@ -68,6 +68,12 @@ Screen edge padding 16dp. Rows are flat (no card), separated by 1dp `outlineVari
 `domain/Density.kt`: `enum class Density { COMFORTABLE, COMPACT }`. Stored in `SettingsStore` (`density` flow,
 `setDensity`). `ui/theme` provides `LocalDensityMode` (set in `MainActivity` next to the theme). Compact changes the
 story row only: vertical padding 11dp -> 7dp, the title drops to one line, and the source line and meta line stay.
+Compact has no picture and makes no lookup, and keeps the bookmark in its own column at the top right.
+
+Comfortable rows (mockups `hero-images` screens 2 and 3): the title takes up to 3 lines; the bookmark is the last item of
+the points/comments/age/author line of every row, with a 48dp touch target that overflows the line like the comments
+button's (never taller than the text, never into the next row); the topic tag follows the domain directly.
+Comfortable rows may show the story's preview picture, see the `StoryRow.kt` entry below.
 
 ### Motion
 
@@ -100,7 +106,7 @@ Every screen uses these. Do not restyle them inside a screen.
 
 | File | Composable | Notes |
 |---|---|---|
-| `StoryRow.kt` | `StoryRow(card, nowEpochSec, onOpen, onOpenComments, onToggleLater, modifier, rank: Int? = null)` | Replaces `StoryCard`. Rank column (2-digit mono number + heat bar) only when `rank != null`. Source line: favicon, domain (ellipsis), topic tag at the end. Title. Optional why-line. Meta line: points (hot colour at 300+), comments, age, author at the end. Bookmark at the far end. Keeps the merged content description and the click labels the tests and TalkBack use. |
+| `StoryRow.kt` | `StoryRow(card, nowEpochSec, onOpen, onOpenComments, onToggleLater, modifier, rank: Int? = null)` | Replaces `StoryCard`. Rank column (2-digit mono number + heat bar) only when `rank != null`. Source line: favicon, domain (ellipsis), topic tag (Comfortable: right after the domain; Compact: at the end). Title (Comfortable 3 lines, Compact 1). Optional why-line. Meta line: points (hot colour at 300+), comments, age, author at the end, then in Comfortable the bookmark (Compact: bookmark column at the far end). Keeps the merged content description, the click labels and the `<testId>-save` / `-comments` tags. **Picture** (`StoryRowPicture.kt`, Comfortable and font scale below 1.5 only, never for posts without a URL): 76x54dp, 9dp corners, 1dp `outlineVariant` border, crop to fill, decoded at that size, 12dp right of the text. While the lookup or download runs the same space is left empty (the title does not move); with no picture, a failed load, a picture under 200x100px (`HeroImageSize`, shared with the article page) or pictures not allowed (`LocalHeroImages` null or off) the text uses the full width. Decorative: no description, not clickable (a tap opens the story), tag `<testId>-image`. Lookups run only while the row is composed. |
 | `HeatBar.kt` | `HeatBar(fraction, hot)` | 3x34dp track; `fraction = points / maxPointsInList`, capped at 1. |
 | `TopicTag.kt` | `TopicTag(topic)` | Outlined, mono 10sp, in `topicColor`. |
 | `SegmentedControl.kt` | `SegmentedControl(items: List<String>, selected: Int, onSelect, modifier, badges: List<String?> = emptyList())` | Tabs for the feed, the library and the settings choices. Each segment has role Tab and a selected state. |

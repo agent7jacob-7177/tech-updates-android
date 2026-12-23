@@ -26,6 +26,8 @@ import java.util.Collections
 class FakeHeroImages(
     var found: String? = null,
     var cachedAnswer: HeroImageLookup = HeroImageLookup.Unknown,
+    /** Per article URL; an URL that is not here gets [found]. A null value means the page has no picture. */
+    val answers: MutableMap<String, String?> = mutableMapOf(),
 ) : HeroImageSource {
     val finds: MutableList<String> = Collections.synchronizedList(mutableListOf())
     val cachedCalls: MutableList<String> = Collections.synchronizedList(mutableListOf())
@@ -49,7 +51,7 @@ class FakeHeroImages(
             cancelled++
             throw e
         }
-        return found
+        return if (answers.containsKey(articleUrl)) answers[articleUrl] else found
     }
 }
 
