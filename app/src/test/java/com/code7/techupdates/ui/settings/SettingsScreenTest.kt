@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.AppLinks
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
+import com.code7.techupdates.data.local.ImagePrefs
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.resources.Res
@@ -39,6 +42,7 @@ import com.code7.techupdates.resources.settings_density_comfortable
 import com.code7.techupdates.resources.settings_density_compact
 import com.code7.techupdates.resources.settings_dynamic_color
 import com.code7.techupdates.resources.settings_dynamic_color_unsupported
+import com.code7.techupdates.resources.settings_images_note
 import com.code7.techupdates.resources.settings_mobile_data
 import com.code7.techupdates.resources.settings_privacy
 import com.code7.techupdates.resources.settings_reset_confirm
@@ -49,6 +53,7 @@ import com.code7.techupdates.resources.settings_section_about
 import com.code7.techupdates.resources.settings_section_appearance
 import com.code7.techupdates.resources.settings_section_downloads
 import com.code7.techupdates.resources.settings_section_for_you
+import com.code7.techupdates.resources.settings_section_images
 import com.code7.techupdates.resources.settings_source
 import com.code7.techupdates.resources.settings_theme_dark
 import com.code7.techupdates.resources.settings_theme_light
@@ -85,12 +90,14 @@ class SettingsScreenTest {
     private val appearance = FakeAppearance()
     private val learner = FakeLearnerData()
     private val background = FakeBackgroundFetch()
+    private val images = FakeImages()
     private val moderation = FakeModeration()
 
     private fun viewModel(dynamicColorSupported: Boolean) =
         SettingsViewModel(
             appearance,
             background,
+            images,
             learner,
             moderation,
             dynamicColorSupported,
@@ -187,6 +194,7 @@ class SettingsScreenTest {
         launch()
         listOf(
             Res.string.settings_section_appearance,
+            Res.string.settings_section_images,
             Res.string.settings_section_downloads,
             Res.string.settings_section_for_you,
             Res.string.settings_section_about,
@@ -215,6 +223,30 @@ class SettingsScreenTest {
         // Mobile data only matters while background downloads are on.
         mobile.assertIsNotEnabled().assertIsOff()
         assertEquals(BackgroundFetchPrefs(enabled = false, onMobileData = true), background.backgroundFetch.value)
+    }
+
+    @Test
+    fun images_defaultOn_andToggleTheStore() {
+        launch()
+        val show = compose.onNodeWithTag("settings-show-images")
+        val wifi = compose.onNodeWithTag("settings-images-wifi-only")
+        show.performScrollTo().assertIsOn().assertIsEnabled()
+        wifi.performScrollTo().assertIsOn().assertIsEnabled()
+        compose.onNodeWithText(string(Res.string.settings_images_note)).assertExists()
+        wifi.performClick()
+        wifi.assertIsOff()
+        assertEquals(ImagePrefs(show = true, wifiOnly = false), images.images.value)
+    }
+
+    @Test
+    fun wifiOnly_isDisabledWhileShowImagesIsOff() {
+        launch()
+        compose.onNodeWithTag("settings-show-images").performScrollTo().performClick()
+        compose.onNodeWithTag("settings-show-images").assertIsOff()
+        compose.onNodeWithTag("settings-images-wifi-only").assertIsNotEnabled()
+        assertEquals(ImagePrefs(show = false, wifiOnly = true), images.images.value)
+        compose.onNodeWithTag("settings-show-images").performClick()
+        compose.onNodeWithTag("settings-images-wifi-only").assertIsEnabled().assertIsOn()
     }
 
     @Test

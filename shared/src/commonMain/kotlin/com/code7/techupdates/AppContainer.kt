@@ -10,21 +10,24 @@ import com.code7.techupdates.data.HeroImageRepository
 import com.code7.techupdates.data.HeroImageSource
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.LibraryRepository
+import com.code7.techupdates.data.NetworkStatus
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.RoomCommentModeration
 import com.code7.techupdates.data.RoomLearnerStore
 import com.code7.techupdates.data.StoryRepository
+import com.code7.techupdates.data.imagesAllowedFlow
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.SettingsStore
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.PageImageApi
 import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.work.PrefetchScheduler
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
 /**
  * Manual DI: app-wide singletons, created lazily. Each platform passes its storage and scheduler
- * (Android: `AppContainer(context)` in `:app`; iOS: `IosAppContainer()`); the factories are also
+ * (Android: `androidAppContainer(context)` in `:app`; iOS: `iosAppContainer()`); the factories are also
  * seams for UI tests.
  */
 class AppContainer(
@@ -32,6 +35,7 @@ class AppContainer(
     createSettingsDataStore: () -> DataStore<Preferences>,
     createPageSnapshots: () -> PageSnapshots,
     createPrefetchScheduler: () -> PrefetchScheduler,
+    createNetworkStatus: () -> NetworkStatus,
     createHnApi: () -> HnApi = { HnApi() },
     createReaderApi: () -> ReaderApi = { ReaderApi() },
     createPageImageApi: () -> PageImageApi = { PageImageApi() },
@@ -67,6 +71,10 @@ class AppContainer(
             },
         )
     }
+    val networkStatus: NetworkStatus by lazy(createNetworkStatus)
+
+    /** Whether story pictures may load now: "Show images", and on a metered network only when Wi-Fi only is off. */
+    val imagesAllowed: Flow<Boolean> by lazy { imagesAllowedFlow(settings.images, networkStatus) }
     val prefetchScheduler: PrefetchScheduler by lazy(createPrefetchScheduler)
 }
 

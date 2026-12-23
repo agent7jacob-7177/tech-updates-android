@@ -9,6 +9,7 @@ import com.code7.techupdates.data.CommentModeration
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.local.AppearanceSettings
 import com.code7.techupdates.data.local.BackgroundFetchSettings
+import com.code7.techupdates.data.local.ImageSettings
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.theme.DynamicColor
@@ -25,11 +26,14 @@ import kotlinx.coroutines.launch
 /**
  * Settings / About: theme, dynamic colour, density, background downloads, and resetting the "For you"
  * learner (JS `Learner.reset`). The background job follows the stored switches (`syncBackgroundFetch`).
+ *
+ * One function per settings action and one constructor seam per kind of setting, hence the suppressions.
  */
-@Suppress("TooManyFunctions") // one function per settings action
+@Suppress("TooManyFunctions", "LongParameterList")
 class SettingsViewModel(
     private val settings: AppearanceSettings,
     private val background: BackgroundFetchSettings,
+    private val images: ImageSettings,
     private val learner: LearnerStore,
     private val moderation: CommentModeration,
     private val dynamicColorSupported: Boolean,
@@ -64,7 +68,15 @@ class SettingsViewModel(
             },
             moderation.blockedAuthors,
             showingBlocked,
-        ) { base, blocked, showing -> base.copy(blockedAuthors = blocked, showingBlocked = showing) }.stateIn(
+            images.images,
+        ) { base, blocked, showing, pictures ->
+            base.copy(
+                blockedAuthors = blocked,
+                showingBlocked = showing,
+                showImages = pictures.show,
+                imagesWifiOnly = pictures.wifiOnly,
+            )
+        }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             SettingsUiState(dynamicColorSupported = dynamicColorSupported, versionLabel = versionLabel),
@@ -81,6 +93,14 @@ class SettingsViewModel(
 
     fun selectDensity(density: Density) {
         viewModelScope.launch { settings.setDensity(density) }
+    }
+
+    fun setShowImages(enabled: Boolean) {
+        viewModelScope.launch { images.setShowImages(enabled) }
+    }
+
+    fun setImagesWifiOnly(enabled: Boolean) {
+        viewModelScope.launch { images.setImagesWifiOnly(enabled) }
     }
 
     fun setBackgroundDownload(enabled: Boolean) {
@@ -131,6 +151,7 @@ class SettingsViewModel(
                     SettingsViewModel(
                         settings = container.settings,
                         background = container.settings,
+                        images = container.settings,
                         learner = container.learnerStore,
                         moderation = container.commentModeration,
                         dynamicColorSupported = DynamicColor.supported,
