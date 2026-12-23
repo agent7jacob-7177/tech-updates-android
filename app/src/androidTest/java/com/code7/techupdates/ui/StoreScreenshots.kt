@@ -33,9 +33,10 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * The phone screenshots of the Play listing (task 2110), made on `scripts/store-screenshots.sh`. The whole screen
+ * The phone and tablet screenshots of the Play listing (tasks 2110, 2233), made by `scripts/store-screenshots.sh`. The whole screen
  * is invented: stories, sites, article and comments come from `docs/play/demo` ([DemoWorld]), the pictures are
- * generated, and a request for anything else fails the test. Only runs with `-e storeScreenshots true`.
+ * generated, and a request for anything else fails the test. Only runs with `-e storeScreenshots true`; `-e storeSet
+ * wide` runs the tests of the wide layout (sidebar, list and discussion side by side) instead of the narrow ones.
  */
 @RunWith(AndroidJUnit4::class)
 class StoreScreenshots {
@@ -70,14 +71,72 @@ class StoreScreenshots {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
+    private val wide get() = InstrumentationRegistry.getArguments().getString(SET_ARGUMENT) == "wide"
+
+    @Test
+    fun wideNews() {
+        assumeTrue(wide)
+        awaitRows("news")
+        pickFirst("news-item-0")
+        capture("01-news-discussion")
+    }
+
+    @Test
+    fun wideReader() {
+        assumeTrue(wide)
+        awaitRows("news")
+        pickFirst("news-item-0")
+        compose.onNode(hasTestTag("discussion-open-article")).performClick()
+        await(hasTestTag("reader-hero"))
+        await(hasText(ARTICLE_HEADING, substring = true))
+        settle()
+        capture("02-reader")
+    }
+
+    @Test
+    fun wideLibrary() {
+        assumeTrue(wide)
+        awaitRows("news")
+        // The last one saved is on top: the story that has comments.
+        runBlocking {
+            val library = demo.installed.container.libraryRepository
+            SAVED.forEach { library.toggleLater(demo.world.byId(it).story, true) }
+        }
+        compose.onNode(hasTestTag("nav-library")).performClick()
+        awaitRows("later")
+        pickFirst("later-item-0")
+        capture("03-library")
+    }
+
+    @Test
+    fun wideDark() {
+        assumeTrue(wide)
+        runBlocking {
+            demo.installed.container.settings
+                .setThemeMode(ThemeMode.DARK)
+        }
+        awaitRows("news")
+        pickFirst("news-item-0")
+        capture("04-dark")
+    }
+
+    /** Opens the discussion of the row [tag] in the panel beside the list. */
+    private fun pickFirst(tag: String) {
+        compose.onNode(hasTestTag(tag)).performClick()
+        await(hasText(FIRST_COMMENT, substring = true))
+        settle()
+    }
+
     @Test
     fun newsTop() {
+        assumeTrue(!wide)
         awaitRows("news")
         capture("01-news-top")
     }
 
     @Test
     fun reader() {
+        assumeTrue(!wide)
         awaitRows("news")
         compose.onNode(hasTestTag("news-item-0")).performClick()
         await(hasTestTag("reader-hero"))
@@ -88,6 +147,7 @@ class StoreScreenshots {
 
     @Test
     fun discussion() {
+        assumeTrue(!wide)
         awaitRows("news")
         compose.onNode(hasTestTag("news-item-0-comments")).performClick()
         await(hasText(FIRST_COMMENT, substring = true))
@@ -105,6 +165,7 @@ class StoreScreenshots {
 
     @Test
     fun search() {
+        assumeTrue(!wide)
         awaitRows("news")
         compose.onNode(hasTestTag("news-search")).performClick()
         compose.onNode(hasTestTag("news-search-field")).performTextInput(SEARCH_WORD)
@@ -118,6 +179,7 @@ class StoreScreenshots {
 
     @Test
     fun forYou() {
+        assumeTrue(!wide)
         awaitRows("news")
         // Three opens are enough for the model (Ranking.MIN_SIGNALS); the app's own learner store records them.
         runBlocking {
@@ -208,6 +270,7 @@ class StoreScreenshots {
 
     private companion object {
         const val ARGUMENT = "storeScreenshots"
+        const val SET_ARGUMENT = "storeSet"
         const val OUTPUT_DIR = "store-screenshots"
         const val TIMEOUT_MILLIS = 30_000L
         const val MAX_UNFOLDS = 6
@@ -217,6 +280,7 @@ class StoreScreenshots {
         const val ARTICLE_HEADING = "Sleeping most of the time"
         const val FIRST_COMMENT = "Eleven months on two AA cells"
         const val SEARCH_WORD = "small"
+        val SAVED = listOf("9010", "9005", "9002", "9001")
         val SEEDED_OPENS = listOf("9004", "9006", "9009", "9013")
     }
 }

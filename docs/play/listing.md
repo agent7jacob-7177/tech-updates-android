@@ -14,7 +14,7 @@ Code7 Tech Updates
 Hacker News reader with topics, search, Read later and offline articles.
 ```
 
-## Full description (2712/4000)
+## Full description (3014/4000)
 
 ```
 Code7 Tech Updates is an Android reader for Hacker News. It shows the current Top, Latest and This week stories, lets you filter them by topic or search them, and opens a clean reader copy of each article with the Hacker News discussion alongside.
@@ -23,8 +23,10 @@ What you can do
 
 - Browse Top, Latest and This week stories, filter by topic (AI, Machine Learning, Security, Programming, Hardware, Space, Startups) and search.
 - Read a reader copy of the linked article with a reading-progress bar, or open the original page in your browser.
+- See each story's picture in the list and at the top of the article. You can turn pictures off, and by default they load on Wi-Fi only.
 - Read the Hacker News discussion with foldable replies.
-- Swipe a story right to save it for later, left to mark it as read. Both can be undone. Library keeps your Read later and Read lists on your phone.
+- On a tablet, the discussion opens next to the story list.
+- Swipe a story right to save it for later, left to mark it as read. Both can be undone. Library keeps your Read later and Read lists on your device.
 - For you: a small model that runs on your device learns from the stories you open, read or save and ranks new stories. It is not sent anywhere, and you can reset it in Settings.
 - Choose a light, dark or system theme, Material You dynamic colour (Android 12 and later), and Comfortable or Compact density.
 
@@ -34,7 +36,7 @@ The app keeps a saved copy of each feed, so it opens with your last stories when
 
 No account, no ads, no analytics
 
-There is no sign-in. The app has no ads and no analytics or crash-reporting SDKs. Your Read later list, reading history and learned preferences are stored only on your device. To get stories and articles the app does contact a few services, which receive your IP address and the request they are asked to answer: your search words go to the Algolia Hacker News API, the address of an article goes to the Jina Reader service to get its text, and site domains go to DuckDuckGo to fetch small site icons. Images that an article itself contains are loaded from the sites that host them. Details are in the privacy policy.
+There is no sign-in. The app has no ads and no analytics or crash-reporting SDKs. Your Read later list, reading history and learned preferences are stored only on your device. To get stories and articles the app does contact a few services, which receive your IP address and the request they are asked to answer: your search words go to the Algolia Hacker News API, the address of an article goes to the Jina Reader service to get its text, and site domains go to DuckDuckGo to fetch small site icons. Images that an article itself contains are loaded from the sites that host them. With pictures on, the app also asks the websites of the stories in your list for their preview picture. Details are in the privacy policy.
 
 Data sources and credits
 
@@ -74,6 +76,8 @@ The app's own Settings screen links the same URL (`AppLinks.PRIVACY_POLICY` in `
 | Topics list | `domain/Topic.kt` and `composeResources/values/strings.xml` (topic_*) |
 | Search | `FeedQuery.kt:52`, string `feed_search_hint` |
 | Reader copy, progress bar, open original | `ui/reader/*`, strings `reader_*` |
+| Story pictures, off switch, Wi-Fi only by default | `data/HeroImages.kt`, `ui/components/StoryRowPicture.kt`, `ui/reader/ReaderHero.kt`, strings `settings_images_*` |
+| Discussion beside the list on tablets | `ui/discussion/*`, `ui/common/WindowSizeClass.kt` |
 | Discussion with foldable replies | strings `comments_collapse/expand` |
 | Swipe right = Read later, left = read, undoable | `README.md` What it does; strings `feed_undo` |
 | For you on-device model, reset | `strings.xml` `for_you_teach_summary`, `data/RoomLearnerStore.kt:67` |
