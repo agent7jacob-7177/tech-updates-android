@@ -10,6 +10,7 @@ import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.URLBuilder
+import io.ktor.http.URLParserException
 import io.ktor.http.takeFrom
 import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.CancellationException
@@ -57,6 +58,8 @@ class PageImageApi(
             throw e
         } catch (_: IOException) {
             PageFetch.Failed
+        } catch (_: URLParserException) {
+            PageFetch.NoPage
         }
 
     private suspend fun follow(start: String): PageFetch {

@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 class HeroImageParserTest {
     private val page = "https://example.com/blog/post"
@@ -145,5 +147,48 @@ class HeroImageParserTest {
             "https://notarxiv.org/static/a.png",
             "https://example.com/static/og-image.png",
         ).forEach { assertFalse(GenericHeroImages.isGeneric(it), it) }
+    }
+
+    @Test
+    fun unusableValue_fallsThroughToTheNextTag() {
+        val img = "https://cdn.example.com/a.png"
+        assertEquals(
+            img,
+            parse("""<meta property="og:image" content="[object Object]"><meta name="twitter:image" content="$img">"""),
+        )
+        assertEquals(
+            img,
+            parse("""<meta property="og:image" content="/logo.svg"><meta property="og:image" content="$img">"""),
+        )
+    }
+
+    @Test
+    fun commentedOutTags_areIgnored() {
+        val img = "https://cdn.example.com/a.png"
+        val tag = """<meta property="og:image" content="$img">"""
+        assertNull(parse("<!-- $tag -->"))
+        assertNull(parse("<!-- never closed $tag"))
+        assertEquals(img, parse("<!-- a --> $tag <!-- b -->"))
+    }
+
+    /** These overflowed the stack or ran for minutes when the tags were matched with regular expressions. */
+    @Test
+    fun hugeMalformedPages_areScannedQuickly() {
+        val pages =
+            listOf(
+                "<meta " + "a ".repeat(HUGE / 2) + ">",
+                "<meta content=\"" + "x".repeat(HUGE),
+                "<meta " + "x".repeat(HUGE),
+                "<meta \"".repeat(HUGE / 7),
+                "<meta a='".repeat(HUGE / 9),
+                "<!--".repeat(HUGE / 4),
+                "<".repeat(HUGE),
+            )
+        val elapsed = measureTime { pages.forEach { assertNull(HeroImageParser.parse(it, page)) } }
+        assertTrue(elapsed < 10.seconds, "took $elapsed")
+    }
+
+    private companion object {
+        const val HUGE = 512 * 1024
     }
 }

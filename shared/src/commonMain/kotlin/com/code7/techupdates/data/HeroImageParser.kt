@@ -47,30 +47,21 @@ object HeroImageParser {
     private val ogNames = setOf("og:image", "og:image:url", "og:image:secure_url")
     private val twitterNames = setOf("twitter:image", "twitter:image:src")
 
-    private val comment = Regex("<!--[\\s\\S]*?-->")
-    private val metaTag = Regex("<meta(?=[\\s/>])((?:\"[^\"]*\"|'[^']*'|[^>\"'])*)>", RegexOption.IGNORE_CASE)
-    private val attribute =
-        Regex(
-            "([^\\s\"'=/>]+)(?:\\s*=\\s*(?:\"(?<dq>[^\"]*)\"|'(?<sq>[^']*)'|(?<bare>[^\\s\"'>]+)))?",
-        )
     private val scheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")
     private val entity = Regex("&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);")
     private val named = mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'")
 
     /**
      * The picture URL (absolute, https) of the page at [pageUrl] whose HTML is [html], or null when there is
-     * no usable one. The first non-empty `og:image` family value wins, then the first `twitter:image` one;
-     * if that value is not usable (wrong scheme, `[object Object]`, SVG, a generic picture) the result is null.
+     * no usable one. `og:image` family values come first, then `twitter:image` ones, each in page order; a
+     * value that is not usable (wrong scheme, `[object Object]`, SVG, a generic picture) is skipped.
      */
     fun parse(
         html: String,
         pageUrl: String,
     ): String? {
-        val metas = metaTag.findAll(comment.replace(html, "")).map { readMeta(it) }.toList()
-        val raw =
-            firstValue(metas, ogNames) ?: firstValue(metas, twitterNames)
-                ?: return null
-        return normalise(raw, pageUrl)
+        val metas = metaTags(html)
+        return (values(metas, ogNames) + values(metas, twitterNames)).firstNotNullOfOrNull { normalise(it, pageUrl) }
     }
 
     private class Meta(
@@ -78,30 +69,101 @@ object HeroImageParser {
         val content: String?,
     )
 
-    private fun firstValue(
+    private fun values(
         metas: List<Meta>,
         names: Set<String>,
-    ): String? =
+    ): Sequence<String> =
         metas
-            .firstOrNull { meta -> meta.keys.any { it in names } && !meta.content.isNullOrBlank() }
-            ?.content
+            .asSequence()
+            .filter { meta -> meta.keys.any { it in names } }
+            .mapNotNull { it.content?.takeIf(String::isNotBlank) }
 
-    private fun readMeta(match: MatchResult): Meta {
-        val body = match.groupValues[1]
-        val keys = mutableListOf<String>()
-        var content: String? = null
-        for (m in attribute.findAll(body)) {
-            val name = m.groupValues[1].lowercase()
-            val unquoted = m.groups["bare"]?.value
-            val value =
-                m.groups["dq"]?.value ?: m.groups["sq"]?.value
-                    ?: unquoted?.let { if (it.endsWith("/") && m.range.last == body.lastIndex) it.dropLast(1) else it }
-            when (name) {
-                "property", "name" -> value?.let { keys += it.trim().lowercase() }
-                "content" -> if (content == null) content = value
+    /**
+     * Every complete meta tag outside comments. Scanned by hand, one pass, because pages are untrusted: a
+     * regex here overflowed the stack on malformed tags and took minutes on unclosed comments.
+     */
+    private fun metaTags(html: String): List<Meta> {
+        val metas = mutableListOf<Meta>()
+        var i = html.indexOf('<')
+        while (i >= 0) {
+            var next = i + 1
+            if (html.startsWith(COMMENT_START, i)) {
+                val end = html.indexOf(COMMENT_END, i + COMMENT_START.length)
+                // An unclosed comment hides the rest of the page.
+                next = if (end < 0) html.length else end + COMMENT_END.length
+            } else if (isMetaTag(html, i)) {
+                val tag = AttributeScanner(html, i + META_START.length)
+                metas += tag.read()
+                next = tag.position
             }
+            i = html.indexOf('<', next)
         }
-        return Meta(keys, content)
+        return metas
+    }
+
+    private fun isMetaTag(
+        html: String,
+        at: Int,
+    ): Boolean {
+        val after = html.getOrNull(at + META_START.length) ?: return false
+        return html.startsWith(META_START, at, ignoreCase = true) && (after.isWhitespace() || after == '/')
+    }
+
+    /** Reads the attributes of one tag, from just after its name to its `>` (or the end of the page). */
+    private class AttributeScanner(
+        private val html: String,
+        var position: Int,
+    ) {
+        fun read(): Meta {
+            val keys = mutableListOf<String>()
+            var content: String? = null
+            skip { it.isWhitespace() || it == '/' }
+            while (position < html.length && html[position] != '>') {
+                val name = nameAt()
+                val value = valueAt()
+                when (name) {
+                    "property", "name" -> value?.let { keys += it.trim().lowercase() }
+                    "content" -> if (content == null) content = value
+                }
+                skip { it.isWhitespace() || it == '/' }
+            }
+            return Meta(keys, content)
+        }
+
+        private fun nameAt(): String {
+            val start = position
+            // The first character always belongs to the name, so every attribute moves the scan forward.
+            position++
+            skip { !it.isWhitespace() && it != '=' && it != '/' && it != '>' }
+            return html.substring(start, position).lowercase()
+        }
+
+        private fun valueAt(): String? {
+            skip { it.isWhitespace() }
+            if (html.getOrNull(position) != '=') return null
+            position++
+            skip { it.isWhitespace() }
+            val quote = html.getOrNull(position)?.takeIf { it == '"' || it == '\'' }
+            return if (quote == null) bareValue() else quotedValue(quote)
+        }
+
+        private fun quotedValue(quote: Char): String {
+            val start = ++position
+            skip { it != quote }
+            return html.substring(start, position).also { if (position < html.length) position++ }
+        }
+
+        private fun bareValue(): String {
+            val start = position
+            skip { !it.isWhitespace() && it != '>' }
+            val value = html.substring(start, position)
+            // `content=a.png/>`: the slash closes the tag.
+            return if (html.getOrNull(position) == '>') value.removeSuffix("/") else value
+        }
+
+        private inline fun skip(whileTrue: (Char) -> Boolean) {
+            while (position < html.length && whileTrue(html[position])) position++
+        }
     }
 
     private fun normalise(
@@ -187,6 +249,9 @@ object HeroImageParser {
         original: String,
     ) = if (value != null && value in 1..MAX_BMP && value !in SURROGATES) value.toChar().toString() else original
 
+    private const val META_START = "<meta"
+    private const val COMMENT_START = "<!--"
+    private const val COMMENT_END = "-->"
     private const val HEX_RADIX = 16
     private const val MAX_BMP = 0xFFFF
     private val SURROGATES = 0xD800..0xDFFF
