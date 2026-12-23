@@ -27,9 +27,11 @@ domain/          (:shared commonMain) pure Kotlin models + logic (Story, Comment
 recommender/     (:shared commonMain) "For you" model — pure Kotlin, no Android deps (port of the JS Learner)
 ui/theme/        colours, type, extra colour tokens, density mode (see DESIGN_SYSTEM.md)
 ui/components/   shared building blocks: StoryRow, SwipeActions, SegmentedControl, TopicChips, TopicTag,
-                 Favicon, HeatBar, CountLine, AppBottomBar, Motion (riseIn, reduce-motion)
+                 Favicon, HeatBar, CountLine, AppBottomBar, Motion (riseIn, reduce-motion), HeroImage (LocalHeroImages,
+                 rememberHeroImage: the preview picture of an article, provided once by `App` from the container)
 ui/feed/  ui/foryou/  ui/library/  ui/settings/   the four tabs
-ui/reader/  ui/comments/                            full-screen, opened from a story
+ui/reader/  ui/comments/                            full-screen, opened from a story (the reader's top picture:
+                 ReaderHero.kt; `domain/HeroImageDedupe.kt` drops the article's own copy of it)
 ui/common/       message states, browser helper
 ui/AppRoot.kt, ui/Routes.kt                         navigation
 ```

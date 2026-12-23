@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.code7.techupdates.AppGraph
+import com.code7.techupdates.ui.components.HeroImages
+import com.code7.techupdates.ui.components.LocalHeroImages
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.DynamicColor
 import com.code7.techupdates.ui.theme.LocalDensityMode
@@ -24,11 +26,17 @@ fun App(
     onDeepLinkHandled: () -> Unit = {},
     startRoute: String? = null,
 ) {
+    val container = AppGraph.container
+    val allowed by remember(container) { container.imagesAllowed }.collectAsStateWithLifecycle(initialValue = false)
+    val heroImages = remember(container, allowed) { HeroImages(container.heroImages, allowed) }
     Code7Theme(
         darkTheme = darkTheme,
         dynamicColor = appearance.dynamicColor && DynamicColor.supported,
     ) {
-        CompositionLocalProvider(LocalDensityMode provides appearance.density) {
+        CompositionLocalProvider(
+            LocalDensityMode provides appearance.density,
+            LocalHeroImages provides heroImages,
+        ) {
             AppRoot(
                 deepLinkStoryId = deepLinkStoryId,
                 onDeepLinkHandled = onDeepLinkHandled,

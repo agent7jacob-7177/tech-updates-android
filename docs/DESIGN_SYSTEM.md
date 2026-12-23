@@ -77,6 +77,23 @@ overshoot. Heat bars grow from the bottom. In the reader, a drag that starts at 
 tick), and letting go marks the story read and closes the reader. Flings never pull. **Every animation jumps to its end state when the system "remove
 animations" setting is on** (`ui/components/Motion.kt`: `rememberReduceMotion()`).
 
+### Article picture (hero)
+
+The article page may show the story's preview picture above the title (`ui/reader/ReaderHero.kt`, mockups
+`hero-images` screens 5 and 6). It is only drawn when `LocalHeroImages` is provided (the app does, tests and previews do
+not), "Show images" allows it, and the picture has loaded.
+
+- 188dp high, edge to edge in the reading column (it cancels the column's 20dp side and 18dp top padding), crop to
+  fill, 16dp gap below. It is part of the scrolling article and follows both pull gestures.
+- Wide windows keep the 720dp `ReadingMaxWidth` column and the picture gets 16dp corners; on phones it has none.
+- Shown only after the bitmap has loaded, with a 150ms fade (none under `rememberReduceMotion()`). While loading, with no
+  picture, or on an error the page is exactly the page without one: no placeholder, no gap.
+- If the picture is ready after the reader scrolled away from the top, it is not inserted (the text must not jump).
+- Pictures under 200px wide or 100px high (logos, tracking pixels) count as none. Coil decodes at display size.
+- If the article's Markdown starts with the same picture (`domain/HeroImageDedupe.kt`: first image before any body text,
+  same address ignoring scheme, query and fragment), that image is dropped from the text while the hero shows.
+- Decorative: no content description, not focusable, test tag `reader-hero`.
+
 ## Shared components (`ui/components/`)
 
 Every screen uses these. Do not restyle them inside a screen.
@@ -91,6 +108,7 @@ Every screen uses these. Do not restyle them inside a screen.
 | `CountLine.kt` | `CountLine(text: AnnotatedString)` | The mono status line under the chips ("2 results - last 7 days - sorted by points"). |
 | `AppBottomBar.kt` | `AppBottomBar(items, selectedRoute, onSelect)` | 4 items; the selected one has a 28x3dp indicator on the top edge and a `primary` icon. No pill. |
 | `Motion.kt` | `rememberReduceMotion()`, `Modifier.riseIn(index)` | |
+| `HeroImage.kt` | `LocalHeroImages`, `HeroImages(source, allowed)`, `rememberHeroImage(articleUrl): HeroImageState` | Preview picture lookup for screens. `None` when the local is not provided, images are not allowed or the URL is null; else the remembered answer, then the lookup (cancelled when the caller leaves). The list reuses it. |
 
 ## Wide windows
 
