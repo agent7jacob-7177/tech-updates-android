@@ -140,7 +140,7 @@ private fun FeedScaffold(
                 onOpenSearch = onOpenSearch,
                 onCloseSearch = onCloseSearch,
                 header = if (expanded) stringResource(state.tab.labelRes) else null,
-                headerDetail = if (expanded) storyCountText(state.content) else null,
+                headerDetail = if (expanded && !state.isFiltered) storyCountText(state.content) else null,
             )
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
@@ -170,6 +170,9 @@ private fun FeedScaffold(
         }
     }
 }
+
+/** With a search or topic, [FeedCountLine] has the count. */
+private val FeedUiState.isFiltered: Boolean get() = query.isNotEmpty() || topicId.isNotEmpty()
 
 /** "30 stories" for the header of the Expanded layout; nothing while loading or when the feed failed. */
 @Composable

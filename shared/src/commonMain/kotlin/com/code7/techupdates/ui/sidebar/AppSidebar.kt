@@ -135,6 +135,7 @@ private fun FeedsSection(
                 selected = selection.feed == tab,
                 onClick = { actions.onSelectFeed(tab) },
                 modifier = Modifier.testTag("news-tab-${tab.name.lowercase().replace('_', '-')}"),
+                role = Role.Tab,
             )
         }
     }
@@ -157,6 +158,7 @@ private fun LibrarySection(
                 selected = selection.libraryTab == tab,
                 onClick = { actions.onSelectLibraryTab(tab) },
                 modifier = Modifier.testTag("library-tab-${tab.name.lowercase()}"),
+                role = Role.Tab,
                 icon = if (later) Res.drawable.ic_bookmark else Res.drawable.ic_check,
                 count = if (later) counts.later else counts.read,
             )
