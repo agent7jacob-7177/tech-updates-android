@@ -314,6 +314,21 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun reachingEnd_whenTheArticleCouldNotBeFetched_doesNothing() =
+        run {
+            stories.cached["1"] = story("1")
+            articles.result = Result.failure(ReaderException(ReaderFailure.RATE_LIMITED, status = 429))
+            val vm = viewModel()
+            vm.test { events ->
+                awaitUntil { it.ready != null }
+                now += 60_000L
+                vm.onReachedEnd()
+                events.expectNoEvents()
+            }
+            assertTrue(library.readHows.isEmpty())
+        }
+
+    @Test
     fun reachingEnd_whileArticleLoading_doesNothing() =
         run {
             stories.cached["1"] = story("1")

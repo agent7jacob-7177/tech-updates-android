@@ -1,10 +1,15 @@
 # Tablet: each tab, the discussion panel and the reader open and work (R1, R2, R4, R7, R9, R10 tablet notes).
 # The column width itself is covered by the tablet_portrait_* and tablet_landscape_* screenshot goldens.
 appId: com.code7.techupdates
+env:
+  # The orientation with the wide window: natural on tu_tablet35, a quarter turn on an iPad (scripts/regression.sh).
+  WIDE: ${WIDE || "PORTRAIT"}
 tags:
   - tablet
+onFlowComplete:
+  - setOrientation: PORTRAIT
 ---
-- setOrientation: PORTRAIT
+- setOrientation: ${WIDE}
 - runFlow: subflows/fresh-start.yaml
 
 # News feeds.

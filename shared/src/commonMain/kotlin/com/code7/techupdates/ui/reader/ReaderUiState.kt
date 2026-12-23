@@ -39,6 +39,13 @@ sealed interface ReaderBody {
     ) : ReaderBody
 }
 
+/**
+ * True once there is an article to finish. A page whose text could not be fetched is so short that any scroll is
+ * already past its end, so finishing it (by reaching the end or pulling past it) must not count as reading.
+ */
+val ReaderBody.canBeFinished: Boolean
+    get() = this is ReaderBody.Ready && (note == null || note == ReaderNote.SHORT_PREVIEW)
+
 /** Header data for a resolved story (JS `renderShell`). */
 data class ReaderStory(
     val story: Story,

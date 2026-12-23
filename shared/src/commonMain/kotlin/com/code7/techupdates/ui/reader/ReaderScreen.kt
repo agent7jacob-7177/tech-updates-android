@@ -210,7 +210,7 @@ private fun ReaderContent(
             .endPull(
                 state = endPull,
                 scrollState = scrollState,
-                enabled = state.story != null && state.body is ReaderBody.Ready,
+                enabled = state.story != null && state.body.canBeFinished,
                 onRelease = actions.onMarkReadAndClose,
             ).topPull(
                 state = topPull,

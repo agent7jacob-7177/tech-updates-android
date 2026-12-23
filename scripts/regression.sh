@@ -47,6 +47,11 @@ fi
 DEV=()
 [ -z "$DEVICE" ] || DEV=(--device "$DEVICE")
 
+# Maestro's PORTRAIT is the natural orientation: the tall window on an iPad, the wide one on the tablet emulator
+# (the flows' default).
+ORIENT=()
+[ "$PLATFORM" != ios ] || ORIENT=(-e TALL=PORTRAIT -e WIDE=LANDSCAPE_LEFT)
+
 # The emulator's adb transport can drop for a few seconds under load ("device offline");
 # wait until it answers before each Maestro run so a blip between runs is not a failure.
 wait_device() {
@@ -63,6 +68,9 @@ wait_device() {
 if [ "$PLATFORM" = android ]; then
   wait_device
   adb ${DEVICE:+-s "$DEVICE"} shell cmd connectivity airplane-mode disable < /dev/null > /dev/null 2>&1 || true
+  # R11 opens a web reader link: without this Chrome takes it (the choice is lost when the app is uninstalled).
+  adb ${DEVICE:+-s "$DEVICE"} shell pm set-app-links-user-selection --user 0 --package com.code7.techupdates true \
+    agent7jacob-7177.github.io < /dev/null > /dev/null 2>&1 || true
 fi
 
 # Warm-up: the first driver start is slow and flaky.
@@ -77,7 +85,7 @@ done
 # and takes the adb transport offline for a moment, so let it finish first.
 sleep 5
 wait_device
-"$MAESTRO" ${DEV[@]+"${DEV[@]}"} test .maestro --include-tags "$SUITE" --format junit \
+"$MAESTRO" ${DEV[@]+"${DEV[@]}"} test ${ORIENT[@]+"${ORIENT[@]}"} .maestro --include-tags "$SUITE" --format junit \
   --output "$OUT_DIR/junit.xml" --debug-output "$OUT_DIR/artifacts" || true
 [ -s "$OUT_DIR/junit.xml" ] || { echo "Maestro wrote no JUnit report; see output above." >&2; exit 1; }
 
@@ -88,7 +96,7 @@ while IFS= read -r flow; do
   name=$(basename "$flow" .yaml)
   echo "Re-running failed flow $flow"
   wait_device
-  "$MAESTRO" ${DEV[@]+"${DEV[@]}"} test "$flow" --format junit --output "$OUT_DIR/rerun-$name.xml" \
+  "$MAESTRO" ${DEV[@]+"${DEV[@]}"} test ${ORIENT[@]+"${ORIENT[@]}"} "$flow" --format junit --output "$OUT_DIR/rerun-$name.xml" \
     --debug-output "$OUT_DIR/artifacts" < /dev/null || true
   [ -s "$OUT_DIR/rerun-$name.xml" ] && reruns+=("$OUT_DIR/rerun-$name.xml")
 done < <($REPORT failed "$OUT_DIR/junit.xml")

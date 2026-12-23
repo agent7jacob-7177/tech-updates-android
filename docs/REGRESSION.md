@@ -382,6 +382,7 @@ is in the panel after turning the tablet and back in the sheet after turning it 
 - Reaching the end after the threshold shows "Finished. Moved to Read". Reaching it sooner does nothing.
 - Pulling past the end marks read and closes; the list shows "Marked as read" with Undo.
 - A short pull, or a fling that merely hits the end, does not close.
+- An article whose text could not be fetched is not marked read or closed by scrolling.
 - Pulling down at the top closes without marking read.
 - The site button opens the original and counts the story as read.
 

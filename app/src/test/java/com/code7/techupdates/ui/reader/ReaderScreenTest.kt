@@ -175,6 +175,20 @@ class ReaderScreenTest {
     }
 
     @Test
+    fun articleFailure_scrollingDoesNotMarkReadOrClose() {
+        cacheStory()
+        articles.result = Result.failure(ReaderException(ReaderFailure.RATE_LIMITED, status = 429))
+        launch()
+        compose.awaitText(string(Res.string.reader_note_rate_limited))
+        // The first drag may still scroll the short page to its end; the second one starts there.
+        dragUp()
+        dragUp()
+        assertEquals(emptyList<ReadReceipt?>(), closes)
+        assertTrue(library.readHows.isEmpty())
+        compose.onNodeWithText(string(Res.string.reader_open_in_browser)).assertExists()
+    }
+
+    @Test
     fun shortPull_showsAffordanceButDoesNotClose() {
         cacheStory()
         articles.result = Result.success(shortArticle)
