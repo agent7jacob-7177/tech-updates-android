@@ -35,8 +35,15 @@ tags:
     id: "nav-news"
 - assertNotVisible:
     id: "comments-back"
+# A story with a link: a text post has no comments button in the reader.
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: article
 - tapOn:
-    id: "news-item-1"
+    text: ${output.article}
 - extendedWaitUntil:
     visible:
       id: "discussion-title"

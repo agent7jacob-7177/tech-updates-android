@@ -14,18 +14,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -50,25 +45,14 @@ import com.code7.techupdates.resources.nav_library
 import com.code7.techupdates.resources.nav_news
 import com.code7.techupdates.resources.nav_settings
 import com.code7.techupdates.ui.comments.CommentsRoute
-import com.code7.techupdates.ui.common.BackHandler
-import com.code7.techupdates.ui.common.LocalWindowWidth
 import com.code7.techupdates.ui.common.WindowSizeClass
 import com.code7.techupdates.ui.common.WithWindowSizeClass
 import com.code7.techupdates.ui.components.AppBottomBar
 import com.code7.techupdates.ui.components.BottomBarItem
-import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
-import com.code7.techupdates.ui.discussion.DiscussionPanelHost
-import com.code7.techupdates.ui.discussion.DiscussionPicksViewModel
-import com.code7.techupdates.ui.discussion.LocalPickedStory
-import com.code7.techupdates.ui.discussion.PickedStory
 import com.code7.techupdates.ui.discussion.closeOnEscape
-import com.code7.techupdates.ui.discussion.discussionPanelWidth
-import com.code7.techupdates.ui.feed.FeedRoute
 import com.code7.techupdates.ui.feed.FeedTab
 import com.code7.techupdates.ui.feed.FeedViewModel
 import com.code7.techupdates.ui.foryou.ForYouBrowseViewModel
-import com.code7.techupdates.ui.foryou.ForYouRoute
-import com.code7.techupdates.ui.library.LibraryRoute
 import com.code7.techupdates.ui.library.LibraryTab
 import com.code7.techupdates.ui.library.LibraryViewModel
 import com.code7.techupdates.ui.reader.ReaderRoute
@@ -79,7 +63,6 @@ import com.code7.techupdates.ui.sidebar.SidebarCounts
 import com.code7.techupdates.ui.sidebar.SidebarWidth
 import com.code7.techupdates.ui.sidebar.sidebarSelection
 import com.code7.techupdates.ui.sidebar.topicRoute
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -131,7 +114,7 @@ fun AppRoot(
         val panel = rememberShellPanel(navController, backStackEntry, openRoute, showPanel = showSidebar)
         // One tree for both layouts, with the content at the same place in it: turning the device between the
         // sidebar and the bottom bar must not rebuild the screens (that would lose their scroll positions). The
-        // panel comes after the content, so that it neither moves it.
+        // panel comes after the content, so that it does not move it either.
         Row(Modifier.fillMaxSize().closeOnEscape(enabled = panel.pickedId != null, onClose = panel.close)) {
             if (showSidebar) {
                 SidebarHost(navController, backStackEntry, openRoute, selectDestination)

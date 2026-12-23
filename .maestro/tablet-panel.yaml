@@ -29,12 +29,16 @@ tags:
     visible:
       id: "comment-item-0"
     timeout: 60000
-- assertVisible:
-    id: "news-item-1"
-    selected: true
-- assertVisible:
-    id: "news-item-0"
-    selected: false
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-1
+      PICKED: true
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-0
+      PICKED: false
 - assertVisible:
     id: "discussion-title"
 - assertVisible:
@@ -47,12 +51,16 @@ tags:
     visible:
       id: "comment-item-0"
     timeout: 60000
-- assertVisible:
-    id: "news-item-2"
-    selected: true
-- assertVisible:
-    id: "news-item-1"
-    selected: false
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-2
+      PICKED: true
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-1
+      PICKED: false
 - takeScreenshot: tablet-panel-thread
 
 # The article button opens the full-screen reader; back returns to the same panel and list.
@@ -70,9 +78,11 @@ tags:
     visible:
       id: "comment-item-0"
     timeout: 60000
-- assertVisible:
-    id: "news-item-2"
-    selected: true
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-2
+      PICKED: true
 
 # Each tab has its own story: For you starts empty, News keeps its pick.
 - tapOn:
@@ -89,7 +99,9 @@ tags:
     id: "discussion-close"
 - assertVisible:
     id: "discussion-empty"
-- assertVisible:
-    id: "news-item-2"
-    selected: false
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: news-item-2
+      PICKED: false
 - takeScreenshot: tablet-panel-closed

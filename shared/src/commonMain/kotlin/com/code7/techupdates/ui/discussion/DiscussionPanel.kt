@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -100,6 +101,7 @@ fun DiscussionPanelHost(
                 key = "discussion-$storyId",
                 factory = CommentsViewModel.factoryFor(storyId),
             )
+        LaunchedEffect(model) { model.refreshIfStale() }
         val state by model.uiState.collectAsStateWithLifecycle()
         val actions = rememberCommentsActions(model, onBack = onClose, onOpenStory = onOpenArticle)
         DiscussionPanel(state, actions, onClose, modifier)
