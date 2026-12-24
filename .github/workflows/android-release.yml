@@ -20,6 +20,10 @@ on:
         type: choice
         options: [internal, alpha, none]
         default: internal
+      hold_review:
+        description: 'Do not send for review (Google requires it while the last review was a rejection)'
+        type: boolean
+        default: false
 
 concurrency:
   group: android-release
@@ -195,5 +199,7 @@ jobs:
           mappingFile: out/app/build/outputs/mapping/release/mapping.txt
           tracks: ${{ inputs.track || 'internal' }}
           releaseName: ${{ needs.gate.outputs.version }}
+          # After a rejection Google refuses an upload without this; send the changes in Console afterwards.
+          changesNotSentForReview: ${{ inputs.hold_review || false }}
           # Play only accepts drafts on non-internal tracks until the app's first review; Jacob sends it for review in Console.
           status: ${{ (inputs.track || 'internal') == 'internal' && 'completed' || 'draft' }}
