@@ -90,6 +90,14 @@ tags:
 - tapOn:
     id: "settings-theme-dark"
 
+# "Contact us" in the top bar brings the address on screen (the links leave the app, so they are not tapped).
+# Last step before the restart: scrolling back up leaves the theme buttons under the top bar, where iOS still
+# calls them visible and a tap misses.
+- tapOn:
+    id: "settings-contact"
+- assertVisible:
+    text: "support@agent7jacob.com"
+
 # Cold restart: every choice survives.
 - stopApp
 - launchApp

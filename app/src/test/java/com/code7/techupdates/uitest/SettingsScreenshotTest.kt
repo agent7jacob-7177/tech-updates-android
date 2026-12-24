@@ -1,7 +1,9 @@
 package com.code7.techupdates.uitest
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
@@ -32,6 +34,7 @@ class SettingsScreenshotTest {
         name: String,
         theme: ThemeMode,
         state: SettingsUiState,
+        act: () -> Unit = {},
     ) {
         compose.setContent {
             Code7Theme(darkTheme = theme == ThemeMode.DARK, dynamicColor = false) {
@@ -41,6 +44,8 @@ class SettingsScreenshotTest {
                 )
             }
         }
+        compose.waitForIdle()
+        act()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage(
             filePath = "src/test/screenshots/${name}_${theme.id}.png",
@@ -54,6 +59,16 @@ class SettingsScreenshotTest {
 
     private fun noDynamicColor(theme: ThemeMode) =
         capture("settings_no_dynamic_color", theme, SettingsUiState(dynamicColorSupported = false))
+
+    /** After the top bar's "Contact us". */
+    private fun contact(theme: ThemeMode) =
+        capture("settings_contact", theme, SettingsUiState()) {
+            compose.onNodeWithTag("settings-contact").performClick()
+        }
+
+    @Test fun contact_light() = contact(ThemeMode.LIGHT)
+
+    @Test fun contact_dark() = contact(ThemeMode.DARK)
 
     @Test fun compact_light() = compact(ThemeMode.LIGHT)
 

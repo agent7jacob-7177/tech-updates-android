@@ -12,4 +12,7 @@ object AppLinks {
 
     /** The published policy, same URL as the Play and App Store listings (task 1004; the old Pages URL was 404). */
     const val PRIVACY_POLICY = "https://agent7jacob.com/privacy/techupdates"
+
+    /** The contact page on the developer's website, also the store listings' website and support URL (task 2349). */
+    const val SUPPORT_PAGE = "https://agent7jacob.com/support/"
 }

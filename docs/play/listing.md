@@ -63,7 +63,7 @@ Play lets you pick up to 5 tags that vary by category; suggest, if offered: News
 | Field | Value |
 |---|---|
 | Email | support@agent7jacob.com |
-| Website | https://agent7jacob.com |
+| Website | https://agent7jacob.com/support/ |
 | Privacy policy URL | https://agent7jacob.com/privacy/techupdates |
 
 The app's own Settings screen links the same URL (`AppLinks.PRIVACY_POLICY` in `shared/src/commonMain/kotlin/com/code7/techupdates/AppInfo.kt`, fixed in task 1004; `AppLinksTest` pins it).
@@ -84,5 +84,6 @@ The app's own Settings screen links the same URL (`AppLinks.PRIVACY_POLICY` in `
 | Theme, dynamic colour (Android 12+), density | `data/local/SettingsStore.kt:26-40`, strings `settings_dynamic_color_unsupported` |
 | Saved feed copy offline | `data/PageSnapshots.kt`, string `feed_offline_banner` |
 | Top 30 prefetch, every few hours, Wi-Fi default, not on low battery, 7-day retention | `data/ArticlePrefetcher.kt:22`, `work/BackgroundFetch.kt:20,29-34`, `data/ArticleCache.kt:10` |
+| Contact information in the app and on the website (Play policy, task 2349): Settings > Contact us, also a button in the Settings top bar | `ui/settings/ContactSection.kt`, `AppInfo.kt` (`SUPPORT_PAGE`), `CommentReport.SUPPORT_EMAIL` |
 | Open source, MIT | `LICENSE`, `AppInfo.kt:11` |
 | Not affiliated with Y Combinator | `strings.xml:142` |
