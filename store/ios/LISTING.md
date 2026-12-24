@@ -214,7 +214,7 @@ No login, setup or sample data is needed.
 - Swipe a story to save it for later or mark it read; Library shows both lists.
 - For you: on-device ranking that learns from what is opened, read or saved; reset in Settings.
 - iPad: a sidebar and the discussion beside the list; upright, the discussion opens in a sheet.
-- Settings: theme, density, pictures, background downloads, blocked users, privacy policy, credits.
+- Settings: theme, density, pictures, background downloads, blocked users, contact us, privacy policy, credits.
 
 4. EXTERNAL SERVICES
 - Algolia Hacker News Search API (public): stories, comments and search.

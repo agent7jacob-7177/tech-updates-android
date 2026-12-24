@@ -6,6 +6,16 @@ tags:
 - runFlow: subflows/fresh-start.yaml
 - tapOn:
     id: "nav-settings"
+
+# "Contact us" in the top bar brings the address on screen (the links leave the app, so they are not tapped).
+- tapOn:
+    id: "settings-contact"
+- assertVisible:
+    text: "support@agent7jacob.com"
+- scrollUntilVisible:
+    element:
+      id: "settings-theme-dark"
+    direction: UP
 - tapOn:
     id: "settings-theme-dark"
 - assertVisible:

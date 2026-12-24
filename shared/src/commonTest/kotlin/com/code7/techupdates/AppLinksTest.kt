@@ -13,6 +13,12 @@ class AppLinksTest {
         assertEquals("https://agent7jacob.com/privacy/techupdates", AppLinks.PRIVACY_POLICY)
     }
 
+    /** Also the website on the store listings (task 2349). */
+    @Test
+    fun supportPageIsTheContactPage() {
+        assertEquals("https://agent7jacob.com/support/", AppLinks.SUPPORT_PAGE)
+    }
+
     @Test
     fun sourceRepoIsThePublicRepository() {
         assertEquals("https://github.com/agent7jacob-7177/tech-updates-android", AppLinks.SOURCE_REPO)

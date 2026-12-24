@@ -7,11 +7,13 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,7 @@ import com.code7.techupdates.resources.settings_blocked_empty
 import com.code7.techupdates.resources.settings_blocked_row
 import com.code7.techupdates.resources.settings_blocked_row_summary_none
 import com.code7.techupdates.resources.settings_cancel
+import com.code7.techupdates.resources.settings_contact
 import com.code7.techupdates.resources.settings_density_comfortable
 import com.code7.techupdates.resources.settings_density_compact
 import com.code7.techupdates.resources.settings_dynamic_color
@@ -71,6 +75,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -197,6 +202,7 @@ class SettingsScreenTest {
             Res.string.settings_section_images,
             Res.string.settings_section_downloads,
             Res.string.settings_section_for_you,
+            Res.string.settings_contact,
             Res.string.settings_section_about,
         ).forEach { compose.onNode(hasText(string(it)) and isHeading()).assertExists() }
     }
@@ -267,6 +273,65 @@ class SettingsScreenTest {
         compose.onNodeWithText(string(Res.string.settings_source)).performScrollTo().performClick()
         compose.onNodeWithText(string(Res.string.settings_privacy)).performScrollTo().performClick()
         assertEquals(listOf(AppLinks.SOURCE_REPO, AppLinks.PRIVACY_POLICY), opened)
+    }
+
+    @Test
+    fun contactRows_showTheAddresses_andOpenThem() {
+        val mails = mutableListOf<String>()
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            Code7Theme(dynamicColor = false) {
+                SettingsScreen(
+                    SettingsUiState(isLoading = false),
+                    SettingsActions(onSendMail = { mails += it }, onOpenLink = { opened += it }),
+                )
+            }
+        }
+        compose.onNodeWithText("support@agent7jacob.com", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("agent7jacob.com/support", useUnmergedTree = true).assertExists()
+        compose
+            .onNodeWithTag("settings-contact-email")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        compose
+            .onNodeWithTag("settings-contact-page")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(listOf("mailto:support@agent7jacob.com"), mails)
+        assertEquals(listOf(AppLinks.SUPPORT_PAGE), opened)
+    }
+
+    @Test
+    fun contactButton_bringsTheWholeSectionOnScreen() {
+        launch()
+        compose.onNodeWithTag("settings-contact-page").assertIsNotDisplayed()
+        compose.onNodeWithTag("settings-contact").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText(string(Res.string.settings_contact)) and isHeading()).assertIsDisplayed()
+        compose.onNodeWithText("support@agent7jacob.com", useUnmergedTree = true).assertIsDisplayed()
+        val bottom = compose.onRoot().getUnclippedBoundsInRoot().bottom
+        val last = compose.onNodeWithTag("settings-contact-page").assertIsDisplayed()
+        assertTrue(last.getUnclippedBoundsInRoot().bottom <= bottom)
+    }
+
+    @Test
+    @Config(qualifiers = UiTestDevice.TABLET_PORTRAIT)
+    fun contactButton_onUprightTablet() = contactButton_showsTheSection()
+
+    @Test
+    @Config(qualifiers = UiTestDevice.TABLET_LANDSCAPE)
+    fun contactButton_onWideTablet() = contactButton_showsTheSection()
+
+    private fun contactButton_showsTheSection() {
+        launch()
+        compose.onNodeWithTag("settings-contact").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("support@agent7jacob.com", useUnmergedTree = true).assertIsDisplayed()
+        val bottom = compose.onRoot().getUnclippedBoundsInRoot().bottom
+        val last = compose.onNodeWithTag("settings-contact-page").assertIsDisplayed()
+        assertTrue(last.getUnclippedBoundsInRoot().bottom <= bottom)
     }
 
     @Test

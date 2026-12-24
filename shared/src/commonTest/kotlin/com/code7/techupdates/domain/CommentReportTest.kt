@@ -52,7 +52,8 @@ class CommentReportTest {
     @Test
     fun safeMailto_acceptsOnlyTheSupportAddress() {
         assertNotNull(safeMailto(draft.mailto))
-        assertNotNull(safeMailto("mailto:support@agent7jacob.com"))
+        // The exact link of Settings > Contact us (task 2349).
+        assertEquals("mailto:support@agent7jacob.com", safeMailto("mailto:support@agent7jacob.com"))
         assertNull(safeMailto("mailto:someone@else.com?subject=x"))
         assertNull(safeMailto("mailto:support@agent7jacob.com.evil.com?x"))
         assertNull(safeMailto("https://example.com"))

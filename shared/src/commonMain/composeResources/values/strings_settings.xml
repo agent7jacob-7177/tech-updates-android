@@ -19,6 +19,13 @@
     <string name="settings_reset_row_summary">Forget what For you has learned</string>
     <!-- TalkBack: "double tap to ..." -->
     <string name="settings_open_link">open in browser</string>
+    <!-- Contact us (Google Play asks for a clearly labelled contact section, task 2349) -->
+    <string name="settings_contact">Contact us</string>
+    <string name="settings_contact_intro">Code7 Tech Updates is made by Agent 7 (Jacob Benny John). Questions, corrections or a problem? Write to us.</string>
+    <string name="settings_contact_email">Email</string>
+    <!-- TalkBack: "double tap to ..." -->
+    <string name="settings_contact_email_action">write an email</string>
+    <string name="settings_contact_page">Support page</string>
     <string name="settings_version_footer">code7/updates · %1$s</string>
     <!-- Blocked users (comment moderation, App Store guideline 1.2) -->
     <string name="settings_section_comments">Comments</string>

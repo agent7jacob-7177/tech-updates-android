@@ -128,7 +128,7 @@ What the flows leave to a manual run:
 - R8 does not check that reaching the end sooner than the 6 to 45 s threshold does nothing, a short pull that does not
   close, or the haptics; it waits 48 s, which covers every length. It turns a Chrome first-run screen away but does not read the original page.
 - R9 does not check the "Because you read about" labels, since they depend on live titles.
-- R10 does not change the system theme and does not open the About links.
+- R10 does not change the system theme and does not open the About or Contact us links.
 - R11 does not run on iOS, and does not check that a `/code7/` link without `#story/<id>` opens the app.
 - R12: the scheduled run (`cmd jobscheduler run`, or the iOS launch simulation), the "at most 30, none for read stories
   or self posts" limit, that Wi-Fi-only really skips mobile data, and reading the downloaded stories offline. The flow only
@@ -431,11 +431,14 @@ Haptics need a real phone. TalkBack and VoiceOver should offer the close actions
 3. Android 12+: turn **Dynamic colour** on.
 4. Turn background downloads off. Then turn them back on, with "Also on mobile data".
 5. Cold restart. Check the version in the About section and open its links.
+6. Tap **Contact us** in the top bar. Tap **Email**, then **Support page**.
 
 **Expected**
 - Theme, system bar icons and density apply at once. Compact titles take one line.
 - "Also on mobile data" is disabled while background downloads are off.
 - All choices survive the restart, and launch does not flash the wrong theme.
+- **Contact us** scrolls to its section, which shows `support@agent7jacob.com` as text. Email opens the mail app with
+  that address (nothing happens without one); Support page opens `https://agent7jacob.com/support/`.
 
 **Platforms:** dynamic colour is enabled on Android 12+, disabled below it, and hidden on iOS.
 **Tablet/iPad:** cards in a centred column.
@@ -443,7 +446,7 @@ Haptics need a real phone. TalkBack and VoiceOver should offer the close actions
 **Covered by**
 - `SettingsScreenTest.*`; `SettingsViewModelTest.*`; `SettingsStoreTest`; `IosPlatformTest.settings_dataStore_persistsTheFeed`
 - `BackgroundFetchSchedulerTest.sync_appliesTheSettingsNowAndOnEveryChange`
-- Screenshots `settings`, `settings_compact`, `settings_no_dynamic_color`, `tablet_portrait_settings`, `tablet_landscape_settings`
+- Screenshots `settings`, `settings_compact`, `settings_no_dynamic_color`, `settings_contact`, `tablet_portrait_settings`, `tablet_landscape_settings`
 
 ### R11. Open a web reader link
 

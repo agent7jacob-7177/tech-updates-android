@@ -46,6 +46,7 @@ data class SettingsActions(
     val onDismissReset: () -> Unit = {},
     val onConfirmReset: () -> Unit = {},
     val onOpenLink: (String) -> Unit = {},
+    val onSendMail: (String) -> Unit = {},
     val onOpenBlocked: () -> Unit = {},
     val onCloseBlocked: () -> Unit = {},
     val onUnblock: (String) -> Unit = {},
