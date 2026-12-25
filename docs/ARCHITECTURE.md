@@ -121,7 +121,8 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_PLAN.md` (its rules win over this section). Lands on the `sources`
-branch only. Until tasks S2-S9 are done, only the types, the catalogue and the interfaces below exist.
+branch only. S1 (types, catalogue, interfaces) and S2 (download and parser) are done; the rest of what is described
+below comes with tasks S3-S9.
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
@@ -157,6 +158,26 @@ object FeedLimits   // MAX_BYTES 3 MB, TIMEOUT_MILLIS 20 s, MAX_REDIRECTS 5, MAX
   and `class XmlFeedParser : FeedParser` (`FeedParser.kt`).
 - Redirects stay on https. No DTDs or external entities. Titles and authors are decoded to plain text. Entries without
   a title or without an https link are dropped; http links are not rewritten.
+
+#### Feed parser: our own, not RSS-Parser (task 2484, 2026-12-25)
+Compared with `com.prof18.rssparser:rssparser` 6.2.0: its source, and `RssParser().parse` run on the iOS simulator
+(iOS workflow run 51813289762) over the six starter feeds and a few edge cases. It read the six feeds' titles, links
+and dates, but:
+- No author for Lobsters (RSS `author`), and only the last of EFF's two `dc:creator`s.
+- No guid for RSS 1.0 (`rdf:about`), relative Atom links left as written, `&amp;#8217;` left as `&#8217;`.
+- A prefixed Atom feed (`<a:feed>`) fails to parse.
+- It is `suspend` only and takes a `String`: `FeedParser.parse` is not suspending, and we would still decode the bytes.
+  Dates stay text, so date parsing is ours either way.
+- It parses with NSXMLParser on iOS and XmlPullParser on Android, so the platforms can differ and our Android host
+  tests would not cover iOS.
+
+`XmlFeedParser` is one common-code tokenizer (`XmlReader`), so both platforms behave the same and `FeedParserTest`
+(in `commonTest`) runs on the simulator in CI. The price is that the XML handling is ours to maintain:
+- Lenient: undeclared HTML entities and stray `&` or `<` are accepted. A root element that never closes is not a feed.
+- DOCTYPEs are skipped unread.
+- Encodings: UTF-8, UTF-16, windows-1252 (also for ISO-8859-1 and ASCII); anything else is read as UTF-8.
+- A field is cut at 4096 characters, and more than 256 nested elements is not a feed.
+- All entries are returned in feed order; keeping the 50 newest is the repository's job.
 
 Repository side, `data/Sources.kt`:
 ```kotlin

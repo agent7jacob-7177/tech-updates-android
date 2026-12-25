@@ -4,7 +4,7 @@ package com.code7.techupdates.data.remote
 
 internal object StarterFeedFixtures {
     /** The Verge: Atom, CDATA titles. */
-    val Verge =
+    val VERGE =
         """<?xml version="1.0" encoding="UTF-8"?><feed
 	xmlns="http://www.w3.org/2005/Atom"
 	xmlns:thr="http://purl.org/syndication/thread/1.0"
@@ -75,7 +75,7 @@ internal object StarterFeedFixtures {
 """
 
     /** Lobsters: RSS 2.0; the request token is removed from its self link. */
-    val Lobsters =
+    const val LOBSTERS =
         """<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -120,7 +120,7 @@ internal object StarterFeedFixtures {
 """
 
     /** LWN: RSS 2.0 without an XML declaration. */
-    val Lwn =
+    val LWN =
         """<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"
     		xmlns:dc="http://purl.org/dc/elements/1.1/">
     <channel>
@@ -163,7 +163,7 @@ internal object StarterFeedFixtures {
 """
 
     /** EFF: RSS 2.0 with `xml:base` and two `dc:creator`s. */
-    val Eff =
+    const val EFF =
         """<?xml version="1.0" encoding="utf-8" ?><rss version="2.0" xml:base="https://www.eff.org/rss/updates.xml" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Deeplinks</title>
@@ -208,7 +208,7 @@ internal object StarterFeedFixtures {
 """
 
     /** The Conversation: Atom. */
-    val Conversation =
+    const val CONVERSATION =
         """<?xml version="1.0" encoding="UTF-8"?>
 <feed xml:lang="en-us" xmlns="http://www.w3.org/2005/Atom" xmlns:foaf="http://xmlns.com/foaf/0.1/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">
   <id>tag:theconversation.com,2011:/us/technology/articles</id>
@@ -262,7 +262,7 @@ internal object StarterFeedFixtures {
 """
 
     /** NASA: RSS 2.0 from WordPress, empty `dc:creator`. */
-    val Nasa =
+    const val NASA =
         """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
 	xmlns:content="http://purl.org/rss/1.0/modules/content/"
 	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
