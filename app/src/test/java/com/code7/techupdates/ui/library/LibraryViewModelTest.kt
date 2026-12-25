@@ -2,9 +2,11 @@ package com.code7.techupdates.ui.library
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.code7.techupdates.data.FakeSourceSettings
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.ui.feed.FakeFeedSource
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.MainDispatcherRule
@@ -303,5 +305,44 @@ class LibraryViewModelTest {
             vm.onOpenComments(story("2"))
             assertEquals(setOf("1", "2"), source.remembered.keys)
             assertEquals(listOf(SignalKind.OPEN to "1"), learner.recorded)
+        }
+
+    @Test
+    fun openingAFeedStory_marksItRead_andUndoPutsItBackInReadLater() {
+        val site = story("f:verge:1").copy(sourceId = "verge")
+        library.save(site)
+        viewModel().test { vm, events ->
+            vm.onOpen(site)
+            val event = events.awaitItem() as LibraryEvent.MarkedRead
+            assertEquals(listOf(site.id to ReadHow.CONTINUE), library.readHows)
+            assertTrue(library.later.value.isEmpty())
+            assertEquals(null, source.story(site.id))
+
+            vm.undo(event)
+            assertEquals(listOf(site), library.later.value.map { it.story })
+        }
+    }
+
+    @Test
+    fun openingAHackerNewsStory_doesNotMarkItRead() =
+        viewModel().test { vm, events ->
+            vm.onOpen(story("1"))
+            events.expectNoEvents()
+            assertTrue(library.readHows.isEmpty())
+        }
+
+    @Test
+    fun aFeedStory_isNamedAfterItsSource_alsoWhileTheSourceIsOff() =
+        runTest {
+            val verge = StarterSources.all.first()
+            library.save(story("f:verge:1", url = "https://elsewhere.test/a").copy(sourceId = verge.id), story("2"))
+            val vm = LibraryViewModel(library, source, learner, { 3_000L }, FakeSourceSettings())
+            vm.uiState.test {
+                val cards = awaitUntil { !it.isLoading }.cards.associateBy { it.story.id }
+                assertEquals(verge.name, cards.getValue("f:verge:1").sourceName)
+                assertEquals("theverge.com", cards.getValue("f:verge:1").domain)
+                assertEquals(null, cards.getValue("2").sourceName)
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 }

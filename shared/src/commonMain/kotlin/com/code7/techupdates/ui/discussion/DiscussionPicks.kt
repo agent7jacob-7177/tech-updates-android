@@ -53,6 +53,8 @@ class DiscussionPanelHandle(
     val onPick: (storyId: String) -> Unit,
     /** True when the discussion is in the sheet at the bottom, which covers part of the list when it opens. */
     val docked: Boolean = false,
+    /** Back to the empty panel: a story opened elsewhere must not leave another one's discussion up. */
+    val onClear: () -> Unit = {},
 )
 
 /**

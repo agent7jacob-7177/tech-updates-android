@@ -14,6 +14,7 @@ import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.domain.opensOnSite
 import com.code7.techupdates.ui.feed.FeedEvent
 import com.code7.techupdates.ui.feed.FeedViewModel
 import kotlinx.coroutines.FlowPreview
@@ -84,9 +85,17 @@ class ForYouBrowseViewModel(
         viewModelScope.launch { learner.recordImpression(story) }
     }
 
-    /** A card was tapped; the candidate source already keeps its story for the reader. */
+    /**
+     * A card was tapped; the candidate source already keeps its story for the reader. A feed story goes to its
+     * site, which marks it read (as [FeedViewModel.onOpen]).
+     */
     fun onOpen(story: Story) {
-        viewModelScope.launch { learner.record(SignalKind.OPEN, story) }
+        viewModelScope.launch {
+            learner.record(SignalKind.OPEN, story)
+            if (story.opensOnSite) {
+                library.markRead(story, ReadHow.CONTINUE)?.let { events.send(FeedEvent.MarkedRead(it)) }
+            }
+        }
     }
 
     fun toggleLater(story: Story) {

@@ -4,6 +4,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.code7.techupdates.data.FakeFeedStories
 import com.code7.techupdates.data.FakeSourceSettings
+import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.SourceStatus
 import com.code7.techupdates.domain.Source
@@ -205,12 +206,13 @@ class MySitesViewModelTest {
         }
 
     @Test
-    fun openingAFeedStory_recordsTheOpen_butKeepsNothingForTheReader() =
+    fun openingAFeedStory_recordsTheOpenAndMarksItRead_butKeepsNothingForTheReader() =
         runTest {
             enable(verge)
             val vm = viewModel()
             vm.onOpen(vergeStory)
             assertEquals(listOf(SignalKind.OPEN to vergeStory.id), learner.recorded)
+            assertEquals(listOf(vergeStory.id to ReadHow.CONTINUE), library.readHows)
             assertNull(source.story(vergeStory.id))
         }
 }

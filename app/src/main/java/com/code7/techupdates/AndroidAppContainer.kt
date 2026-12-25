@@ -9,6 +9,7 @@ import com.code7.techupdates.data.NetworkStatus
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.createAppDatabase
+import com.code7.techupdates.data.remote.FeedFetcher
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.PageImageApi
 import com.code7.techupdates.data.remote.ReaderApi
@@ -33,6 +34,7 @@ fun androidAppContainer(
     },
     createPrefetchScheduler: (Context) -> PrefetchScheduler = ::WorkManagerPrefetchScheduler,
     createNetworkStatus: (Context) -> NetworkStatus = ::AndroidNetworkStatus,
+    createFeedApi: (() -> FeedFetcher)? = null,
 ): AppContainer {
     val appContext = context.applicationContext
     return AppContainer(
@@ -44,6 +46,7 @@ fun androidAppContainer(
         createHnApi = createHnApi,
         createReaderApi = createReaderApi,
         createPageImageApi = createPageImageApi,
+        createFeedApi = createFeedApi,
         versionLabel = versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
     )
 }

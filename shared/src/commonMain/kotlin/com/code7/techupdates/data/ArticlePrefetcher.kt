@@ -4,8 +4,12 @@ import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedType
+import com.code7.techupdates.domain.isHackerNews
 import com.code7.techupdates.domain.safeUrl
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** What background prefetch needs from [ArticleRepository] (a seam for fakes in tests). */
 interface ArticlePrefetch {
@@ -52,6 +56,9 @@ sealed interface PrefetchOutcome {
  * offline copies), then downloads the reader copy of the top [limit] Top stories into the persistent
  * article cache, one request at a time with [pauseMillis] between requests. Stories without a web link,
  * already read, or already cached are skipped. Stops at the first HTTP 429. Ends with [cleanup].
+ *
+ * [refreshSources] (task 2491) fetches the feeds of the sources that are on, while the above runs, so that
+ * neither waits for the other. Only Hacker News stories have their articles downloaded, never a feed's.
  */
 class ArticlePrefetcher(
     private val feeds: FeedSource,
@@ -60,11 +67,21 @@ class ArticlePrefetcher(
     private val cleanup: suspend () -> Unit,
     private val limit: Int = PrefetchPolicy.TOP_STORIES,
     private val pauseMillis: Long = PrefetchPolicy.PAUSE_MILLIS,
+    private val refreshSources: suspend () -> Unit = {},
 ) {
     suspend fun run(): PrefetchOutcome {
-        val outcome = fetchTopStories()
+        val outcome =
+            coroutineScope {
+                launch { refreshSourcesSafely() }
+                fetchTopStories()
+            }
         cleanup()
         return outcome
+    }
+
+    /** A feed that cannot be refreshed is no reason to fail the run. */
+    private suspend fun refreshSourcesSafely() {
+        runCatching { refreshSources() }.onFailure { if (it is CancellationException) throw it }
     }
 
     private suspend fun fetchTopStories(): PrefetchOutcome {
@@ -74,7 +91,11 @@ class ArticlePrefetcher(
         FeedType.entries.filter { it != FeedType.TOP }.forEach { feeds.feed(FeedQuery(it), forceRefresh = true) }
 
         val read = readIds()
-        val candidates = top.stories.take(limit).map { story -> safeUrl(story.url)?.takeUnless { story.id in read } }
+        val candidates =
+            top.stories
+                .filter { isHackerNews(it.id) }
+                .take(limit)
+                .map { story -> safeUrl(story.url)?.takeUnless { story.id in read } }
         val toFetch = candidates.filterNotNull().filterNot { articles.isCached(it) }
         val tally = Tally(skipped = candidates.size - toFetch.size)
         var rateLimit: ReaderException? = null

@@ -1,6 +1,11 @@
 package com.code7.techupdates.ui.foryou
 
+import com.code7.techupdates.data.FakeFeedStories
+import com.code7.techupdates.data.FakeHiddenSites
+import com.code7.techupdates.data.FakeSourceSettings
 import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.domain.StarterSources
+import com.code7.techupdates.domain.Story
 import com.code7.techupdates.ui.feed.FakeLibrary
 import com.code7.techupdates.ui.feed.MainDispatcherRule
 import com.code7.techupdates.ui.feed.story
@@ -232,4 +237,83 @@ class ForYouViewModelTest {
     private companion object {
         const val NOW = 2_000_000L
     }
+
+    private val verge = StarterSources.all.first()
+
+    private fun site(
+        id: String,
+        url: String,
+    ) = story(id, "Notes of a website", points = 0, url = url).copy(sourceId = verge.id)
+
+    private fun TestScope.withFeeds(vararg feeds: Story): ForYouViewModel {
+        val vm =
+            ForYouViewModel(
+                source,
+                library,
+                learner,
+                { NOW },
+                main.dispatcher,
+                ModelCache(main.dispatcher, ::trainModel),
+                FakeFeedStories(feeds.toList()),
+                FakeSourceSettings(),
+            )
+        vm.uiState.launchIn(backgroundScope)
+        return vm
+    }
+
+    @Test
+    fun feedStories_rankWithTheNeutralPopularity_andCarryTheSourcesName() =
+        runTest {
+            val few = story("few", "Nobody noticed", points = 29, url = "https://few.test/a")
+            val some = story("some", "Somebody noticed", points = 31, url = "https://some.test/a")
+            source.stories = listOf(few, some)
+            val vm = withFeeds(site("f:verge:1", "https://elsewhere.test/a"))
+            vm.show(ForYouFilter())
+            runCurrent()
+
+            assertEquals(listOf("some", "f:verge:1", "few"), vm.ids)
+            val card = vm.picks.cards[1]
+            assertEquals(verge.name, card.sourceName)
+            assertEquals("theverge.com", card.domain)
+            assertEquals(0, card.story.points)
+        }
+
+    @Test
+    fun aFeedStoryAtAHackerNewsAddress_orAlreadyRead_isLeftOut() =
+        runTest {
+            library.read.value = setOf("f:verge:2")
+            val vm =
+                withFeeds(
+                    site("f:verge:1", "http://www.news.test/b/"),
+                    site("f:verge:2", "https://read.test/a"),
+                    // The front page of "My sites": For you has its own.
+                    story("999", url = "https://front.test/a"),
+                )
+            vm.show(ForYouFilter())
+            runCurrent()
+
+            assertEquals(listOf("popular", "middling", "rust"), vm.ids)
+        }
+
+    @Test
+    fun hiddenSites_leaveTheHackerNewsPicks_butNotAWebsitesOwnStories() =
+        runTest {
+            val vm =
+                ForYouViewModel(
+                    source,
+                    library,
+                    learner,
+                    { NOW },
+                    main.dispatcher,
+                    ModelCache(main.dispatcher, ::trainModel),
+                    FakeFeedStories(listOf(site("f:verge:1", "https://news.test/b"))),
+                    FakeSourceSettings(),
+                    FakeHiddenSites(listOf("news.test")),
+                )
+            vm.uiState.launchIn(backgroundScope)
+            vm.show(ForYouFilter())
+            runCurrent()
+
+            assertEquals(listOf("middling", "f:verge:1", "rust"), vm.ids)
+        }
 }

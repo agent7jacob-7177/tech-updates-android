@@ -89,13 +89,18 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   and This week feeds (also refreshing their saved copies), then downloads the reader copy of the top 30
   Top stories (`PrefetchPolicy.TOP_STORIES`) into the article cache, skipping self posts, stories already
   read and articles already cached. It ends with `ArticleCache.cleanup()`.
+- Sources (task 2491): the same run calls `FeedStories.refresh()` (not forced, so the 30 minute age and
+  `Retry-After` count) while the Hacker News work goes on, so neither waits for the other; a feed failure never
+  fails the run. It does nothing while no website is on. A feed's articles are never downloaded: the prefetcher
+  takes only `isHackerNews` stories.
 - Pacing for the free, keyless Jina reader: one request at a time with 1.5 s between requests
   (`PrefetchPolicy.PAUSE_MILLIS`). An HTTP 429 stops the run at once: the worker returns `Result.retry()`
   (exponential backoff from 15 min, at most 3 retries) when the next backoff is at least the response's
   `Retry-After`; otherwise it waits for the next regular run. Three network or server failures in a row
   also end the run. Nothing else retries, so errors never loop.
-- **Battery and data:** at most 3 feed requests and 30 article requests every 3 hours, usually far fewer
-  because cached and read stories are skipped; an article is typically tens of KB of Markdown, so a run
+- **Battery and data:** at most 3 Hacker News feed requests and 30 article requests every 3 hours, usually far
+  fewer because cached and read stories are skipped (with a website on, also one request per enabled feed, at most
+  3 MB each, and one more for the front page); an article is typically tens of KB of Markdown, so a run
   is roughly 1-2 MB at most. By default the job runs only on an unmetered network (Wi-Fi) and never when
   the battery is low.
 - **Settings › Downloads:** "Download articles in the background" (on by default) turns the job on or
@@ -123,7 +128,7 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_PLAN.md` (its rules win over this section). Lands on the `sources`
 branch only. S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
-merge) are done; the rest of what is described below comes with tasks S5-S9.
+merge), S5, S6 and S9 are done; adding a website (S7) and hiding a site (S8) are described below as planned.
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
@@ -140,6 +145,15 @@ merge) are done; the rest of what is described below comes with tasks S5-S9.
   with no screen in between.
 - A feed story is never passed to `ArticleSource`, `HeroImageSource` / `rememberHeroImage` (pass null) or the
   prefetcher.
+- **Read** (task 2491): opening a Hacker News story only records `OPEN`; it becomes read when the reader reaches the
+  end, on "Continue on <site>" or with "Mark read". A feed story has no reader, so opening it is that "Continue":
+  `OPEN` plus `markRead(story, ReadHow.CONTINUE)`, with the usual Undo. It so leaves My sites, For you and Read later
+  for Read. In the panel layouts the tap also clears the panel (`DiscussionPanelHandle.onClear`).
+- **Names** (task 2491): My sites, For you and Library show the source's name, also while it is off. A saved story of
+  a removed site shows the article's domain (no name is kept with it).
+- **For you** (task 2491): the stored stories of the sources that are on join the Hacker News pool, each ranked as
+  `FEED_NEUTRAL_POINTS`; one at the address of a pool story is left out. Loading For you fetches no feed. Hidden
+  sites are left out of the Hacker News pool.
 - Hacker News switched off only leaves My sites; Top, Latest, This week, search and discussions do not change.
 
 ### Interfaces

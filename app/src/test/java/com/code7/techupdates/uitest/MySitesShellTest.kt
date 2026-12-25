@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -32,6 +33,7 @@ import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.feedStoryId
 import com.code7.techupdates.ui.AppRoot
+import com.code7.techupdates.ui.Routes
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.work.PrefetchScheduler
 import io.ktor.client.engine.mock.MockEngine
@@ -143,8 +145,19 @@ abstract class MySitesShell(
         for (tag in listOf("discussion-title", "reader-share")) compose.onAllNodesWithTag(tag).assertCountEquals(0)
     }
 
+    private val siteRow = hasText("A story of a website", substring = true) and hasClickAction()
+
+    /** News, fading out, has the same headline: waits until only the new screen's row is left. */
+    private fun tapSiteRow() {
+        compose.awaitCondition {
+            compose.onAllNodesWithTag("news-source-all").fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodes(siteRow).fetchSemanticsNodes().size == 1
+        }
+        compose.onNode(siteRow).performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
+    }
+
     @Test
-    fun aWebsitesStory_opensOnItsSite_fromMySitesAndFromLibrary() {
+    fun aWebsitesStory_opensOnItsSite_fromMySites_andThenFromRead() {
         openMySites()
         compose.onNodeWithTag("news-tab-my-sites").assertIsSelected()
         compose.onNodeWithTag("news-source-${verge.id}").assertIsDisplayed()
@@ -155,17 +168,46 @@ abstract class MySitesShell(
 
         tap("news-item-0")
         assertOnSiteOnly()
+        // Opened, so read: it leaves the list.
+        compose.awaitCondition { compose.onAllNodes(siteRow).fetchSemanticsNodes().isEmpty() }
 
+        tap("nav-library")
+        compose.awaitNode(hasTestTag("library-tab-read"))
+        tap("library-tab-read")
+        tapSiteRow()
+        assertOnSiteOnly()
+    }
+
+    @Test
+    fun aWebsitesStory_opensOnItsSite_fromReadLater() {
+        openMySites()
         tap("news-item-0-save")
         tap("nav-library")
-        // News stays on screen while it fades out, with the same headline: wait until only Library's row is left.
-        val row = hasText("A story of a website", substring = true) and hasClickAction()
-        compose.awaitCondition {
-            compose.onAllNodesWithTag("news-source-all").fetchSemanticsNodes().isEmpty() &&
-                compose.onAllNodes(row).fetchSemanticsNodes().size == 1
-        }
-        compose.onNode(row).performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
+        tapSiteRow()
         assertOnSiteOnly()
+    }
+
+    @Test
+    fun aWebsitesStory_inForYou_carriesTheSourcesName_andOpensOnItsSite() {
+        openMySites()
+        tap("nav-${Routes.FOR_YOU}")
+        compose.awaitNode(hasTestTag("foryou-item-0"))
+        // Its neutral popularity puts it above the front page story's 10 points.
+        compose.awaitNode(hasTestTag("foryou-item-0") and hasContentDescription(verge.name, substring = true))
+        tap("foryou-item-0")
+        assertOnSiteOnly()
+    }
+
+    @Test
+    fun openingAWebsitesStory_leavesNoOtherDiscussionInThePanel() {
+        if (!hasDiscussion) return
+        openMySites()
+        tap("news-item-1")
+        compose.awaitNode(hasTestTag("discussion-title"))
+
+        tap("news-item-0")
+        assertEquals(URL, startedUrl())
+        compose.awaitCondition { compose.onAllNodesWithTag("discussion-title").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

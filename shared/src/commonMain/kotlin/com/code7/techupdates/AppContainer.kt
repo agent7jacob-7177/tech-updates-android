@@ -86,6 +86,7 @@ class AppContainer(
                 articleCache.cleanup()
                 heroImageRepository.cleanup()
             },
+            refreshSources = { feedStories.refresh() },
         )
     }
     val networkStatus: NetworkStatus by lazy(createNetworkStatus)

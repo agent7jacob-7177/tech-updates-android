@@ -114,6 +114,7 @@ fun LibraryRoute(
                 onSelectTab = viewModel::selectTab,
                 onOpen = { story ->
                     if (story.opensOnSite) {
+                        currentPanel?.onClear?.invoke()
                         viewModel.onOpen(story)
                         story.url?.let(platform::openInBrowser)
                         return@LibraryActions

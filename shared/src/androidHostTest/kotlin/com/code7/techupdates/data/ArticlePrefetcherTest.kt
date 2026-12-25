@@ -4,6 +4,7 @@ import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedType
+import com.code7.techupdates.domain.feedStoryId
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -122,5 +123,34 @@ class ArticlePrefetcherTest {
 
             assertTrue(articles.fetched.isEmpty())
             assertEquals(2, cleanups)
+        }
+
+    @Test
+    fun run_neverDownloadsAFeedStorysArticle() =
+        runTest {
+            val site = prefetchStory(feedStoryId("verge", "a")).copy(sourceId = "verge")
+            feeds.top = Result.success(prefetchPage(listOf(site, prefetchStory("1"))))
+            val articles = articles()
+
+            val outcome = prefetcher(articles).run()
+
+            assertEquals(listOf(url(1)), articles.fetched)
+            assertEquals(PrefetchOutcome.Done(fetched = 1, skipped = 0, failed = 0), outcome)
+        }
+
+    @Test
+    fun run_refreshesTheSources_alsoWhenHackerNewsCannotBeReachedOrTheyFail() =
+        runTest {
+            feeds.top = Result.failure(IllegalStateException("offline"))
+            var refreshes = 0
+            val outcome =
+                ArticlePrefetcher(feeds, articles(), { readIds }, { cleanups++ }) {
+                    refreshes++
+                    error("broken")
+                }.run()
+
+            assertEquals(PrefetchOutcome.FeedUnavailable, outcome)
+            assertEquals(1, refreshes)
+            assertEquals(1, cleanups)
         }
 }
