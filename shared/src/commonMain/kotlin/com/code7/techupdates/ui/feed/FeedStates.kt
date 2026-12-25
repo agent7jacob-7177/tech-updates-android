@@ -54,6 +54,9 @@ import com.code7.techupdates.resources.feed_loading_latest
 import com.code7.techupdates.resources.feed_offline_banner
 import com.code7.techupdates.resources.feed_retry
 import com.code7.techupdates.resources.ic_cloud_off
+import com.code7.techupdates.resources.mysites_all_read_subtitle
+import com.code7.techupdates.resources.mysites_empty_subtitle
+import com.code7.techupdates.resources.mysites_empty_title
 import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.components.CountLine
@@ -224,10 +227,23 @@ private val SkeletonLines = listOf(0.4f to 11, 0.9f to 14, Skeleton.SecondTitleL
 
 /** The message of a feed with no story: nothing yet, or everything read. */
 @Composable
-internal fun FeedEmpty(content: FeedContent.Stories) {
+internal fun FeedEmpty(
+    content: FeedContent.Stories,
+    mySites: Boolean = false,
+) {
     val allRead = content.hiddenCount > 0
-    FeedMessage(
-        title = stringResource(if (allRead) Res.string.feed_all_read_title else Res.string.feed_empty_title),
-        message = stringResource(if (allRead) Res.string.feed_all_read_subtitle else Res.string.feed_empty_subtitle),
-    )
+    val title =
+        when {
+            allRead -> Res.string.feed_all_read_title
+            mySites -> Res.string.mysites_empty_title
+            else -> Res.string.feed_empty_title
+        }
+    val message =
+        when {
+            allRead && mySites -> Res.string.mysites_all_read_subtitle
+            allRead -> Res.string.feed_all_read_subtitle
+            mySites -> Res.string.mysites_empty_subtitle
+            else -> Res.string.feed_empty_subtitle
+        }
+    FeedMessage(title = stringResource(title), message = stringResource(message))
 }

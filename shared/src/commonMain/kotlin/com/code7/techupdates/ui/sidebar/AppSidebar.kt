@@ -129,7 +129,7 @@ private fun FeedsSection(
     actions: SidebarActions,
 ) {
     Section(stringResource(Res.string.sidebar_feeds)) {
-        FeedTab.entries.forEach { tab ->
+        FeedTab.visible(selection.showMySites).forEach { tab ->
             SidebarRow(
                 label = stringResource(tab.labelRes),
                 selected = selection.feed == tab,

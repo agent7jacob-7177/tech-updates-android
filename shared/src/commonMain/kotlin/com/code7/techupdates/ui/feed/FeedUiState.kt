@@ -15,13 +15,25 @@ enum class FeedTab(
     TOP("top", FeedType.TOP),
     LATEST("new", FeedType.LATEST),
     WEEK("week", FeedType.WEEK),
+
+    /** The stories of the sources that are on, newest first; shown once a second source is on. */
+    MY_SITES("sites", FeedType.LATEST),
     ;
 
     companion object {
         /** Unknown ids (including "For you" and the library tabs, which are their own screens) fall back to [TOP]. */
         fun fromId(id: String?): FeedTab = entries.firstOrNull { it.id == id } ?: TOP
+
+        /** The tabs there are: [MY_SITES] only with [showMySites]. */
+        fun visible(showMySites: Boolean): List<FeedTab> = entries.filter { showMySites || it != MY_SITES }
     }
 }
+
+/** One chip of "My sites": a source that is on. */
+data class SourceChipUi(
+    val id: String,
+    val name: String,
+)
 
 /** One story card, with everything the card shows precomputed (JS `card(h)`). */
 data class StoryCardUi(
@@ -35,6 +47,8 @@ data class StoryCardUi(
     val isSaved: Boolean,
     /** "For you" only: why the story was picked, shown as "Because you read about …". */
     val why: List<String> = emptyList(),
+    /** Feed stories: the name of the source, shown instead of [domain] (which then is the source's site). */
+    val sourceName: String? = null,
 ) {
     val faviconUrl: String get() = "https://icons.duckduckgo.com/ip3/$domain.ico"
 
@@ -96,6 +110,12 @@ data class FeedUiState(
     val content: FeedContent = FeedContent.Loading,
     /** Pull-to-refresh in progress (content stays visible). */
     val isRefreshing: Boolean = false,
+    /** Whether the "My sites" tab is there. */
+    val showMySites: Boolean = false,
+    /** The chips of "My sites", besides "All". */
+    val sourceChips: List<SourceChipUi> = emptyList(),
+    /** The picked chip's source; "" is "All". */
+    val sourceId: String = "",
 )
 
 /** One-off events for the UI. */

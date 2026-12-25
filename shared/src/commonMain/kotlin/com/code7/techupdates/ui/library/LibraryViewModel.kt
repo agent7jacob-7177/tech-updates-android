@@ -13,6 +13,7 @@ import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.domain.Story
+import com.code7.techupdates.domain.opensOnSite
 import com.code7.techupdates.ui.feed.toCard
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -113,7 +114,7 @@ class LibraryViewModel(
 
     /** A card was tapped: keep it for the reader and record an OPEN signal (as the feed does). */
     fun onOpen(story: Story) {
-        stories.remember(story)
+        if (!story.opensOnSite) stories.remember(story)
         viewModelScope.launch { learner.record(SignalKind.OPEN, story) }
     }
 

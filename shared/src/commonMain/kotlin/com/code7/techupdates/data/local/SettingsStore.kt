@@ -176,8 +176,8 @@ class SettingsStore(
         const val DEFAULT_DOWNLOAD_ON_MOBILE_DATA = false
         const val DEFAULT_DYNAMIC_COLOR = false
 
-        /** JS tab ids: live feeds, "For you", and the two library lists. */
-        val FEEDS = listOf("top", "new", "week", "foryou", "later", "read")
+        /** JS tab ids (live feeds, "For you", the two library lists) and "My sites". */
+        val FEEDS = listOf("top", "new", "week", "foryou", "later", "read", "sites")
 
         private val KEY_FEED = stringPreferencesKey("feed")
         private val KEY_TOPIC = stringPreferencesKey("topic")

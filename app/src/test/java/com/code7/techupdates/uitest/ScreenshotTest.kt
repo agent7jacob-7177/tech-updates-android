@@ -3,9 +3,11 @@ package com.code7.techupdates.uitest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.ThemeMode
@@ -119,6 +121,17 @@ class ScreenshotTest {
 
     private fun feedEmpty(theme: ThemeMode) =
         capture("feed_empty_offline", theme) { FeedScreen(UiFixtures.emptyOffline, FeedActions()) }
+
+    private fun mySites(theme: ThemeMode) = capture("my_sites", theme) { FeedScreen(UiFixtures.mySites, FeedActions()) }
+
+    /** The four tabs at large font sizes: two to a row, no label cut off. */
+    private fun mySitesLargeFont(theme: ThemeMode) =
+        capture("my_sites_large_font", theme) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, LARGE_FONT)) {
+                FeedScreen(UiFixtures.mySites, FeedActions())
+            }
+        }
 
     private fun forYou(theme: ThemeMode) = capture("for_you_insights", theme) { ForYou(UiFixtures.forYouRanked) }
 
@@ -287,6 +300,14 @@ class ScreenshotTest {
 
     @Test fun feedEmptyOffline_dark() = feedEmpty(ThemeMode.DARK)
 
+    @Test fun mySites_light() = mySites(ThemeMode.LIGHT)
+
+    @Test fun mySites_dark() = mySites(ThemeMode.DARK)
+
+    @Test fun mySitesLargeFont_light() = mySitesLargeFont(ThemeMode.LIGHT)
+
+    @Test fun mySitesLargeFont_dark() = mySitesLargeFont(ThemeMode.DARK)
+
     @Test fun forYouInsights_light() = forYou(ThemeMode.LIGHT)
 
     @Test fun forYouInsights_dark() = forYou(ThemeMode.DARK)
@@ -332,6 +353,8 @@ class ScreenshotTest {
     @Test fun components_dark() = components(ThemeMode.DARK)
 
     private companion object {
+        const val LARGE_FONT = 1.8f
+
         /** Up to 0.001% of pixels (about a dozen) may differ, to absorb anti-aliasing differences between CPUs. */
         val OPTIONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.00001F))
     }

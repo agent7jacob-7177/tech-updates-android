@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -37,6 +39,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.mysites_chip_all
+import com.code7.techupdates.ui.feed.SourceChipUi
 import com.code7.techupdates.ui.feed.tagRes
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.topicColor
@@ -58,6 +63,45 @@ fun TopicChips(
     testPrefix: String = "news",
 ) {
     val listState = rememberLazyListState()
+    ChipRow(listState) {
+        items(Topic.entries, key = { it.name }) { topic ->
+            Chip(
+                label = stringResource(topic.tagRes),
+                isSelected = topic.id == selectedId,
+                onClick = { onSelect(topic.id) },
+                dot = if (topic == Topic.ALL) null else MaterialTheme.colorScheme.topicColor(topic),
+                modifier = Modifier.testTag("$testPrefix-topic-${topic.name.lowercase()}"),
+            )
+        }
+    }
+}
+
+/** The chips of "My sites": "All" (the id ""), then one per source; named `news-source-<id>` / `news-source-all`. */
+@Composable
+internal fun SourceChips(
+    sources: List<SourceChipUi>,
+    selectedId: String,
+    onSelect: (String) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val all = SourceChipUi("", stringResource(Res.string.mysites_chip_all))
+    ChipRow(listState) {
+        items(listOf(all) + sources, key = { it.id }) { source ->
+            Chip(
+                label = source.name,
+                isSelected = source.id == selectedId,
+                onClick = { onSelect(source.id) },
+                modifier = Modifier.testTag("news-source-${source.id.ifEmpty { "all" }}"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChipRow(
+    listState: LazyListState,
+    content: LazyListScope.() -> Unit,
+) {
     LazyRow(
         state = listState,
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -82,24 +126,17 @@ fun TopicChips(
                         )
                     }
                 },
-    ) {
-        items(Topic.entries, key = { it.name }) { topic ->
-            TopicChip(
-                topic,
-                isSelected = topic.id == selectedId,
-                onClick = { onSelect(topic.id) },
-                modifier = Modifier.testTag("$testPrefix-topic-${topic.name.lowercase()}"),
-            )
-        }
-    }
+        content = content,
+    )
 }
 
 @Composable
-private fun TopicChip(
-    topic: Topic,
+private fun Chip(
+    label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    dot: Color? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
@@ -120,11 +157,9 @@ private fun TopicChip(
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (topic != Topic.ALL) {
-                Spacer(Modifier.size(7.dp).background(colors.topicColor(topic), CircleShape))
-            }
+            if (dot != null) Spacer(Modifier.size(7.dp).background(dot, CircleShape))
             Text(
-                text = stringResource(topic.tagRes),
+                text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (isSelected) colors.surface else colors.onSurfaceVariant,
                 maxLines = 1,

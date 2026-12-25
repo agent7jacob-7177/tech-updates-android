@@ -18,6 +18,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
+import com.code7.techupdates.domain.opensOnSite
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.feed_all_read_subtitle
@@ -40,6 +42,8 @@ import com.code7.techupdates.resources.feed_error_subtitle
 import com.code7.techupdates.resources.feed_error_title
 import com.code7.techupdates.resources.feed_header_stories
 import com.code7.techupdates.resources.feed_retry
+import com.code7.techupdates.resources.mysites_error_subtitle
+import com.code7.techupdates.resources.mysites_error_title
 import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.BackHandler
 import com.code7.techupdates.ui.common.BottomEdgeContent
@@ -47,7 +51,8 @@ import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.isExpandedWindow
-import com.code7.techupdates.ui.components.SegmentedControl
+import com.code7.techupdates.ui.common.rememberPlatformActions
+import com.code7.techupdates.ui.components.SourceChips
 import com.code7.techupdates.ui.components.StoryRow
 import com.code7.techupdates.ui.components.SwipeActions
 import com.code7.techupdates.ui.components.TopicChips
@@ -77,8 +82,12 @@ fun FeedRoute(
     FeedEventsEffect(viewModel.uiEvents, snackbarHostState, viewModel::undoToggleLater, viewModel::undoMarkRead)
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)
     val currentPanel by rememberUpdatedState(panel)
+    val platform = rememberPlatformActions()
+    val onMySites = state.tab == FeedTab.MY_SITES
+    // Also on the way back to News, not only on a tap on the tab.
+    LaunchedEffect(onMySites) { if (onMySites) viewModel.onMySitesShown() }
     val actions =
-        remember(viewModel) {
+        remember(viewModel, platform) {
             FeedActions(
                 onSelectTab = viewModel::selectTab,
                 onSelectTopic = viewModel::selectTopic,
@@ -88,6 +97,11 @@ fun FeedRoute(
                 onLoadMore = viewModel::loadMore,
                 onCardShown = viewModel::onCardShown,
                 onOpen = { story ->
+                    if (story.opensOnSite) {
+                        viewModel.onOpen(story)
+                        story.url?.let(platform::openInBrowser)
+                        return@FeedActions
+                    }
                     // With the panel a tap shows the discussion, with what a comments tap records, not an open.
                     currentPanel?.let {
                         viewModel.onOpenComments(story)
@@ -103,6 +117,7 @@ fun FeedRoute(
                 },
                 onToggleLater = viewModel::toggleLater,
                 onMarkRead = viewModel::markRead,
+                onSelectSource = viewModel::selectSource,
             )
         }
     FeedScreen(state, actions, snackbarHostState)
@@ -162,16 +177,13 @@ private fun FeedScaffold(
         BottomEdgeContent(scaffoldPadding) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 Column(Modifier.contentWidth()) {
-                    if (!searching && !expanded) {
-                        SegmentedControl(
-                            items = FeedTab.entries.map { stringResource(it.labelRes) },
-                            selected = state.tab.ordinal,
-                            onSelect = { actions.onSelectTab(FeedTab.entries[it]) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            testIds = FeedTab.entries.map { "news-tab-${it.name.lowercase().replace('_', '-')}" },
-                        )
+                    if (!searching && !expanded) FeedTabs(state, actions.onSelectTab)
+                    // The sidebar holds the feeds and topics, not the sources.
+                    if (state.tab == FeedTab.MY_SITES) {
+                        SourceChips(state.sourceChips, state.sourceId, actions.onSelectSource)
+                    } else if (!expanded) {
+                        TopicChips(state.topicId, actions.onSelectTopic)
                     }
-                    if (!expanded) TopicChips(state.topicId, actions.onSelectTopic)
                     FeedCountLine(state)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -180,7 +192,7 @@ private fun FeedScaffold(
                     onRefresh = actions.onRefresh,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 ) {
-                    FeedBody(state.content, state.query, actions, swipeStates)
+                    FeedBody(state, actions, swipeStates)
                 }
             }
         }
@@ -188,7 +200,8 @@ private fun FeedScaffold(
 }
 
 /** With a search or topic, [FeedCountLine] has the count. */
-private val FeedUiState.isFiltered: Boolean get() = query.isNotEmpty() || topicId.isNotEmpty()
+private val FeedUiState.isFiltered: Boolean
+    get() = query.isNotEmpty() || (tab != FeedTab.MY_SITES && topicId.isNotEmpty())
 
 /** "30 stories" for the header of the Expanded layout; nothing while loading or when the feed failed. */
 @Composable
@@ -201,27 +214,33 @@ private fun storyCountText(content: FeedContent): String? {
 
 @Composable
 private fun FeedBody(
-    content: FeedContent,
-    query: String,
+    state: FeedUiState,
     actions: FeedActions,
     swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
-    when (content) {
+    val sites = state.tab == FeedTab.MY_SITES
+    when (val content = state.content) {
         FeedContent.Loading -> {
             SkeletonList()
         }
 
         FeedContent.Error -> {
             ScrollableMessage(
-                title = stringResource(Res.string.feed_error_title),
-                message = stringResource(Res.string.feed_error_subtitle),
+                title = stringResource(if (sites) Res.string.mysites_error_title else Res.string.feed_error_title),
+                message =
+                    stringResource(
+                        if (sites) Res.string.mysites_error_subtitle else Res.string.feed_error_subtitle,
+                    ),
                 actionLabel = stringResource(Res.string.feed_retry),
                 onAction = actions.onRetry,
             )
         }
 
         is FeedContent.Stories -> {
-            StoryList(content, query, actions, swipeStates)
+            // Another chip is another list: it starts at its top.
+            key(if (sites) "sites-${state.sourceId}" else "") {
+                StoryList(content, state.query, sites, actions, swipeStates)
+            }
         }
     }
 }
@@ -230,6 +249,7 @@ private fun FeedBody(
 private fun StoryList(
     content: FeedContent.Stories,
     query: String,
+    sites: Boolean,
     actions: FeedActions,
     swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
@@ -247,7 +267,7 @@ private fun StoryList(
                     OfflineBanner(timeAgo(since, content.nowEpochSec))
                 }
             }
-            if (content.isEmpty) item(key = "empty") { FeedEmpty(content) }
+            if (content.isEmpty) item(key = "empty") { FeedEmpty(content, sites && query.isEmpty()) }
             itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
                 LaunchedEffect(card.story.id) {
                     delay(FeedViewModel.IMPRESSION_DELAY_MS)
@@ -267,7 +287,7 @@ private fun StoryList(
                         onOpenComments = { actions.onOpenComments(card.story) },
                         onToggleLater = { actions.onToggleLater(card.story) },
                         modifier = Modifier.riseIn(index),
-                        rank = index + 1,
+                        rank = (index + 1).takeUnless { sites },
                         testId = "news-item-$index",
                         maxPoints = content.maxPoints,
                         title =
