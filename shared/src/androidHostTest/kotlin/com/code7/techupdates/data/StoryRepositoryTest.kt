@@ -195,4 +195,25 @@ class StoryRepositoryTest {
             assertTrue(repo.fetchStory("1").isFailure)
             assertNull(repo.story("1"))
         }
+
+    @Test
+    fun feedStoryIdsAreNeverSentToHackerNews() =
+        runTest {
+            var requests = 0
+            val api =
+                HnApi(
+                    MockEngine {
+                        requests++
+                        respond("", HttpStatusCode.NotFound)
+                    },
+                )
+            val repo = StoryRepository(api)
+
+            for (id in listOf("f:lwn:0123456789abcdef", "", "1/../2", "12a")) {
+                assertTrue(repo.fetchStory(id).isFailure)
+                assertTrue(repo.discussion(id).isFailure)
+                assertTrue(repo.comments(id).isFailure)
+            }
+            assertEquals(0, requests)
+        }
 }

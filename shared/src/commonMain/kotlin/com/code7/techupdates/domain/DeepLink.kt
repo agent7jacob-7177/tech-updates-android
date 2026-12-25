@@ -27,6 +27,6 @@ object DeepLink {
         return parsed?.fragment?.let { STORY_FRAGMENT.matchEntire(it)?.groupValues?.get(1) }
     }
 
-    /** The web reader link for [storyId] (inverse of [storyId]). */
-    fun storyUrl(storyId: String): String = "https://$HOST/code7/#story/$storyId"
+    /** The web reader link for [storyId] (inverse of [storyId]); "" for a story that is not from Hacker News. */
+    fun storyUrl(storyId: String): String = if (isHackerNews(storyId)) "https://$HOST/code7/#story/$storyId" else ""
 }

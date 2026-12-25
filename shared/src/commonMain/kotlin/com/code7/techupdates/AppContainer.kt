@@ -6,21 +6,28 @@ import com.code7.techupdates.data.ArticleCache
 import com.code7.techupdates.data.ArticlePrefetcher
 import com.code7.techupdates.data.ArticleRepository
 import com.code7.techupdates.data.CommentModeration
+import com.code7.techupdates.data.FeedStories
+import com.code7.techupdates.data.FeedStoryRepository
 import com.code7.techupdates.data.HeroImageRepository
 import com.code7.techupdates.data.HeroImageSource
+import com.code7.techupdates.data.HiddenSites
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.LibraryRepository
 import com.code7.techupdates.data.NetworkStatus
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.RoomCommentModeration
 import com.code7.techupdates.data.RoomLearnerStore
+import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.StoryRepository
 import com.code7.techupdates.data.imagesAllowedFlow
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.SettingsStore
+import com.code7.techupdates.data.remote.FeedApi
+import com.code7.techupdates.data.remote.FeedFetcher
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.PageImageApi
 import com.code7.techupdates.data.remote.ReaderApi
+import com.code7.techupdates.data.remote.feedUserAgent
 import com.code7.techupdates.work.PrefetchScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -41,6 +48,7 @@ class AppContainer(
     createPageImageApi: () -> PageImageApi = { PageImageApi() },
     /** Shown in Settings, e.g. "v0.1.0 (1)" (see [versionLabel]). */
     val versionLabel: String = "",
+    createFeedApi: (() -> FeedFetcher)? = null,
 ) {
     val hnApi: HnApi by lazy(createHnApi)
     val readerApi: ReaderApi by lazy(createReaderApi)
@@ -48,6 +56,15 @@ class AppContainer(
         StoryRepository(hnApi, snapshots = createPageSnapshots())
     }
     val database: AppDatabase by lazy(createDatabase)
+    private val feedStoryRepository: FeedStoryRepository by lazy {
+        val fetcher = createFeedApi?.invoke() ?: FeedApi(userAgent = feedUserAgent(versionLabel))
+        FeedStoryRepository(database, fetcher, storyRepository)
+    }
+
+    /** Which sources are on, their stories ("My sites") and the hidden sites: one object. */
+    val sourceSettings: SourceSettings get() = feedStoryRepository
+    val feedStories: FeedStories get() = feedStoryRepository
+    val hiddenSites: HiddenSites get() = feedStoryRepository
     val articleCache: ArticleCache by lazy { ArticleCache(database.articleDao()) }
     val articleRepository: ArticleRepository by lazy { ArticleRepository(readerApi, articleCache) }
     private val heroImageRepository: HeroImageRepository by lazy {
