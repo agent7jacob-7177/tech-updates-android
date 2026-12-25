@@ -98,6 +98,7 @@ fun FeedRoute(
                 onCardShown = viewModel::onCardShown,
                 onOpen = { story ->
                     if (story.opensOnSite) {
+                        currentPanel?.onClear?.invoke()
                         viewModel.onOpen(story)
                         story.url?.let(platform::openInBrowser)
                         return@FeedActions

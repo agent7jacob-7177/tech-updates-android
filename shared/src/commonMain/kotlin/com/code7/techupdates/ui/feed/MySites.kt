@@ -5,8 +5,6 @@ import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.SourceStatus
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
-import com.code7.techupdates.domain.domainOf
-import com.code7.techupdates.domain.opensOnSite
 import com.code7.techupdates.domain.showsMySites
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -74,7 +72,7 @@ internal data class MySitesState(
         val sources = on.orEmpty().associateBy { it.id }
         val savedAt = statuses.values.mapNotNull { it.lastSuccessAtEpochSec }.maxOrNull() ?: refreshedAt
         return FeedContent.Stories(
-            cards = visible.map { it.toSiteCard(sources[it.sourceId], it.id in later) },
+            cards = visible.map { it.toCard(it.id in later, sources[it.sourceId]) },
             hiddenCount = matching.size - visible.size,
             showFeatured = false,
             canLoadMore = false,
@@ -83,15 +81,6 @@ internal data class MySitesState(
             offlineSinceEpochSec = savedAt.takeIf { offline },
             nowEpochSec = now,
         )
-    }
-
-    private fun Story.toSiteCard(
-        source: Source?,
-        saved: Boolean,
-    ): StoryCardUi {
-        val card = toCard(saved)
-        if (!opensOnSite || source == null) return card
-        return card.copy(domain = domainOf(source.siteUrl).ifEmpty { card.domain }, sourceName = source.name)
     }
 }
 

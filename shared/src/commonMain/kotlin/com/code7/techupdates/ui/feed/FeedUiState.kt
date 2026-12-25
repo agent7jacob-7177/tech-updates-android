@@ -1,11 +1,17 @@
 package com.code7.techupdates.ui.feed
 
 import com.code7.techupdates.data.ReadReceipt
+import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.domain.FeedType
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.domainOf
+import com.code7.techupdates.domain.opensOnSite
 import com.code7.techupdates.domain.stripHtml
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** Feed screen tabs; [id] is the web app's tab id persisted in settings. */
 enum class FeedTab(
@@ -70,6 +76,20 @@ fun Story.toCard(saved: Boolean) =
         excerpt = stripHtml(storyText),
         isSaved = saved,
     )
+
+/** [toCard] that names a feed story after its [source] rather than after the article's domain. */
+fun Story.toCard(
+    saved: Boolean,
+    source: Source?,
+): StoryCardUi {
+    val card = toCard(saved)
+    if (!opensOnSite || source == null) return card
+    return card.copy(domain = domainOf(source.siteUrl).ifEmpty { card.domain }, sourceName = source.name)
+}
+
+/** Every source, on or off, by id: saved stories keep their source's name while it is off. */
+internal fun SourceSettings?.byId(): Flow<Map<String, Source>> =
+    this?.sources?.map { all -> all.associateBy { it.id } } ?: flowOf(emptyMap())
 
 sealed interface FeedContent {
     /** First load of a feed: skeleton cards. */

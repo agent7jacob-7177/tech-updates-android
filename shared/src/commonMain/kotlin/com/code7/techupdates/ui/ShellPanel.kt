@@ -63,10 +63,15 @@ internal class PanelBridge(
     val picks: State<Map<String, String>>,
     val docked: State<Boolean>,
     val onPick: (route: String, storyId: String) -> Unit,
+    val onClear: (route: String) -> Unit,
 ) {
     /** The handle for the screen of [route], or null where a story opens a screen as on a phone. */
     fun handleFor(route: String): DiscussionPanelHandle? =
-        if (shown.value) DiscussionPanelHandle(picks.value[route], { onPick(route, it) }, docked.value) else null
+        if (shown.value) {
+            DiscussionPanelHandle(picks.value[route], { onPick(route, it) }, docked.value) { onClear(route) }
+        } else {
+            null
+        }
 }
 
 /** The shell's view of the panel for the open screen. [owner] holds the models; null before the graph is set. */
@@ -97,7 +102,10 @@ internal fun rememberShellPanel(
     val shown = showPanel && route != null && model != null
     val shownState = rememberUpdatedState(shown)
     val dockedState = rememberUpdatedState(docked)
-    val bridge = remember(model) { PanelBridge(shownState, picks, dockedState) { r, id -> model?.pick(r, id) } }
+    val bridge =
+        remember(model) {
+            PanelBridge(shownState, picks, dockedState, { r, id -> model?.pick(r, id) }, { model?.close(it) })
+        }
     return ShellPanel(
         bridge = bridge,
         shown = shown,

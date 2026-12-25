@@ -159,6 +159,16 @@ class StoryRowPictureTest {
     }
 
     @Test
+    fun feedStory_hasNoPictureLookup() {
+        HeroPictures.install(HeroPictures.URL to HeroPictures.picture())
+        val site = base.story.copy(id = "f:verge:1", sourceId = "verge")
+        show(content = row(base.copy(story = site)))
+        compose.waitForIdle()
+        imageCount().assertCountEquals(0)
+        assertTrue(heroes.finds.isEmpty())
+    }
+
+    @Test
     fun picture_isDecodedAtItsDisplaySize() {
         HeroPictures.install(HeroPictures.URL to HeroPictures.picture(width = 4000, height = 3000))
         show()

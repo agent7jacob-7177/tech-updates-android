@@ -26,6 +26,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.currentTimeMillis
+import com.code7.techupdates.domain.opensOnSite
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.nav_for_you
 import com.code7.techupdates.ui.common.BackHandler
@@ -33,6 +34,7 @@ import com.code7.techupdates.ui.common.BottomEdgeContent
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.isExpandedWindow
+import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.components.TopicChips
 import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
 import com.code7.techupdates.ui.feed.FeedActions
@@ -72,6 +74,7 @@ fun ForYouRoute(
     val openStory by rememberUpdatedState(onOpenStory)
     val openComments by rememberUpdatedState(onOpenComments)
     val currentPanel by rememberUpdatedState(panel)
+    val platform = rememberPlatformActions()
     val actions =
         remember(viewModel) {
             ForYouActions(
@@ -81,12 +84,18 @@ fun ForYouRoute(
             )
         }
     val cardActions =
-        remember(browseViewModel) {
+        remember(browseViewModel, platform) {
             FeedActions(
                 onSelectTopic = browseViewModel::selectTopic,
                 onSearchTextChange = browseViewModel::onSearchTextChange,
                 onCardShown = browseViewModel::onCardShown,
                 onOpen = { story ->
+                    if (story.opensOnSite) {
+                        currentPanel?.onClear?.invoke()
+                        browseViewModel.onOpen(story)
+                        story.url?.let(platform::openInBrowser)
+                        return@FeedActions
+                    }
                     // With the panel a tap shows the discussion, which records nothing here (as a comments tap).
                     currentPanel?.onPick(story.id) ?: run {
                         browseViewModel.onOpen(story)

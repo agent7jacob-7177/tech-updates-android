@@ -11,9 +11,11 @@ import com.code7.techupdates.data.LibrarySource
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.ui.feed.byId
 import com.code7.techupdates.ui.feed.toCard
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +39,8 @@ class LibraryViewModel(
     private val stories: FeedSource,
     private val learner: LearnerStore,
     private val nowEpochSec: () -> Long = { currentTimeMillis() / MILLIS_PER_SECOND },
+    /** Names the feed stories' sources. */
+    sourceSettings: SourceSettings? = null,
 ) : ViewModel() {
     private data class Selection(
         val tab: LibraryTab = LibraryTab.LATER,
@@ -49,7 +53,7 @@ class LibraryViewModel(
     val uiEvents: Flow<LibraryEvent> = events.receiveAsFlow()
 
     val uiState: StateFlow<LibraryUiState> =
-        combine(selection, library.later(), library.read()) { sel, later, read ->
+        combine(selection, library.later(), library.read(), sourceSettings.byId()) { sel, later, read, sources ->
             val laterIds = later.mapTo(HashSet()) { it.story.id }
             val list = if (sel.tab == LibraryTab.LATER) later.map { it.story } else read.map { it.story }
             LibraryUiState(
@@ -57,7 +61,7 @@ class LibraryViewModel(
                 laterCount = later.size,
                 readCount = read.size,
                 isLoading = false,
-                cards = list.map { it.toCard(saved = it.id in laterIds) },
+                cards = list.map { it.toCard(it.id in laterIds, sources[it.sourceId]) },
                 confirmingClear = sel.confirmingClear && read.isNotEmpty(),
                 nowEpochSec = nowEpochSec(),
             )
@@ -112,10 +116,15 @@ class LibraryViewModel(
         }
     }
 
-    /** A card was tapped: keep it for the reader and record an OPEN signal (as the feed does). */
+    /** A card was tapped: as [com.code7.techupdates.ui.feed.FeedViewModel.onOpen]. */
     fun onOpen(story: Story) {
         if (!story.opensOnSite) stories.remember(story)
-        viewModelScope.launch { learner.record(SignalKind.OPEN, story) }
+        viewModelScope.launch {
+            learner.record(SignalKind.OPEN, story)
+            if (story.opensOnSite) {
+                library.markRead(story, ReadHow.CONTINUE)?.let { events.send(LibraryEvent.MarkedRead(it)) }
+            }
+        }
     }
 
     fun onOpenComments(story: Story) = stories.remember(story)
@@ -136,6 +145,7 @@ class LibraryViewModel(
                         library = container.libraryRepository,
                         stories = container.storyRepository,
                         learner = container.learnerStore,
+                        sourceSettings = container.sourceSettings,
                     )
                 }
             }

@@ -118,4 +118,20 @@ class ForYouBrowseViewModelTest {
                 expectNoEvents()
             }
         }
+
+    @Test
+    fun openingAFeedStory_marksItRead_andSaysSo() =
+        runTest(main.dispatcher) {
+            val site = story("f:verge:1").copy(sourceId = "verge")
+            val vm = viewModel()
+            vm.uiEvents.test {
+                vm.onOpen(site)
+                assertEquals(site, (awaitItem() as FeedEvent.MarkedRead).receipt.story)
+                assertEquals(listOf(site.id to ReadHow.CONTINUE), library.readHows)
+
+                vm.onOpen(story("7"))
+                expectNoEvents()
+                assertEquals(1, library.readHows.size)
+            }
+        }
 }

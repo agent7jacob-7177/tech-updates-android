@@ -6,16 +6,24 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.AppGraph
 import com.code7.techupdates.data.CandidateSource
+import com.code7.techupdates.data.FeedStories
+import com.code7.techupdates.data.HiddenSites
 import com.code7.techupdates.data.LaterToggle
 import com.code7.techupdates.data.LearnerStore
+import com.code7.techupdates.data.SourceSettings
+import com.code7.techupdates.data.addressKey
 import com.code7.techupdates.data.currentTimeMillis
+import com.code7.techupdates.data.isOnHiddenSite
 import com.code7.techupdates.data.toItem
 import com.code7.techupdates.domain.SearchRequest
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.forYouRequests
+import com.code7.techupdates.domain.opensOnSite
 import com.code7.techupdates.recommender.Ranked
 import com.code7.techupdates.recommender.Ranking
+import com.code7.techupdates.ui.feed.byId
 import com.code7.techupdates.ui.feed.toCard
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +49,10 @@ import kotlinx.coroutines.withContext
  * list is ranked when it is loaded and does not reorder while being read; the model is meanwhile
  * kept up to date in the background so that the next load is quick. [computeDispatcher] runs
  * training and ranking.
+ *
+ * The stored stories of the sources that are on ([feedStories]) are candidates too. A feed has no points,
+ * so each of them ranks as if it had [Source.FEED_NEUTRAL_POINTS]. Loading here fetches no feed. Hacker News
+ * stories of [hiddenSites] are left out.
  */
 class ForYouViewModel(
     private val source: CandidateSource,
@@ -49,6 +61,9 @@ class ForYouViewModel(
     private val nowEpochSec: () -> Long = { currentTimeMillis() / MILLIS_PER_SECOND },
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val models: ModelCache = ModelCache(computeDispatcher),
+    private val feedStories: FeedStories? = null,
+    sourceSettings: SourceSettings? = null,
+    private val hiddenSites: HiddenSites? = null,
 ) : ViewModel() {
     private data class State(
         val content: Content = Content.Loading,
@@ -73,8 +88,9 @@ class ForYouViewModel(
     private var loadJob: Job? = null
 
     val uiState: StateFlow<ForYouUiState> =
-        combine(state, library.laterIds(), library.readIds()) { s, later, read -> s.toUi(later, read) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ForYouUiState())
+        combine(state, library.laterIds(), library.readIds(), sourceSettings.byId()) { s, later, read, sources ->
+            s.toUi(later, read, sources)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ForYouUiState())
 
     init {
         viewModelScope.launch { keepModelTrained() }
@@ -136,7 +152,14 @@ class ForYouViewModel(
             } else {
                 emptyList()
             }
-        val pool = fetchPool(forYouRequests(interests, nowEpochSec()))
+        val hidden =
+            hiddenSites
+                ?.hidden
+                ?.first()
+                .orEmpty()
+        val pool =
+            fetchPool(forYouRequests(interests, nowEpochSec()))
+                .let { all -> all.filterNot { isOnHiddenSite(it.url, hidden) }.withFeedStories(feedStories) }
         // Read again: signals may have arrived while fetching.
         val data = learner.snapshot()
         val ready = data.positives >= Ranking.MIN_SIGNALS
@@ -152,7 +175,7 @@ class ForYouViewModel(
         val picks =
             withContext(computeDispatcher) {
                 val candidates = pool.filter { it.id !in excluded && it.matches(filter) }
-                Ranking.rank(candidates, model, Story::toItem, Story::points)
+                Ranking.rank(candidates, model, Story::toItem) { it.rankingPoints }
             }
         return State(Content.Loaded(picks, nowEpochSec()), insights)
     }
@@ -170,6 +193,7 @@ class ForYouViewModel(
     private fun State.toUi(
         later: Set<String>,
         read: Set<String>,
+        sources: Map<String, Source>,
     ): ForYouUiState {
         val shown =
             when (content) {
@@ -184,7 +208,11 @@ class ForYouViewModel(
                 is Content.Loaded -> {
                     val visible = content.picks.filter { it.value.id !in read }
                     ForYouContent.Picks(
-                        cards = visible.map { it.value.toCard(it.value.id in later).copy(why = it.why) },
+                        cards =
+                            visible.map {
+                                val story = it.value
+                                story.toCard(story.id in later, sources[story.sourceId]).copy(why = it.why)
+                            },
                         hiddenCount = content.picks.size - visible.size,
                         updatedAtEpochSec = content.at,
                     )
@@ -209,11 +237,30 @@ class ForYouViewModel(
                         source = container.storyRepository,
                         library = container.libraryRepository,
                         learner = container.learnerStore,
+                        feedStories = container.feedStories,
+                        sourceSettings = container.sourceSettings,
+                        hiddenSites = container.hiddenSites,
                     )
                 }
             }
     }
 }
+
+/** This Hacker News pool and then the feed stories at other addresses, newest first. */
+private suspend fun List<Story>.withFeedStories(source: FeedStories?): List<Story> {
+    // The Hacker News front page of "My sites" is left out: the pool has its own.
+    val feeds =
+        source
+            ?.stories
+            ?.first()
+            .orEmpty()
+            .filter { it.opensOnSite }
+    if (feeds.isEmpty()) return this
+    val listed = mapNotNullTo(HashSet()) { story -> story.url?.let(::addressKey) }
+    return this + feeds.filterNot { story -> story.url?.let(::addressKey) in listed }
+}
+
+private val Story.rankingPoints: Int get() = if (opensOnSite) Source.FEED_NEUTRAL_POINTS else points
 
 private fun Story.matches(filter: ForYouFilter): Boolean {
     val topic = Topic.byId(filter.topicId)?.match

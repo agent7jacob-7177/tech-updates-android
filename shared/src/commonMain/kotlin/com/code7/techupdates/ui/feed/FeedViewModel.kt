@@ -182,11 +182,19 @@ class FeedViewModel(
         viewModelScope.launch { learner.recordImpression(story) }
     }
 
-    /** A card was tapped: keep it for the reader and record an OPEN signal. */
+    /**
+     * A card was tapped: keep it for the reader and record an OPEN signal. A feed story goes to its site, which
+     * marks it read as the reader's "Continue on <site>" does.
+     */
     fun onOpen(story: Story) {
         // A feed story is never opened by its id, so there is nothing to keep it for.
         if (!story.opensOnSite) stories.remember(story)
-        viewModelScope.launch { learner.record(SignalKind.OPEN, story) }
+        viewModelScope.launch {
+            learner.record(SignalKind.OPEN, story)
+            if (story.opensOnSite) {
+                library.markRead(story, ReadHow.CONTINUE)?.let { events.send(FeedEvent.MarkedRead(it)) }
+            }
+        }
     }
 
     /** Remembers [story] before opening its comments. */
