@@ -4,6 +4,15 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.code7.techupdates.data.Impression
+import com.code7.techupdates.data.LearnerEvent
+import com.code7.techupdates.data.LibraryRepository
+import com.code7.techupdates.data.ReadHow
+import com.code7.techupdates.data.ReadStory
+import com.code7.techupdates.data.RoomLearnerStore
+import com.code7.techupdates.data.SavedStory
+import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.domain.feedStoryId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -50,7 +59,7 @@ class MigrationTest {
                 assertEquals("Story 1", saved?.story?.title)
                 app.articleDao().upsert(ArticleEntity("https://example.com/1", "Hello", 5, 5))
                 assertEquals("Hello", app.articleDao().fresh("https://example.com/1", 0)?.markdown)
-                assertEquals(4, app.openHelper.readableDatabase.version)
+                assertEquals(5, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
@@ -85,21 +94,21 @@ class MigrationTest {
                 app.moderationDao().block(BlockedAuthorEntity("pg", 2))
                 assertEquals(listOf(42L), app.moderationDao().hiddenIds().first())
                 assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
-                assertEquals(4, app.openHelper.readableDatabase.version)
+                assertEquals(5, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
 
     @Test
-    fun migrate1To4_runsAllMigrations() =
+    fun migrate1To5_runsAllMigrations() =
         runTest {
             createFromSchema(version = 1).close()
             val app = openCurrent()
             try {
                 app.moderationDao().block(BlockedAuthorEntity("pg", 2))
                 assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
-                assertEquals(4, app.openHelper.readableDatabase.version)
+                assertEquals(5, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
@@ -128,11 +137,97 @@ class MigrationTest {
                 )
                 assertNull(app.articleImageDao().get("https://example.com/b")?.imageUrl)
                 assertEquals(2, app.articleImageDao().count())
-                assertEquals(4, app.openHelper.readableDatabase.version)
+                assertEquals(5, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
+
+    @Test
+    fun migrate4To5_keepsReadLaterHistoryAndLearning() =
+        runTest {
+            createFromSchema(version = 4).use { db -> db.fillVersion4() }
+
+            val app = openCurrent()
+            try {
+                val learner = RoomLearnerStore(app)
+                val library = LibraryRepository(app, learner)
+
+                // Read through the repositories the app uses; every old row is a Hacker News story.
+                assertEquals(listOf(SavedStory(story("1", storyText = "Text 1"), 10)), library.later().first())
+                assertEquals(listOf(ReadStory(story("2"), 20, ReadHow.AUTO)), library.read().first())
+                assertEquals(
+                    listOf(
+                        LearnerEvent(SignalKind.SAVE, story("1", storyText = "Text 1"), 10),
+                        LearnerEvent(SignalKind.READ, story("2"), 20),
+                    ),
+                    learner.events().first(),
+                )
+                assertEquals(listOf(Impression(story("3"), 4, 30)), learner.impressions().first())
+
+                assertEquals("md", app.articleDao().fresh("u", 0)?.markdown)
+                assertEquals("https://cdn.example.com/a.png", app.articleImageDao().get("p")?.imageUrl)
+                assertEquals(listOf(42L), app.moderationDao().hiddenIds().first())
+                assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
+
+                assertEquals(emptyList<SourceEntity>(), app.sourceDao().observeAll().first())
+                assertEquals(emptyList<FeedItemEntity>(), app.feedItemDao().observeAll().first())
+                assertEquals(emptyList<HiddenSiteEntity>(), app.hiddenSiteDao().observeAll().first())
+                assertEquals(5, app.openHelper.readableDatabase.version)
+            } finally {
+                app.close()
+            }
+        }
+
+    @Test
+    fun migrate4To5_storesFeedStoriesWithTheirSource() =
+        runTest {
+            createFromSchema(version = 4).use { db -> db.fillVersion4() }
+
+            val app = openCurrent()
+            try {
+                val feedStory = story(feedStoryId("lwn", "guid-1")).copy(sourceId = "lwn")
+                LibraryRepository(app, RoomLearnerStore(app), FakeClock()).toggleLater(feedStory)
+
+                val saved = app.laterDao().later(feedStory.id)
+                assertEquals(feedStory, saved?.story?.toStory(feedStory.id))
+                assertEquals(
+                    "hn",
+                    app
+                        .laterDao()
+                        .later("1")
+                        ?.story
+                        ?.sourceId,
+                )
+            } finally {
+                app.close()
+            }
+        }
+
+    /** One or more rows in every version 4 table. Story 1 is saved, 2 is read, 3 was only seen. */
+    private fun SQLiteDatabase.fillVersion4() {
+        val columns = "title, url, author, points, num_comments, created_at, story_text"
+
+        fun values(
+            id: String,
+            text: String = "NULL",
+        ) = "'Story $id', 'https://example.com/$id', 'pg', 42, 7, 1795000000, $text"
+
+        execSQL("INSERT INTO read_later (story_id, saved_at, $columns) VALUES ('1', 10, ${values("1", "'Text 1'")})")
+        execSQL("INSERT INTO read_history (story_id, read_at, how, $columns) VALUES ('2', 20, 'auto', ${values("2")})")
+        execSQL(
+            "INSERT INTO learner_events (kind, story_id, at, $columns) " +
+                "VALUES ('save', '1', 10, ${values("1", "'Text 1'")}), ('read', '2', 20, ${values("2")})",
+        )
+        execSQL("INSERT INTO impressions (story_id, count, at, $columns) VALUES ('3', 4, 30, ${values("3")})")
+        execSQL("INSERT INTO article_cache (url, markdown, fetched_at, size_bytes) VALUES ('u', 'md', 1, 2)")
+        execSQL(
+            "INSERT INTO article_images (page_url, image_url, checked_at) " +
+                "VALUES ('p', 'https://cdn.example.com/a.png', 5)",
+        )
+        execSQL("INSERT INTO hidden_comments (comment_id, hidden_at) VALUES (42, 1)")
+        execSQL("INSERT INTO blocked_authors (author, blocked_at) VALUES ('pg', 2)")
+    }
 
     private fun openCurrent(): AppDatabase =
         Room

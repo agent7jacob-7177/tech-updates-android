@@ -42,10 +42,11 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 - Repositories in `data/` wrap the remote APIs and the Room DAOs; ViewModels see them through small
   interfaces (`StoryLookup`, `ReaderLibrary`, `ArticleSource`, `LearnerStore`) so tests can use fakes.
 - Room database `AppDatabase` (`tech-updates.db`): library (`read_later`, `read_history`), the For you
-  model's data (`learner_events`, `impressions`), the article cache (`article_cache`) and the preview picture
-  lookups (`article_images`). Schemas are
+  model's data (`learner_events`, `impressions`), the article cache (`article_cache`), the preview picture
+  lookups (`article_images`) and the sources (`sources`, `feed_items`, `hidden_sites`). Schemas are
   exported to `shared/schemas`; each version bump adds a migration (version 2 adds `article_cache` with an
-  auto-migration, version 4 adds `article_images`) and a case in `data/local/MigrationTest.kt`, which builds the old version from its
+  auto-migration, version 4 adds `article_images`, version 5 adds the sources tables and `source_id` on the story
+  snapshots) and a case in `data/local/MigrationTest.kt`, which builds the old version from its
   exported JSON and opens it with the current database.
 - **Article cache** (`ArticleCache`, `ArticleRepository`): reader copies from the Jina reader are kept in
   `article_cache` (URL, Markdown, fetch time, size), so a story opens without waiting for the network.
@@ -121,7 +122,7 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_PLAN.md` (its rules win over this section). Lands on the `sources`
-branch only. Until tasks S2-S9 are done, only the types, the catalogue and the interfaces below exist.
+branch only. Until tasks S2-S9 are done, only the types, the catalogue, the interfaces and the database (S3) exist.
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
@@ -195,7 +196,8 @@ Test fakes (`shared/src/androidHostTest/fixtures`, `SourceFakes.kt`, also visibl
 `FakeFeedFetcher`, `FakeFeedParser`, `FakeSourceSettings`, `FakeFeedStories`, `FakeSourceDiscovery`, `FakeHiddenSites`.
 
 ### Database 4 -> 5 (S3)
-Additive auto-migration, with a case in `MigrationTest`.
+Additive auto-migration, with a case in `MigrationTest`. `main` must not use version 5 for anything else while
+sources is off it, and a build of `main` (version 4) does not open a version 5 database: uninstall first.
 
 | Table | Entity | Columns (primary key first) |
 |---|---|---|
