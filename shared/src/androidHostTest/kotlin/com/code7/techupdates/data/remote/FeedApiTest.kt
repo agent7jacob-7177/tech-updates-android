@@ -138,6 +138,8 @@ class FeedApiTest {
     fun otherErrors_areRateLimitedOnlyWithRetryAfter() {
         handler = { respond("", HttpStatusCode.ServiceUnavailable, headersOf(HttpHeaders.RetryAfter, "60")) }
         assertEquals(FeedResponse.RateLimited(60), fetch())
+        handler = { respond("", HttpStatusCode.Forbidden, headersOf(HttpHeaders.RetryAfter, "0")) }
+        assertEquals(FeedResponse.Failed(FeedFailure.HTTP_STATUS, 403), fetch())
         for (status in listOf(HttpStatusCode.NotFound, HttpStatusCode.Forbidden, HttpStatusCode.ServiceUnavailable)) {
             handler = { respond("", status) }
             assertEquals(FeedResponse.Failed(FeedFailure.HTTP_STATUS, status.value), fetch())

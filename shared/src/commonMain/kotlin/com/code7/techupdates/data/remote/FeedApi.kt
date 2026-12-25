@@ -149,9 +149,11 @@ class FeedApi(
 
     private fun error(response: HttpResponse): FeedResponse {
         val status = response.status.value
-        val retryAfter = response.headers[HttpHeaders.RetryAfter]?.trim()
-        return if (status == HttpStatusCode.TooManyRequests.value || (status >= FIRST_ERROR && retryAfter != null)) {
-            FeedResponse.RateLimited(retryAfter?.let { retryAfterSeconds(it, nowEpochSec()) })
+        val wait = response.headers[HttpHeaders.RetryAfter]?.trim()?.let { retryAfterSeconds(it, nowEpochSec()) }
+        // Some sites refuse with a 403 and "Retry-After: 0": that is a refusal, not a request to wait.
+        val asksToWait = status >= FIRST_ERROR && wait != null && wait > 0
+        return if (status == HttpStatusCode.TooManyRequests.value || asksToWait) {
+            FeedResponse.RateLimited(wait)
         } else {
             FeedResponse.Failed(FeedFailure.HTTP_STATUS, status)
         }

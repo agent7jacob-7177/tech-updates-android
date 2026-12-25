@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -107,7 +108,12 @@ internal fun NoFeed(
             Text(stringResource(Res.string.add_source_try_heading), style = MaterialTheme.typography.titleSmall)
             listOf(Res.string.add_source_try_address, Res.string.add_source_try_search).forEachIndexed { index, tip ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${index + 1}", color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "${index + 1}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.widthIn(min = 10.dp),
+                    )
                     Text(stringResource(tip), style = MaterialTheme.typography.bodyMedium)
                 }
             }
