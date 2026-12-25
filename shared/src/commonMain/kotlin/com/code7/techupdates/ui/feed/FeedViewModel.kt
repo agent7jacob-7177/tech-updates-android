@@ -6,17 +6,20 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.AppGraph
 import com.code7.techupdates.data.FeedSource
+import com.code7.techupdates.data.FeedStories
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.Page
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.local.FeedSettings
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.domain.opensOnSite
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -45,6 +48,8 @@ class FeedViewModel(
     private val learner: LearnerStore,
     private val settings: FeedSettings,
     private val nowEpochSec: () -> Long = { currentTimeMillis() / MILLIS_PER_SECOND },
+    feedStories: FeedStories? = null,
+    sourceSettings: SourceSettings? = null,
 ) : ViewModel() {
     private enum class Status { LOADING, LOADED, ERROR }
 
@@ -74,12 +79,14 @@ class FeedViewModel(
         library.laterIds().stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
     private val events = Channel<FeedEvent>(Channel.BUFFERED)
     private var loadJob: Job? = null
+    private val mySites = MySites(viewModelScope, feedStories, sourceSettings, nowEpochSec)
 
     val uiEvents: Flow<FeedEvent> = events.receiveAsFlow()
 
     val uiState: StateFlow<FeedUiState> =
-        combine(state, laterIds, library.readIds()) { s, later, read -> s.toUi(later, read) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FeedUiState())
+        combine(state, mySites.state, laterIds, library.readIds()) { s, sites, later, read ->
+            s.toUi(sites, later, read)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FeedUiState())
 
     init {
         viewModelScope.launch {
@@ -89,7 +96,21 @@ class FeedViewModel(
             load(forceRefresh = false, keepContent = false)
         }
         viewModelScope.launch { observeSearch() }
+        viewModelScope.launch { leaveMySitesWhenGone() }
     }
+
+    /** The last other source was switched off (or the saved tab has none any more): back to Top. */
+    private suspend fun leaveMySitesWhenGone() {
+        combine(state, mySites.state) { s, sites ->
+            s.tab == FeedTab.MY_SITES && sites.on != null && !sites.shown
+        }.distinctUntilChanged()
+            .collect { gone -> if (gone) selectTab(FeedTab.TOP) }
+    }
+
+    /** "My sites" is on screen: refresh what is due. */
+    fun onMySitesShown() = mySites.refresh()
+
+    fun selectSource(sourceId: String) = mySites.pick(sourceId)
 
     @OptIn(FlowPreview::class)
     private suspend fun observeSearch() {
@@ -134,7 +155,7 @@ class FeedViewModel(
         val s = state.value
         val query = s.query(s.page + 1)
         val busy = s.appending || s.refreshing || loadJob?.isActive == true
-        val canLoad = s.status == Status.LOADED && s.page + 1 < s.nbPages
+        val canLoad = s.tab != FeedTab.MY_SITES && s.status == Status.LOADED && s.page + 1 < s.nbPages
         if (busy || !canLoad) return
         state.update { it.copy(appending = true, appendFailed = false) }
         loadJob =
@@ -163,7 +184,8 @@ class FeedViewModel(
 
     /** A card was tapped: keep it for the reader and record an OPEN signal. */
     fun onOpen(story: Story) {
-        stories.remember(story)
+        // A feed story is never opened by its id, so there is nothing to keep it for.
+        if (!story.opensOnSite) stories.remember(story)
         viewModelScope.launch { learner.record(SignalKind.OPEN, story) }
     }
 
@@ -202,6 +224,11 @@ class FeedViewModel(
         keepContent: Boolean,
     ) {
         loadJob?.cancel()
+        if (state.value.tab == FeedTab.MY_SITES) {
+            state.update { it.copy(refreshing = false, appending = false, appendFailed = false) }
+            mySites.refresh(force = forceRefresh)
+            return
+        }
         val query = state.value.query(0)
         state.update {
             if (keepContent) {
@@ -231,9 +258,30 @@ class FeedViewModel(
         )
 
     private fun State.toUi(
+        sites: MySitesState,
         later: Set<String>,
         read: Set<String>,
     ): FeedUiState {
+        val onMySites = tab == FeedTab.MY_SITES
+        val content =
+            if (onMySites) sites.content(query, later, read) else listContent(later, read)
+        return FeedUiState(
+            tab = tab,
+            topicId = topicId,
+            searchText = searchText,
+            query = query,
+            content = content,
+            isRefreshing = if (onMySites) sites.refreshing else refreshing,
+            showMySites = sites.shown,
+            sourceChips = sites.chips,
+            sourceId = sites.sourceId,
+        )
+    }
+
+    private fun State.listContent(
+        later: Set<String>,
+        read: Set<String>,
+    ): FeedContent {
         val content =
             when (status) {
                 Status.LOADING -> {
@@ -258,7 +306,7 @@ class FeedViewModel(
                     )
                 }
             }
-        return FeedUiState(tab, topicId, searchText, query, content, refreshing)
+        return content
     }
 
     companion object {
@@ -276,6 +324,8 @@ class FeedViewModel(
                         library = container.libraryRepository,
                         learner = container.learnerStore,
                         settings = container.settings,
+                        feedStories = container.feedStories,
+                        sourceSettings = container.sourceSettings,
                     )
                 }
             }

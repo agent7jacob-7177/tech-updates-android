@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.components
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -7,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -30,12 +32,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.metaStrong
 
@@ -46,9 +53,16 @@ private val ThumbInset = 3.dp
 private val TrackShape = RoundedCornerShape(12.dp)
 private val ThumbShape = RoundedCornerShape(9.dp)
 
+/** From this many tabs on, the labels are smaller and go to two rows when one has no room for them. */
+private const val CROWDED = 4
+private val CrowdedFontSize = 12.5.sp
+private val SegmentPadding = 6.dp
+private val CrowdedPadding = 3.dp
+
 /**
  * Equal-width tabs with a sliding thumb; [badges] are optional counts shown after the labels and
- * [testIds] optional UI automation ids, both by tab index.
+ * [testIds] optional UI automation ids, both by tab index. Four or more tabs whose labels do not fit side by
+ * side (a narrow window, a large font) are laid out two to a row, so that no label is cut off.
  */
 @Composable
 fun SegmentedControl(
@@ -59,36 +73,62 @@ fun SegmentedControl(
     badges: List<String?> = emptyList(),
     testIds: List<String> = emptyList(),
 ) {
+    val crowded = items.size >= CROWDED
+    val style =
+        MaterialTheme.typography.labelLarge.let { if (crowded) it.copy(fontSize = CrowdedFontSize) else it }
+    val track: @Composable (Int, Modifier) -> Unit = { columns, trackModifier ->
+        Track(columns, items.size, selected, trackModifier) { index, segment ->
+            Segment(
+                label = items[index],
+                style = style,
+                padding = if (crowded) CrowdedPadding else SegmentPadding,
+                badge = badges.getOrNull(index),
+                isSelected = index == selected,
+                onClick = { onSelect(index) },
+                modifier = segment.semantics { testIds.getOrNull(index)?.let { testTag = it } },
+            )
+        }
+    }
+    if (!crowded) {
+        track(items.size, modifier)
+        return
+    }
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val room =
+            with(LocalDensity.current) { ((maxWidth - ThumbInset * 2) / items.size - CrowdedPadding * 2).toPx() }
+        val fits = items.all { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= room }
+        track(if (fits) items.size else 2, Modifier)
+    }
+}
+
+/** The track, the thumb and [count] segments, [columns] to a row. */
+@Composable
+private fun Track(
+    columns: Int,
+    count: Int,
+    selected: Int,
+    modifier: Modifier,
+    segment: @Composable (index: Int, modifier: Modifier) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
+    val rows = (count + columns - 1) / columns
     Box(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Box(
             Modifier
                 .fillMaxSize()
                 .padding(vertical = TrackInset)
-                .background(colors.surfaceContainer, TrackShape)
-                .padding(ThumbInset),
-        ) {
-            if (selected in items.indices) Thumb(selected, items.size)
+                .background(colors.surfaceContainer, TrackShape),
+        )
+        // Over the rows rather than inside the track, so that each row's thumb is centred on its labels.
+        Box(Modifier.fillMaxSize().padding(horizontal = ThumbInset)) {
+            if (selected in 0 until count) Thumb(selected % columns, selected / columns, columns, rows)
         }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = TouchHeight)
-                .padding(horizontal = ThumbInset)
-                .selectableGroup(),
-        ) {
-            items.forEachIndexed { index, label ->
-                Segment(
-                    label = label,
-                    badge = badges.getOrNull(index),
-                    isSelected = index == selected,
-                    onClick = { onSelect(index) },
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .semantics { testIds.getOrNull(index)?.let { testTag = it } },
-                )
+        Column(Modifier.fillMaxWidth().padding(horizontal = ThumbInset).selectableGroup()) {
+            List(count) { it }.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth().heightIn(min = TouchHeight)) {
+                    row.forEach { index -> segment(index, Modifier.weight(1f)) }
+                }
             }
         }
     }
@@ -96,21 +136,25 @@ fun SegmentedControl(
 
 @Composable
 private fun Thumb(
-    selected: Int,
-    count: Int,
+    column: Int,
+    row: Int,
+    columns: Int,
+    rows: Int,
 ) {
     val reduceMotion = rememberReduceMotion()
-    val position by animateFloatAsState(
-        targetValue = selected.toFloat(),
-        animationSpec = if (reduceMotion) snap() else tween(Motion.THUMB_MILLIS, easing = Motion.ThumbEasing),
-        label = "thumb",
-    )
+    val spec: AnimationSpec<Float> =
+        if (reduceMotion) snap() else tween(Motion.THUMB_MILLIS, easing = Motion.ThumbEasing)
+    val x by animateFloatAsState(targetValue = column.toFloat(), animationSpec = spec, label = "thumb")
+    val y by animateFloatAsState(targetValue = row.toFloat(), animationSpec = spec, label = "thumbRow")
     val colors = MaterialTheme.colorScheme
     Spacer(
         Modifier
-            .fillMaxWidth(1f / count)
-            .fillMaxHeight()
-            .graphicsLayer { translationX = position * size.width }
+            .fillMaxWidth(1f / columns)
+            .fillMaxHeight(1f / rows)
+            .graphicsLayer {
+                translationX = x * size.width
+                translationY = y * size.height
+            }.padding(vertical = TrackInset + ThumbInset)
             .shadow(1.dp, ThumbShape)
             .background(colors.surfaceContainerLow, ThumbShape)
             .border(1.dp, colors.outlineVariant, ThumbShape),
@@ -120,6 +164,8 @@ private fun Thumb(
 @Composable
 private fun Segment(
     label: String,
+    style: TextStyle,
+    padding: Dp,
     badge: String?,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -131,13 +177,13 @@ private fun Segment(
             modifier
                 .heightIn(min = TouchHeight)
                 .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
-                .padding(horizontal = 6.dp, vertical = TrackInset + ThumbInset),
+                .padding(horizontal = padding, vertical = TrackInset + ThumbInset),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = style,
             color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

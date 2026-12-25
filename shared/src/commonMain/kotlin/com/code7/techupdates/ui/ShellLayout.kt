@@ -118,13 +118,27 @@ private fun SidebarHost(
             },
             onSelectTopic = { topicId ->
                 val route = topicRoute(openRoute)
-                if (route == Routes.FOR_YOU) forYouModel.selectTopic(topicId) else feedModel.selectTopic(topicId)
+                if (route == Routes.FOR_YOU) {
+                    forYouModel.selectTopic(topicId)
+                } else {
+                    // "My sites" has no topics: the one picked applies to Top.
+                    if (feed.tab == FeedTab.MY_SITES) feedModel.selectTab(FeedTab.TOP)
+                    feedModel.selectTopic(topicId)
+                }
                 goTo(route)
             },
         )
     AppSidebar(
         items = TopLevelItems,
-        selection = sidebarSelection(openRoute, feed.tab, feed.topicId, forYou.filter.topicId, library.tab),
+        selection =
+            sidebarSelection(
+                openRoute,
+                feed.tab,
+                feed.topicId,
+                forYou.filter.topicId,
+                library.tab,
+                feed.showMySites,
+            ),
         counts =
             SidebarCounts(
                 later = library.laterCount.takeUnless { library.isLoading },

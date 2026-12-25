@@ -115,6 +115,14 @@ class SettingsStoreTest {
         }
 
     @Test
+    fun persistsMySites() =
+        runTest(UnconfinedTestDispatcher()) {
+            val settings = SettingsStore(newStore())
+            settings.setSelectedFeed("sites")
+            assertEquals("sites", settings.selectedFeed.first())
+        }
+
+    @Test
     fun unknownStoredValues_fallBack() =
         runTest(UnconfinedTestDispatcher()) {
             val ds = newStore()

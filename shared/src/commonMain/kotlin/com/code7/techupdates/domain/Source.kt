@@ -45,6 +45,9 @@ private object Ids {
 /** Whether [storyId] is a Hacker News item id (digits). Check this before asking Hacker News about a story. */
 fun isHackerNews(storyId: String): Boolean = storyId.isNotEmpty() && storyId.all { it in '0'..'9' }
 
+/** A feed story opens on its publisher's site: no reader, discussion or app page in between. */
+val Story.opensOnSite: Boolean get() = sourceId != Source.HN_ID
+
 /** `f:<sourceId>:<hash>`; [guidOrLink] is the entry's guid (Atom id), else its link. */
 fun feedStoryId(
     sourceId: String,

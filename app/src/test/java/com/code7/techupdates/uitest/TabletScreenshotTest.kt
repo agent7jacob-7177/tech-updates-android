@@ -156,6 +156,9 @@ abstract class TabletScreenshotBase(
     }
 
     protected val feedScreen = @Composable { FeedScreen(UiFixtures.feed, FeedActions()) }
+    protected val mySitesScreen = @Composable { FeedScreen(UiFixtures.mySites, FeedActions()) }
+    protected val mySitesSelection =
+        SidebarSelection(Routes.NEWS, feed = FeedTab.MY_SITES, showMySites = true)
     protected val forYouScreen =
         @Composable {
             ForYouScreen(
@@ -208,6 +211,8 @@ abstract class TabletScreenshots(
         }
 
     @Test fun feed() = screen("feed", newsSelection, content = feedScreen)
+
+    @Test fun mySites() = screen("my_sites", mySitesSelection, content = mySitesScreen)
 
     @Test fun forYou() = screen("for_you", forYouSelection, content = forYouScreen)
 

@@ -1,9 +1,12 @@
 package com.code7.techupdates.uitest
 
+import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.ui.feed.FeedContent
+import com.code7.techupdates.ui.feed.FeedTab
 import com.code7.techupdates.ui.feed.FeedUiState
 import com.code7.techupdates.ui.feed.PreviewData
+import com.code7.techupdates.ui.feed.SourceChipUi
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.foryou.ForYouContent
 import com.code7.techupdates.ui.foryou.ForYouUiState
@@ -11,6 +14,66 @@ import com.code7.techupdates.ui.foryou.Insights
 
 /** Prebuilt UI states with a fixed clock ([PreviewData.NOW]), shared by UI and screenshot tests. */
 object UiFixtures {
+    private fun siteCard(
+        source: String,
+        domain: String,
+        title: String,
+        author: String,
+        hoursAgo: Int,
+        topic: Topic? = null,
+    ) = StoryCardUi(
+        story =
+            Story(
+                "f:${domain.substringBefore('.')}:$hoursAgo",
+                title,
+                "https://$domain/story",
+                author,
+                points = 0,
+                numComments = 0,
+                createdAtEpochSec = PreviewData.NOW - hoursAgo * HOUR,
+                storyText = null,
+                sourceId = domain.substringBefore('.'),
+            ),
+        domain = domain,
+        topic = topic,
+        excerpt = "",
+        isSaved = false,
+        sourceName = source,
+    )
+
+    /** The rows of mockups 6 and 7 of the sources feature, plus a feed without an author. */
+    val mySites =
+        FeedUiState(
+            tab = FeedTab.MY_SITES,
+            showMySites = true,
+            sourceChips =
+                listOf("hn" to "Hacker News", "theverge" to "The Verge", "lwn" to "LWN", "nasa" to "NASA")
+                    .map { (id, name) -> SourceChipUi(id, name) },
+            content =
+                FeedContent.Stories(
+                    cards =
+                        listOf(
+                            siteCard("LWN", "lwn.net", "Security updates for Friday", "jzb", 1, Topic.SECURITY),
+                            siteCard(
+                                "The Verge",
+                                "theverge.com",
+                                "Jensen Huang and the dark side of the founder myth",
+                                "Elizabeth Lopatto",
+                                2,
+                            ),
+                            siteCard("NASA", "nasa.gov", "A feed entry without an author", "", 4, Topic.SPACE),
+                            PreviewData.cards[0],
+                        ),
+                    hiddenCount = 0,
+                    showFeatured = false,
+                    canLoadMore = false,
+                    isAppending = false,
+                    appendFailed = false,
+                    offlineSinceEpochSec = null,
+                    nowEpochSec = PreviewData.NOW,
+                ),
+        )
+
     val feed =
         FeedUiState(
             content =
@@ -108,4 +171,6 @@ object UiFixtures {
             content = picks.copy(cards = PreviewData.cards),
             insights = Insights(isReady = false, positives = 2, interests = emptyList()),
         )
+
+    private const val HOUR = 3_600L
 }

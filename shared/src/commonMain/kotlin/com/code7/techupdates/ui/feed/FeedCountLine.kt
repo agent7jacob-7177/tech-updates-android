@@ -23,7 +23,9 @@ import org.jetbrains.compose.resources.stringResource
 /** Says what the active search or topic shows; nothing without one or while loading. */
 @Composable
 internal fun FeedCountLine(state: FeedUiState) {
-    val query = FeedQuery(state.tab.type, state.topicId, state.query)
+    // "My sites" has no topics.
+    val topicId = if (state.tab == FeedTab.MY_SITES) "" else state.topicId
+    val query = FeedQuery(state.tab.type, topicId, state.query)
     val content = state.content as? FeedContent.Stories
     if (content == null || query.combinedQuery.isEmpty()) return
 

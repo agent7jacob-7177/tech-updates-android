@@ -92,4 +92,6 @@ data class FeedActions(
     val onOpenComments: (Story) -> Unit = {},
     val onToggleLater: (Story) -> Unit = {},
     val onMarkRead: (Story) -> Unit = {},
+    /** "My sites": a source chip ("" is "All"). */
+    val onSelectSource: (String) -> Unit = {},
 )

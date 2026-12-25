@@ -137,6 +137,10 @@ tokens, type and components as above; no new colours and no publisher logos (sit
 - Feed rows are `StoryRow` with the source's name in the source line (topic tag as usual), and a meta line of age,
   "opens on site" and author (omitted when empty). No points, comments, comments button, heat bar, rank or picture.
   Hacker News rows in My sites are unchanged.
+- Four tabs use 12.5sp labels; when one does not fit its quarter (large font), they are laid out two to a row
+  (`SegmentedControl`).
+- My sites has no topics, rank or heat bar. Search there filters the listed headlines. On Expanded windows the chips
+  stay above the list and the sidebar lists "My sites" under Feeds.
 - Hiding a site is also a custom accessibility action of the row, like the swipe actions.
 
 ## Wide windows

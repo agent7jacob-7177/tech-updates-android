@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.code7.techupdates.domain.Density
+import com.code7.techupdates.domain.opensOnSite
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.card_comments
@@ -59,7 +60,7 @@ import com.code7.techupdates.resources.card_remove_later
 import com.code7.techupdates.resources.ic_bookmark
 import com.code7.techupdates.resources.ic_bookmark_filled
 import com.code7.techupdates.resources.ic_chat
-import com.code7.techupdates.resources.story_row_description
+import com.code7.techupdates.resources.mysites_row_open
 import com.code7.techupdates.resources.story_row_open
 import com.code7.techupdates.resources.story_row_open_comments
 import com.code7.techupdates.resources.story_row_points
@@ -107,14 +108,9 @@ fun StoryRow(
     val compact = LocalDensityMode.current == Density.COMPACT
     val verticalPadding = if (compact) 7.dp else 11.dp
     val story = card.story
-    val description =
-        stringResource(
-            Res.string.story_row_description,
-            story.title,
-            card.domain,
-            story.points.toString(),
-            story.numComments.toString(),
-        )
+    val description = rowDescription(card)
+    val openLabel =
+        stringResource(if (story.opensOnSite) Res.string.mysites_row_open else Res.string.story_row_open)
     val colors = MaterialTheme.colorScheme
     val rowActions = LocalRowActions.current
     // Only a list with the discussion panel beside it has a picked story; elsewhere the row has no selected state.
@@ -128,7 +124,7 @@ fun StoryRow(
                     if (testId != null) testTag = testId
                     if (rowActions.isNotEmpty()) customActions = rowActions
                     if (picked != null) selected = picked
-                }.clickable(onClickLabel = stringResource(Res.string.story_row_open), onClick = onOpen)
+                }.clickable(onClickLabel = openLabel, onClick = onOpen)
                 .then(if (picked == true) Modifier.pickedIndicator(colors.primary) else Modifier)
                 .padding(start = 16.dp),
         ) {
@@ -182,9 +178,10 @@ private fun StoryBody(
     val compact = LocalDensityMode.current == Density.COMPACT
     val verticalPadding = if (compact) 7.dp else 11.dp
     // Comfortable only; a large font needs the room for the text. No lookup is made otherwise.
+    // Nor for a feed story: nothing of it is looked up or downloaded.
     val picture =
         rememberRowPicture(
-            card.story.url,
+            card.story.url.takeUnless { card.story.opensOnSite },
             enabled = !compact && LocalDensity.current.fontScale < RowPictureSpec.MAX_FONT_SCALE,
         )
     Column(
@@ -276,7 +273,7 @@ private fun SourceLine(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Favicon(url = card.faviconUrl, domain = card.domain)
         Text(
-            text = card.domain,
+            text = card.sourceName ?: card.domain,
             style = MaterialTheme.typography.meta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -324,22 +321,28 @@ private fun MetaLine(
 ) {
     val colors = MaterialTheme.colorScheme
     val story = card.story
-    val pointsLabel = pluralStringResource(Res.plurals.card_points, story.points, story.points)
+    val onSite = story.opensOnSite
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(Res.string.story_row_points, story.points.toString()),
-            style = MaterialTheme.typography.metaStrong,
-            color = if (card.isHot) colors.hot else colors.onSurface,
-            maxLines = 1,
-            modifier = Modifier.semantics { contentDescription = pointsLabel },
-        )
-        CommentsButton(story.numComments, bottomInset, onOpenComments, commentsTestId)
+        // A feed has no points or comments.
+        if (!onSite) {
+            val pointsLabel = pluralStringResource(Res.plurals.card_points, story.points, story.points)
+            Text(
+                text = stringResource(Res.string.story_row_points, story.points.toString()),
+                style = MaterialTheme.typography.metaStrong,
+                color = if (card.isHot) colors.hot else colors.onSurface,
+                maxLines = 1,
+                modifier = Modifier.semantics { contentDescription = pointsLabel },
+            )
+            CommentsButton(story.numComments, bottomInset, onOpenComments, commentsTestId)
+        }
         Text(
             text = shortAge(timeAgo(story.createdAtEpochSec, nowEpochSec)),
             style = MaterialTheme.typography.meta,
             color = colors.onSurfaceVariant,
             maxLines = 1,
         )
+        if (onSite) OpensOnSite()
+        // Empty for a feed without authors; it still pushes the bookmark to the end.
         Text(
             text = story.author,
             style = MaterialTheme.typography.meta,

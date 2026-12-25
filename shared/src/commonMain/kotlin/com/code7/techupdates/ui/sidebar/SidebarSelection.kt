@@ -16,6 +16,8 @@ data class SidebarSelection(
     val topicId: String? = null,
     /** Test tag prefix of the topic rows: the ones of the chips on the screen the topic applies to. */
     val topicTagPrefix: String = NEWS_PREFIX,
+    /** Whether the feeds include "My sites". */
+    val showMySites: Boolean = false,
 ) {
     companion object {
         const val NEWS_PREFIX = "news"
@@ -30,10 +32,12 @@ fun sidebarSelection(
     feedTopicId: String,
     forYouTopicId: String,
     libraryTab: LibraryTab,
+    showMySites: Boolean = false,
 ): SidebarSelection =
     when (route) {
         Routes.NEWS -> {
-            SidebarSelection(route, feed = feedTab, topicId = feedTopicId)
+            // "My sites" has no topics.
+            SidebarSelection(route, feed = feedTab, topicId = feedTopicId.takeUnless { feedTab == FeedTab.MY_SITES })
         }
 
         Routes.FOR_YOU -> {
@@ -47,7 +51,7 @@ fun sidebarSelection(
         else -> {
             SidebarSelection(route)
         }
-    }
+    }.copy(showMySites = showMySites)
 
 /** The screen a topic chosen in the sidebar applies to: For you when that is open, otherwise News. */
 fun topicRoute(openRoute: String?): String = if (openRoute == Routes.FOR_YOU) Routes.FOR_YOU else Routes.NEWS
