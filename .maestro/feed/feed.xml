@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test feed of the Maestro flows (.maestro/s*.yaml). Invented headlines; every link is a page of ours. -->
+<rss version="2.0">
+  <channel>
+    <title>Maestro Test Feed</title>
+    <link>https://agent7jacob.com/</link>
+    <description>Invented headlines for the regression flows of Code7 Tech Updates.</description>
+    <item>
+      <title>Paper lighthouse learns to blink twice</title>
+      <link>https://agent7jacob.com/support/</link>
+      <guid isPermaLink="false">maestro-1</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Teapot compiler reaches version nine</title>
+      <link>https://agent7jacob.com/privacy/</link>
+      <guid isPermaLink="false">maestro-2</guid>
+      <pubDate>Fri, 25 Dec 2026 11:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Village clock adopts an open schedule</title>
+      <link>https://agent7jacob.com/</link>
+      <guid isPermaLink="false">maestro-3</guid>
+      <pubDate>Fri, 25 Dec 2026 10:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
