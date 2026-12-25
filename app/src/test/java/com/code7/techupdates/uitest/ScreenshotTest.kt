@@ -258,7 +258,12 @@ class ScreenshotTest {
     private fun settings(theme: ThemeMode) =
         capture("settings", theme) {
             SettingsScreen(
-                SettingsUiState(isLoading = false, themeMode = theme, versionLabel = "v0.1.0 (1)"),
+                SettingsUiState(
+                    isLoading = false,
+                    themeMode = theme,
+                    versionLabel = "v0.1.0 (1)",
+                    sourceNames = listOf("Hacker News"),
+                ),
                 SettingsActions(),
             )
         }

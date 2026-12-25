@@ -25,6 +25,8 @@ data class SettingsUiState(
     val blockedAuthors: List<String> = emptyList(),
     /** The "Blocked users" list is open. */
     val showingBlocked: Boolean = false,
+    /** The sources that are on, by name, in the order of the Sources screen. */
+    val sourceNames: List<String> = emptyList(),
 )
 
 /** One-off events (snackbars). */
@@ -35,6 +37,7 @@ sealed interface SettingsEvent {
 /** UI callbacks, defaulted for previews. */
 data class SettingsActions(
     val onBack: () -> Unit = {},
+    val onOpenSources: () -> Unit = {},
     val onSelectTheme: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onSelectDensity: (Density) -> Unit = {},

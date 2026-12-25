@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.AppGraph
 import com.code7.techupdates.data.CommentModeration
 import com.code7.techupdates.data.LearnerStore
+import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.local.AppearanceSettings
 import com.code7.techupdates.data.local.BackgroundFetchSettings
 import com.code7.techupdates.data.local.ImageSettings
@@ -38,6 +39,7 @@ class SettingsViewModel(
     private val moderation: CommentModeration,
     private val dynamicColorSupported: Boolean,
     private val versionLabel: String,
+    sources: SourceSettings,
 ) : ViewModel() {
     private val confirmingReset = MutableStateFlow(false)
     private val showingBlocked = MutableStateFlow(false)
@@ -69,8 +71,10 @@ class SettingsViewModel(
             moderation.blockedAuthors,
             showingBlocked,
             images.images,
-        ) { base, blocked, showing, pictures ->
+            sources.sources,
+        ) { base, blocked, showing, pictures, all ->
             base.copy(
+                sourceNames = all.filter { it.enabled }.map { it.name },
                 blockedAuthors = blocked,
                 showingBlocked = showing,
                 showImages = pictures.show,
@@ -156,6 +160,7 @@ class SettingsViewModel(
                         moderation = container.commentModeration,
                         dynamicColorSupported = DynamicColor.supported,
                         versionLabel = container.versionLabel,
+                        sources = container.sourceSettings,
                     )
                 }
             }

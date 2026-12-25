@@ -39,7 +39,12 @@ class SettingsScreenshotTest {
         compose.setContent {
             Code7Theme(darkTheme = theme == ThemeMode.DARK, dynamicColor = false) {
                 SettingsScreen(
-                    state.copy(isLoading = false, themeMode = theme, versionLabel = "v0.1.0 (1)"),
+                    state.copy(
+                        isLoading = false,
+                        themeMode = theme,
+                        versionLabel = "v0.1.0 (1)",
+                        sourceNames = listOf("Hacker News"),
+                    ),
                     SettingsActions(),
                 )
             }

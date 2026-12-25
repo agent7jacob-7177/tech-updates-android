@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The row in Settings and the screen's title (docs/SOURCES_PLAN.md) -->
+    <string name="sources_title">Sources</string>
+    <string name="sources_section_news">News</string>
+    <!-- Under the Settings row when every source is off -->
+    <string name="sources_none_on">None switched on</string>
+    <!-- Between the names of the sources that are on -->
+    <string name="sources_names_separator">, </string>
+    <string name="sources_section_main">Main source</string>
+    <string name="sources_section_more">More sites</string>
+    <string name="sources_section_yours">Your websites</string>
+    <string name="sources_section_hidden">Hidden on Hacker News</string>
+    <string name="sources_hn_summary">Top, Latest, This week and discussions</string>
+    <string name="sources_hn_off">Off in My sites. Top, Latest and This week stay.</string>
+    <string name="sources_about_verge">Consumer tech news</string>
+    <string name="sources_about_lobsters">Links picked by programmers</string>
+    <string name="sources_about_lwn">Linux and open source</string>
+    <string name="sources_about_eff">Privacy and digital rights</string>
+    <string name="sources_about_conversation">Technology, written by academics</string>
+    <string name="sources_about_nasa">Space news and missions</string>
+    <!-- %1$s is an age such as "3h ago" -->
+    <string name="sources_failing_since">Not updating. Last worked %1$s.</string>
+    <string name="sources_failing_never">Not updating. It has not worked yet.</string>
+    <string name="sources_add">Add a website</string>
+    <string name="sources_note">Stories from these sites open on the site itself. The app reads each site's public feed directly, so the site sees a request from your device.</string>
+    <!-- TalkBack: name of the menu button; %1$s is the site -->
+    <string name="sources_options">Options for %1$s</string>
+    <string name="sources_rename">Rename</string>
+    <string name="sources_remove">Remove</string>
+    <string name="sources_rename_title">Rename website</string>
+    <string name="sources_rename_label">Name</string>
+    <string name="sources_rename_confirm">Save</string>
+    <!-- %1$s is the site -->
+    <string name="sources_remove_title">Remove %1$s?</string>
+    <string name="sources_remove_message">Its stories leave My sites. Stories you saved to Read later stay.</string>
+    <string name="sources_cancel">Cancel</string>
+    <string name="sources_show">Show</string>
+    <!-- TalkBack: %1$s is the hidden domain -->
+    <string name="sources_show_description">Show stories from %1$s again</string>
+</resources>

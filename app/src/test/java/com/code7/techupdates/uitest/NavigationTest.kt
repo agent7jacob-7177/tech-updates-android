@@ -3,18 +3,22 @@ package com.code7.techupdates.uitest
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -205,6 +209,24 @@ class NavigationTest {
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.awaitText(FIRST_STORY)
         navItem(Res.string.nav_news).assertIsSelected()
+    }
+
+    @Test
+    fun settings_opensSources_fullScreen_andASwitchShowsUpInTheSettingsRow() {
+        launch()
+        compose.awaitText(FIRST_STORY)
+        navItem(Res.string.nav_settings).performClick()
+        compose.awaitText("Hacker News")
+
+        compose.onNodeWithTag("settings-sources").performClick()
+        compose.awaitText("The Verge")
+        compose.awaitNoText(string(Res.string.nav_library))
+        compose.onNodeWithTag("source-lwn").assertIsOff().performClick()
+        compose.awaitNode(hasTestTag("source-lwn") and isOn())
+
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
+        compose.awaitText("Hacker News, LWN")
+        navItem(Res.string.nav_settings).assertIsSelected()
     }
 
     @Test

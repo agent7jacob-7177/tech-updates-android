@@ -105,7 +105,10 @@ private val Density.labelRes: StringResource
         }
 
 @Composable
-fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
+fun SettingsRoute(
+    viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
+    onOpenSources: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val platform = rememberPlatformActions()
@@ -119,8 +122,9 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
         }
     }
     val actions =
-        remember(viewModel, platform) {
+        remember(viewModel, platform, onOpenSources) {
             SettingsActions(
+                onOpenSources = onOpenSources,
                 onSelectTheme = viewModel::selectTheme,
                 onDynamicColorChange = viewModel::setDynamicColor,
                 onSelectDensity = viewModel::selectDensity,
@@ -143,13 +147,14 @@ fun SettingsRoute(viewModel: SettingsViewModel = viewModel(factory = SettingsVie
 
 /** Order the cards rise in. */
 internal object CardIndex {
-    const val APPEARANCE = 0
-    const val IMAGES = 1
-    const val DOWNLOADS = 2
-    const val FOR_YOU = 3
-    const val COMMENTS = 4
-    const val CONTACT = 5
-    const val ABOUT = 6
+    const val SOURCES = 0
+    const val APPEARANCE = 1
+    const val IMAGES = 2
+    const val DOWNLOADS = 3
+    const val FOR_YOU = 4
+    const val COMMENTS = 5
+    const val CONTACT = 6
+    const val ABOUT = 7
 }
 
 @Composable
@@ -180,6 +185,7 @@ fun SettingsScreen(
                         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalBottomEdge.current),
                 ) {
                     if (!state.isLoading) {
+                        NewsSection(state.sourceNames, actions.onOpenSources)
                         AppearanceSection(state, actions)
                         ImagesSection(state, actions)
                         DownloadsSection(state, actions)
@@ -316,7 +322,13 @@ private fun ResetDialog(actions: SettingsActions) {
     )
 }
 
-private val PreviewState = SettingsUiState(isLoading = false, themeMode = ThemeMode.DARK, versionLabel = "v0.1.0 (1)")
+private val PreviewState =
+    SettingsUiState(
+        isLoading = false,
+        themeMode = ThemeMode.DARK,
+        versionLabel = "v0.1.0 (1)",
+        sourceNames = listOf("Hacker News"),
+    )
 
 @Preview(name = "Light", showBackground = true)
 @Preview(name = "Dark", showBackground = true, uiMode = PreviewUiMode.NIGHT)
