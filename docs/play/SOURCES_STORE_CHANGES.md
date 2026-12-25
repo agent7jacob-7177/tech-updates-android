@@ -8,7 +8,7 @@ Written 2026-12-25 against the `sources` branch (up to task 2491). Rules: `docs/
 
 Not done, or not confirmed:
 
-1. **Hide a site (task 2490) is not on the branch yet.** `HiddenSites.hide` has no caller. Sentences marked **[2490]** go in only if it ships.
+1. **Hide a site** (task 2490) is on the branch, and the texts below include it.
 2. **Google news declaration:** already saved on 2026-12-23 (task 253: "Agent 7", Commercial/private, aggregator Yes) and accepted with closed test 0.1.4. Section 4 says what to re-check, not a new form.
 3. **Console forms were not opened.** Question wording for IARC, App Store age rating and the news declaration is unconfirmed. The computed ratings are not known.
 4. No device run and no traffic capture: claims about what is sent come from reading the code.
@@ -19,7 +19,7 @@ Gaps in the plan, for Jacob to decide:
 - **Timing.** One privacy page serves both apps, including the builds without Sources (0.1.4, 1.0.0). Publish the new policy, listings and forms **with** the update, not before. The policy text below says "from the version that has Sources".
 - **Apple guideline 4.2.2** says apps should not primarily be "content aggregators, or a collection of links". My sites is exactly links to other sites. The defence is that reader copies, the library, For you and discussions remain the main app. Risk, not a certain rejection.
 - **Apple guideline 5.2.2** requires that display of a third party's content is "specifically permitted" by its terms, with authorization "provided upon request". The plan's terms table is our own reading; keep the term links ready for App Review. It cannot cover sites a user adds.
-- **No report or block for feed headlines.** Report, hide and block exist for Hacker News comments only. For a feed the controls are switching it off or removing it (and **[2490]** hiding a site on Hacker News). Lobsters headlines are user-submitted (guideline 1.2).
+- **No report or block for feed headlines.** Report, hide and block exist for Hacker News comments only. For a feed the controls are switching it off or removing it (and hiding a site from the Hacker News lists). Lobsters headlines are user-submitted (guideline 1.2).
 - **Dates.** Google asks news apps for a clear publication date. A feed entry with no date is shown with the time the app first saw it (`data/FeedRules.kt`, `feedItems`).
 - **Background setting's label.** Feeds are refreshed by the job behind "Download articles in the background", whose summary only says "The top 30 stories...". Turning it off also stops background feed refresh. Suggested summary: "The top 30 stories, and your sites' headlines, every few hours".
 - **In-app credits** (`settings_attribution`) name only Hacker News, Jina and DuckDuckGo. Suggested addition: "Headlines from other sites come from their public feeds and belong to those sites."
@@ -40,7 +40,7 @@ Paths are under `shared/src/commonMain/kotlin/com/code7/techupdates/`.
 | Adding a website asks that site for the address, then up to 5 feeds the page names and 7 usual feed addresses, before the user confirms | `data/SourceDiscoveryService.kt`, `FeedDiscoveryRules.kt` |
 | Feed stories: no reader copy, no Jina request, no preview picture; a tap opens the publisher's page in a Custom Tab (Android) or Safari view (iOS) | `ui/components/StoryRow.kt` ("nothing of it is looked up"), `ArticlePrefetcher.kt` (`isHackerNews`) |
 | Hacker News front-page entries in My sites behave as Hacker News stories do today | `data/FeedRules.kt` (`mergeStories`) |
-| **DuckDuckGo is asked for the icon of every starter site and of Hacker News when the Sources screen is shown, also for sites that are off**; also for added sites (on or off), **[2490]** hidden sites, a site found in "Add a website" before it is added, and each feed story's source | `ui/sources/SourceRow.kt` (`SiteIcon`), `SourcesScreen.kt`, `AddSourceAnswers.kt`, `ui/feed/FeedUiState.kt` |
+| **DuckDuckGo is asked for the icon of every starter site and of Hacker News when the Sources screen is shown, also for sites that are off**; also for added sites (on or off), hidden sites, a site found in "Add a website" before it is added, and each feed story's source | `ui/sources/SourceRow.kt` (`SiteIcon`), `SourcesScreen.kt`, `AddSourceAnswers.kt`, `ui/feed/FeedUiState.kt` |
 | Up to 50 headlines per site are stored, with link, author and time; removing an added site deletes them, switching off does not | `FeedStoryRepository.kt`, `RoomSourceSettings.kt` |
 
 ## 1. Privacy policy (one text for both stores)
@@ -122,7 +122,7 @@ Current:
 Proposed:
 
 ```text
-| DuckDuckGo icon service (icons.duckduckgo.com) | The domain name of each story or source shown; your IP address. On the Sources screen this includes every suggested site and Hacker News, **also the ones that are switched off**, and every site you added. It also includes a site found while you add it, before you confirm, and sites you have hidden **[2490]** | To show a small site icon |
+| DuckDuckGo icon service (icons.duckduckgo.com) | The domain name of each story or source shown; your IP address. On the Sources screen this includes every suggested site and Hacker News, **also the ones that are switched off**, and every site you added. It also includes a site found while you add it, before you confirm, and sites you have hidden | To show a small site icon |
 ```
 
 Why: The Sources screen asks for icons of sites that are off.
@@ -183,7 +183,7 @@ The app stores the following only in its private storage on your phone: your Rea
 Proposed:
 
 ```text
-The app stores the following only in its private storage on your phone: your Read later list and reading history (story titles, links and basic details), what the "For you" feature has learned from what you open, read and save, saved copies of the latest feeds, the sources you switched on or added (name and address), up to 50 recent headlines from each (title, link, author, time), the sites you hid [2490], downloaded article text (kept up to 7 days), the web addresses of story images (kept up to 7 days), a cache of images already shown, and your settings (theme, density, feed and topic, image and background-download switches). The "For you" model runs on the device and is not sent anywhere. We cannot see any of this.
+The app stores the following only in its private storage on your phone: your Read later list and reading history (story titles, links and basic details), what the "For you" feature has learned from what you open, read and save, saved copies of the latest feeds, the sources you switched on or added (name and address), up to 50 recent headlines from each (title, link, author, time), the sites you hid, downloaded article text (kept up to 7 days), the web addresses of story images (kept up to 7 days), a cache of images already shown, and your settings (theme, density, feed and topic, image and background-download switches). The "For you" model runs on the device and is not sent anywhere. We cannot see any of this.
 ```
 
 Why: New database tables. The next paragraph (Android Auto Backup) already covers them and needs no change.
@@ -376,7 +376,7 @@ _Nothing: new text._
 Proposed:
 
 ```text
-| Sources (name, addresses, on or off), up to 50 headlines per site, hidden sites [2490] | tables `sources`, `feed_items`, `hidden_sites` | `S/data/RoomSourceSettings.kt`, `S/data/FeedStoryRepository.kt` |
+| Sources (name, addresses, on or off), up to 50 headlines per site, hidden sites | tables `sources`, `feed_items`, `hidden_sites` | `S/data/RoomSourceSettings.kt`, `S/data/FeedStoryRepository.kt` |
 ```
 
 Why: Database 4 to 5.
@@ -433,7 +433,7 @@ Hacker News with offline articles, plus headlines from sites you choose.
 
 Why: It is no longer only a Hacker News reader. "Offline" stays tied to Hacker News.
 
-#### Full description (paste-ready) (3014 -> 3670 of 4000)
+#### Full description (paste-ready) (3014 -> 3829 of 4000)
 
 Current:
 
@@ -479,6 +479,7 @@ Code7 Tech Updates is an Android tech news reader, built around Hacker News. It 
 What you can do
 
 - My sites: switch on suggested tech, science and open-source sites, or add a website that publishes a feed (RSS or Atom). Their headlines are listed newest first, together with the Hacker News front page if you like, and open on the site itself.
+- Hide a site: press and hold a story to stop seeing its site in the Hacker News lists and For you. You can show it again in Settings.
 - Browse Top, Latest and This week stories, filter by topic (AI, Machine Learning, Security, Programming, Hardware, Space, Startups) and search.
 - Read a reader copy of the linked article with a reading-progress bar, or open the original page in your browser.
 - See each story's picture in the list and at the top of the article. You can turn pictures off, and by default they load on Wi-Fi only.
@@ -490,7 +491,7 @@ What you can do
 
 Offline behaviour
 
-The app keeps a saved copy of each list, so it opens with your last stories when you have no connection. If you leave background downloads on (the default), it fetches the article text of the top 30 Hacker News stories, and new headlines from your sites, every few hours, on Wi-Fi unless you also allow mobile data, and never when the battery is low, so they open without a network. Downloaded articles are kept for up to 7 days. You can turn this off in Settings. Articles you have not downloaded, stories from your sites, the discussion and search need a connection.
+The app keeps a saved copy of each list, so it opens with your last stories when you have no connection. If you leave background downloads on (the default), it fetches the article text of the top 30 Hacker News stories every few hours, on Wi-Fi unless you also allow mobile data, and never when the battery is low, so they open without a network. New headlines from your sites are fetched at the same time. Downloaded articles are kept for up to 7 days. You can turn this off in Settings. Articles you have not downloaded, stories from your sites, the discussion and search need a connection.
 
 No account, no ads, no analytics
 
@@ -566,10 +567,10 @@ _Nothing: new text._
 Proposed:
 
 ```text
-New: Sources. Follow more sites in the My sites tab, or add your own if it has an RSS or Atom feed. Their stories open on the site.
+New: Sources. Follow more sites in the My sites tab, or add your own if it has an RSS or Atom feed. Their stories open on the site. Press and hold a Hacker News story to hide its site.
 ```
 
-Why: No release notes text exists in the repo. Under 500 characters. Add "Hide a site from Hacker News lists." [2490]
+Why: No release notes text exists in the repo. Under 500 characters.
 
 ### 3b. App Store (`store/ios/LISTING.md`)
 
@@ -623,7 +624,7 @@ tech news,rss,feeds,read later,startup,programming,ai,security,developer,technol
 
 Why: Adds rss and feeds; drops coding and articles to fit.
 
-#### Description (paste-ready) (2742 -> 3388 of 4000)
+#### Description (paste-ready) (2742 -> 3547 of 4000)
 
 Current:
 
@@ -664,6 +665,7 @@ Code7 Tech Updates is a tech news reader built around Hacker News. It shows the 
 
 WHAT YOU CAN DO
 - My sites: switch on suggested tech, science and open-source sites, or add a website that publishes a feed (RSS or Atom). Their headlines are listed newest first, with the Hacker News front page if you like, and open on the site itself.
+- Hide a site: press and hold a story to stop seeing its site in the Hacker News lists and For you. You can show it again in Settings.
 - Browse Top, Latest and This week stories, filter by topic (AI, Machine Learning, Security, Programming, Hardware, Space, Startups) and search.
 - Read a reader copy of the linked article with a reading-progress bar, or open the original page.
 - See each story's picture in the list and at the top of the article. You can turn pictures off, and by default they load on Wi-Fi only.
@@ -674,7 +676,7 @@ WHAT YOU CAN DO
 - On iPad, the discussion opens next to the story list.
 
 OFFLINE
-The app keeps a saved copy of each list, so it opens with your last stories when you have no connection. With background downloads on, iOS lets the app fetch the article text of the top 30 Hacker News stories, and new headlines from your sites, from time to time, so they open without a network. Downloaded articles are kept for up to 7 days. You can turn this off in Settings. Articles you have not downloaded, stories from your sites, the discussion and search need a connection.
+The app keeps a saved copy of each list, so it opens with your last stories when you have no connection. With background downloads on, iOS lets the app fetch the article text of the top 30 Hacker News stories from time to time, so they open without a network. New headlines from your sites are fetched at the same time. Downloaded articles are kept for up to 7 days. You can turn this off in Settings. Articles you have not downloaded, stories from your sites, the discussion and search need a connection.
 
 NO ACCOUNT, NO ADS, NO ANALYTICS
 There is no sign-in. The app has no ads and no analytics or crash-reporting SDKs. Your Read later list, reading history and learned preferences are stored only on your device. To get stories and articles the app contacts a few services, which receive your IP address and the request they answer: your search words go to the Algolia Hacker News API, the address of an article goes to the Jina Reader service to get its text, and site domains, including those of suggested sites you have not switched on, go to DuckDuckGo for small site icons. Each site you switch on or add is asked for its feed directly from your device. Images inside an article load from the sites that host them. With pictures on, the app also asks the websites of the stories in your list for their preview picture. Details are in the privacy policy.
@@ -702,10 +704,10 @@ _Nothing: new text._
 Proposed:
 
 ```text
-New: Sources. Follow more sites in the My sites tab, or add your own if it has an RSS or Atom feed. Their stories open on the site.
+New: Sources. Follow more sites in the My sites tab, or add your own if it has an RSS or Atom feed. Their stories open on the site. Press and hold a Hacker News story to hide its site.
 ```
 
-Why: Needed for an update. Add the hide-a-site sentence only with [2490].
+Why: Needed for an update.
 
 #### App Review notes, draft block (981 -> 1370 of 4000)
 
