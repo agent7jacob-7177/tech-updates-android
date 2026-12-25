@@ -81,6 +81,22 @@ tags:
             - evalScript: ${output.finished = 'yes'}
 - assertTrue: ${output.finished == 'yes'}
 
+# iOS: the tap on Undo stops the flick when the last line shows, a little above the very end. Go there in drags too
+# short to pull the reader shut, and undo the Finished note they bring back (it stays up there, see -slowMessages).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          times: 4
+          commands:
+            - swipe:
+                start: "50%, 60%"
+                end: "50%, 52%"
+                duration: 600
+      - tapOn:
+          text: "Undo"
+          optional: true
 # Pull up past the end and let go: the story is marked read and the reader closes. Only a drag that starts with the
 # article at rest at its end pulls, so let the last flick settle.
 - waitForAnimationToEnd:
