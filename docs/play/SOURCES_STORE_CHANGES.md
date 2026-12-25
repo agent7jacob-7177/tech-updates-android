@@ -433,7 +433,7 @@ Hacker News with offline articles, plus headlines from sites you choose.
 
 Why: It is no longer only a Hacker News reader. "Offline" stays tied to Hacker News.
 
-#### Full description (paste-ready) (3014 -> 3670 of 4000)
+#### Full description (paste-ready) (3014 -> 3829 of 4000)
 
 Current:
 
@@ -624,7 +624,7 @@ tech news,rss,feeds,read later,startup,programming,ai,security,developer,technol
 
 Why: Adds rss and feeds; drops coding and articles to fit.
 
-#### Description (paste-ready) (2742 -> 3388 of 4000)
+#### Description (paste-ready) (2742 -> 3547 of 4000)
 
 Current:
 
