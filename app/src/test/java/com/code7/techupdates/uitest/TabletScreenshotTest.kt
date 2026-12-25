@@ -184,7 +184,7 @@ abstract class TabletScreenshotBase(
     protected val settingsScreen =
         @Composable {
             SettingsScreen(
-                SettingsUiState(isLoading = false, versionLabel = "v0.1.0 (1)", sourceNames = listOf("Hacker News")),
+                SettingsUiState(isLoading = false, versionLabel = "v0.1.0 (1)", sourceNames = emptyList()),
                 SettingsActions(),
             )
         }

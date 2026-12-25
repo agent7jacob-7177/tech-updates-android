@@ -24,8 +24,9 @@ data class Source(
         /** Feed stories have no points; "For you" ranks each as if it had this many (popularity about 0.5). */
         const val FEED_NEUTRAL_POINTS = 30
 
-        /** Hacker News: the only source that is on at first. */
-        val HackerNews = Source(HN_ID, "Hacker News", "https://news.ycombinator.com", "", SourceKind.HN, enabled = true)
+        /** Hacker News: off in "My sites" until the user switches it on, like every bundled source. */
+        val HackerNews =
+            Source(HN_ID, "Hacker News", "https://news.ycombinator.com", "", SourceKind.HN, enabled = false)
     }
 }
 

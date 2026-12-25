@@ -275,7 +275,7 @@ class ScreenshotTest {
                     isLoading = false,
                     themeMode = theme,
                     versionLabel = "v0.1.0 (1)",
-                    sourceNames = listOf("Hacker News"),
+                    sourceNames = emptyList(),
                 ),
                 SettingsActions(),
             )

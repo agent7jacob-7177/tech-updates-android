@@ -58,6 +58,7 @@ import com.code7.techupdates.resources.nav_news
 import com.code7.techupdates.resources.nav_settings
 import com.code7.techupdates.resources.reader_open_original
 import com.code7.techupdates.resources.settings_section_appearance
+import com.code7.techupdates.resources.sources_none_on
 import com.code7.techupdates.resources.topic_ai
 import com.code7.techupdates.resources.topic_all
 import com.code7.techupdates.work.PrefetchScheduler
@@ -218,7 +219,7 @@ class NavigationTest {
         launch()
         compose.awaitText(FIRST_STORY)
         navItem(Res.string.nav_settings).performClick()
-        compose.awaitText("Hacker News")
+        compose.awaitText(string(Res.string.sources_none_on))
 
         compose.onNodeWithTag("settings-sources").performClick()
         compose.awaitText("The Verge")
@@ -234,7 +235,7 @@ class NavigationTest {
         compose.awaitCondition { compose.onAllNodesWithTag("add-source-address").fetchSemanticsNodes().isEmpty() }
 
         compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
-        compose.awaitText("Hacker News, LWN")
+        compose.awaitText("LWN")
         navItem(Res.string.nav_settings).assertIsSelected()
     }
 

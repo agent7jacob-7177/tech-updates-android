@@ -40,8 +40,9 @@ import com.code7.techupdates.resources.sources_about_nasa
 import com.code7.techupdates.resources.sources_about_verge
 import com.code7.techupdates.resources.sources_failing_never
 import com.code7.techupdates.resources.sources_failing_since
+import com.code7.techupdates.resources.sources_hn_alone
 import com.code7.techupdates.resources.sources_hn_off
-import com.code7.techupdates.resources.sources_hn_summary
+import com.code7.techupdates.resources.sources_hn_on
 import com.code7.techupdates.resources.sources_options
 import com.code7.techupdates.resources.sources_remove
 import com.code7.techupdates.resources.sources_rename
@@ -78,6 +79,7 @@ private fun SourceItem.isFailing() = source.enabled && status?.failing == true
 private fun StatusLine(
     item: SourceItem,
     nowEpochSec: Long,
+    hasMySites: Boolean,
 ) {
     val failing = item.isFailing()
     val color = MaterialTheme.colorScheme.run { if (failing) error else onSurfaceVariant }
@@ -90,7 +92,7 @@ private fun StatusLine(
                 modifier = Modifier.padding(top = 2.dp).size(13.dp).testTag("source-warning-${item.source.id}"),
             )
         }
-        Text(description(item, nowEpochSec), style = MaterialTheme.typography.bodySmall, color = color)
+        Text(description(item, nowEpochSec, hasMySites), style = MaterialTheme.typography.bodySmall, color = color)
     }
 }
 
@@ -99,6 +101,7 @@ private fun StatusLine(
 private fun description(
     item: SourceItem,
     nowEpochSec: Long,
+    hasMySites: Boolean,
 ): String {
     val source = item.source
     val status = item.status
@@ -117,7 +120,7 @@ private fun description(
         }
 
         source.kind == SourceKind.HN -> {
-            stringResource(Res.string.sources_hn_summary)
+            stringResource(if (hasMySites) Res.string.sources_hn_on else Res.string.sources_hn_alone)
         }
 
         else -> {
@@ -135,6 +138,7 @@ internal fun SourceRow(
     item: SourceItem,
     nowEpochSec: Long,
     actions: SourcesActions,
+    hasMySites: Boolean,
 ) {
     val source = item.source
     Row(
@@ -153,7 +157,7 @@ internal fun SourceRow(
         SiteIcon(domainOf(source.siteUrl), source.name)
         Column(Modifier.weight(1f)) {
             Text(source.name, style = MaterialTheme.typography.titleSmall)
-            StatusLine(item, nowEpochSec)
+            StatusLine(item, nowEpochSec, hasMySites)
         }
         if (source.kind == SourceKind.CUSTOM) SiteMenu(source.id, source.name, actions)
         Switch(checked = source.enabled, onCheckedChange = null)

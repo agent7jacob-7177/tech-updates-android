@@ -30,6 +30,7 @@ import com.code7.techupdates.data.local.FeedItemEntity
 import com.code7.techupdates.data.local.SourceEntity
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.ReaderApi
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.feedStoryId
 import com.code7.techupdates.ui.AppRoot
@@ -86,6 +87,11 @@ abstract class MySitesShell(
         database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         val now = currentTimeMillis() / 1000
         runBlocking {
+            // Hacker News starts off: this user has switched it on.
+            val hn = Source.HackerNews
+            database.sourceDao().upsert(
+                SourceEntity(hn.id, hn.name, hn.siteUrl, hn.feedUrl, hn.kind.name, enabled = true, addedAt = now),
+            )
             // Just fetched, so no refresh goes to the network.
             database.sourceDao().upsert(
                 SourceEntity(

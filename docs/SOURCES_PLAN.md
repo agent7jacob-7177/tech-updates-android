@@ -12,10 +12,10 @@ Today the app has one source, Hacker News. Its stories link to many sites, so th
 Android and iOS (iPhone, iPad, tablets) get the same feature from the shared code. No server and no running cost.
 
 ## Rules
-- **Hacker News stays as it is**: Top, Latest, This week, topics, search, reader copies, discussions. It is the only source on at first.
+- **Hacker News stays as it is**: Top, Latest, This week, topics, search, reader copies, discussions. In My sites it is off at first, like every other source (changed 2026-12-25, task 2564; Top, Latest and This week do not depend on the switch).
 - **Feed stories open on the publisher's site** (in-app browser). No reader copy, no article download, no picture lookup, and no app page in between. The Verge's terms require the direct link, and it is the fair rule for every site. Read later keeps the link and headline.
 - The feed's headline is shown unchanged with the site's name.
-- **My sites** is a fourth News tab, shown once a second source is on. Newest first, one chip per source. Hacker News adds its front-page stories. The same address from two sources is shown once, and the Hacker News entry wins because it has a discussion.
+- **My sites** is a fourth News tab, shown while a source other than Hacker News is on. Newest first, one chip per source. Hacker News, when switched on, adds its front-page stories. The same address from two sources is shown once, and the Hacker News entry wins because it has a discussion.
 - Feed stories have no points or comments: the row shows age, "opens on site" and author. On tablets a tap opens the site; the discussion panel stays for Hacker News stories.
 - For you may include feed stories. They have no points, so they get one fixed neutral popularity value. The Hacker News ranking and its parity tests do not change.
 
@@ -80,3 +80,4 @@ Limits: 20 added sites, 3 MB per response, 50 newest stories kept per site, 20 s
 1. The mockups are approved.
 2. Starter set: The Verge, Lobsters, LWN, EFF, The Conversation (technology), NASA.
 3. Stories from feeds always open on the publisher's site, with no reader copy and no offline copy.
+4. Hacker News starts switched off in My sites, because its stories crowd out the sites people pick (task 2564). A choice the user made is kept. This replaces "the only source on at first"; the mockups still show it on.

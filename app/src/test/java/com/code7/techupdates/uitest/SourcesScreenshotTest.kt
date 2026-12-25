@@ -51,7 +51,7 @@ private fun items(
     added.map { SourceItem(it) }
 
 /** Mockup 2 (`?only=1`): how everyone starts. */
-private val FirstVisit = SourcesUiState(isLoading = false, items = items(on = setOf("hn")), nowEpochSec = Clock.NOW)
+private val FirstVisit = SourcesUiState(isLoading = false, items = items(on = emptySet()), nowEpochSec = Clock.NOW)
 
 /** Mockup 5 (`?only=4`): in use. */
 private val InUse =

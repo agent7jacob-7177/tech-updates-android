@@ -32,7 +32,9 @@ class MySitesViewModelTest {
     private val source = FakeFeedSource()
     private val library = FakeLibrary()
     private val learner = FakeLearner()
-    private val sources = FakeSourceSettings()
+
+    // A user who has switched Hacker News on; it starts off.
+    private val sources = FakeSourceSettings(listOf(Source.HackerNews.copy(enabled = true)) + StarterSources.all)
     private val feeds = FakeFeedStories(listOf(hn, vergeStory, otherStory))
 
     private fun enable(vararg on: Source) {
@@ -74,6 +76,17 @@ class MySitesViewModelTest {
                 enable(verge)
                 val shown = awaitUntil { it.showMySites }
                 assertEquals(listOf("Hacker News", verge.name), shown.sourceChips.map { it.name })
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun withHackerNewsOff_aSiteAloneShowsTheTab_withoutAHackerNewsChip() =
+        runTest {
+            sources.sources.value = listOf(Source.HackerNews) + StarterSources.all
+            enable(verge)
+            viewModel(tab = "top").uiState.test {
+                assertEquals(listOf(verge.name), awaitUntil { it.showMySites }.sourceChips.map { it.name })
                 cancelAndIgnoreRemainingEvents()
             }
         }
