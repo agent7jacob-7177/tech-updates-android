@@ -96,6 +96,9 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+        iosTest.dependencies {
+            implementation("com.prof18.rssparser:rssparser:6.2.0")
+        }
         getByName("androidHostTest") {
             // Fakes and fixtures the app's UI and worker tests compile too (see app/build.gradle.kts).
             kotlin.srcDir("src/androidHostTest/fixtures")
