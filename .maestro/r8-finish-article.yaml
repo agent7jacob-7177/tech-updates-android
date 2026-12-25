@@ -81,7 +81,10 @@ tags:
             - evalScript: ${output.finished = 'yes'}
 - assertTrue: ${output.finished == 'yes'}
 
-# Pull up past the end and let go: the story is marked read and the reader closes.
+# Pull up past the end and let go: the story is marked read and the reader closes. Only a drag that starts with the
+# article at rest at its end pulls, so let the last flick settle.
+- waitForAnimationToEnd:
+    timeout: 5000
 - swipe:
     start: "50%, 85%"
     end: "50%, 25%"
