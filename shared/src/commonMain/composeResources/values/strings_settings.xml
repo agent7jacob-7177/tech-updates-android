@@ -12,7 +12,7 @@
     <string name="settings_images_note">Images come straight from each story's website, so that site sees a request from your device.</string>
     <string name="settings_section_downloads">Downloads</string>
     <string name="settings_background_download">Download articles in the background</string>
-    <string name="settings_background_download_summary">The top 30 stories, and your sites' headlines, every few hours, so they open at once, even offline</string>
+    <string name="settings_background_download_summary">The top 30 stories every few hours, so they open at once, even offline. Also updates your sites' headlines</string>
     <string name="settings_mobile_data">Also on mobile data</string>
     <string name="settings_mobile_data_summary">Otherwise Wi-Fi only. Never when the battery is low</string>
     <string name="settings_reset_row">Reset learning</string>

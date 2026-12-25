@@ -139,7 +139,7 @@
     <string name="settings_cancel">Cancel</string>
     <string name="settings_reset_done">For you learning reset</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_attribution">Stories from Hacker News via the Algolia API. Article text via Jina Reader. Site icons via DuckDuckGo. Not affiliated with Y Combinator. Headlines from other sites come from their public feeds and belong to those sites.</string>
+    <string name="settings_attribution">Stories from Hacker News via the Algolia API. Article text via Jina Reader. Site icons via DuckDuckGo. Headlines from other sites come from their public feeds and belong to those sites. Not affiliated with Y Combinator.</string>
     <string name="settings_source">Source code</string>
     <string name="settings_privacy">Privacy policy</string>
 
