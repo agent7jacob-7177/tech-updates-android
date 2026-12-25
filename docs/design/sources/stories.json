@@ -1,0 +1,409 @@
+{
+ "The Verge": [
+  {
+   "source": "The Verge",
+   "title": "I tried Adam Mosseri’s $300 Negroni and unfortunately it’s very good",
+   "url": "https://www.theverge.com/tech/1060515/meta-instagram-adam-mosseri-negroni",
+   "author": "Allison Johnson",
+   "at": 1798149145.0
+  },
+  {
+   "source": "The Verge",
+   "title": "Jensen Huang and the dark side of the founder myth",
+   "url": "https://www.theverge.com/ai-artificial-intelligence/1057707/jensen-huang-founder-myth",
+   "author": "Elizabeth Lopatto",
+   "at": 1798204741.0
+  },
+  {
+   "source": "The Verge",
+   "title": "Volkswagen is the canary in China’s automotive coal mine",
+   "url": "https://www.theverge.com/transportation/1058612/vw-china-ev-crisis-western-automakers-warning",
+   "author": "Tim Stevens",
+   "at": 1797864992.0
+  },
+  {
+   "source": "The Verge",
+   "title": "Rabbit R1 gets a ‘rebirth’ with OS3 software overhaul",
+   "url": "https://www.theverge.com/ai-artificial-intelligence/1062692/rabbit-r1-rebirth-os3-software-update",
+   "author": "Dominic Preston",
+   "at": 1798128797.0
+  },
+  {
+   "source": "The Verge",
+   "title": "Aqara’s feature-rich smart thermostat is 25 percent off for today only",
+   "url": "https://www.theverge.com/gadgets/1062381/aqara-thermostat-hub-w200-lego-plum-blossom-deal-sale",
+   "author": "Sheena Vasani",
+   "at": 1798124862.0
+  }
+ ],
+ "Lobsters": [
+  {
+   "source": "Lobsters",
+   "title": "backdoor in upstream anacron since Dec 2025",
+   "url": "https://www.openwall.com/lists/oss-security/2026/12/24/12",
+   "author": "openwall.com via dzwdz",
+   "at": 1798143112.0
+  },
+  {
+   "source": "Lobsters",
+   "title": "Happy Holidays to you and all of your folks",
+   "url": "https://lobste.rs/s/rnxsrv/happy_holidays_you_all_your_folks",
+   "author": "by freddyb",
+   "at": 1798127089.0
+  },
+  {
+   "source": "Lobsters",
+   "title": "I Got an E-Ink Keychain Thing",
+   "url": "https://abhi.now/blog/an-eink-keychain-thing/",
+   "author": "abhi.now by abhigyantrips",
+   "at": 1798152468.0
+  },
+  {
+   "source": "Lobsters",
+   "title": "Futhark 1.0 released",
+   "url": "https://futhark-lang.org/blog/2026-12-24-futhark-1.0-released.html",
+   "author": "futhark-lang.org by athas",
+   "at": 1798112945.0
+  },
+  {
+   "source": "Lobsters",
+   "title": "My vibe-coded Go WiFi supplicant gets me online",
+   "url": "https://michael.stapelberg.ch/posts/2026-12-25-gokrazy-wifi-vibe-supplicant/",
+   "author": "michael.stapelberg.ch by sta",
+   "at": 1798188115.0
+  }
+ ],
+ "LWN": [
+  {
+   "source": "LWN",
+   "title": "Security updates for Friday",
+   "url": "https://lwn.net/Articles/1116495/",
+   "author": "jzb",
+   "at": 1798208642.0
+  },
+  {
+   "source": "LWN",
+   "title": "Rust version 1.101.0 released",
+   "url": "https://lwn.net/Articles/1116414/",
+   "author": "daroc",
+   "at": 1798128202.0
+  },
+  {
+   "source": "LWN",
+   "title": "[$] The beginning of the 7.5 merge window",
+   "url": "https://lwn.net/Articles/1115624/",
+   "author": "corbet",
+   "at": 1798122362.0
+  },
+  {
+   "source": "LWN",
+   "title": "GNU coreutils 9.13 released",
+   "url": "https://lwn.net/Articles/1116407/",
+   "author": "jzb",
+   "at": 1798122336.0
+  },
+  {
+   "source": "LWN",
+   "title": "Security updates for Thursday",
+   "url": "https://lwn.net/Articles/1116405/",
+   "author": "jzb",
+   "at": 1798121034.0
+  }
+ ],
+ "EFF": [
+  {
+   "source": "EFF",
+   "title": "Meeting the Moment: Standing Up to Online Intimidation",
+   "url": "https://www.eff.org/deeplinks/2026/12/meeting-moment-standing-online-intimidation",
+   "author": "Katharine Trendacosta",
+   "at": 1798132562.0
+  },
+  {
+   "source": "EFF",
+   "title": "Meeting the Moment: A Secure Internet Is a Free Internet",
+   "url": "https://www.eff.org/deeplinks/2026/12/meeting-moment-secure-internet-free-internet",
+   "author": "Thorin Klosowski",
+   "at": 1798048227.0
+  },
+  {
+   "source": "EFF",
+   "title": "🐱 No AI Overview, Just the Links, Please | EFFector 38.23",
+   "url": "https://www.eff.org/deeplinks/2026/12/no-ai-overview-just-links-please-effector-3823",
+   "author": "Christian Romero",
+   "at": 1798042335.0
+  },
+  {
+   "source": "EFF",
+   "title": "EFF to 8th Circuit: South Dakota Law Criminalizing Online Abortion Speech is Unlawful and Unconstitutional",
+   "url": "https://www.eff.org/deeplinks/2026/12/eff-8th-circuit-south-dakota-law-criminalizing-online-abortion-speech-unlawful-and",
+   "author": "Devanshi Nishar",
+   "at": 1797977066.0
+  },
+  {
+   "source": "EFF",
+   "title": "Section 702: Reauthorized But Still Needs a Warrant Requirement",
+   "url": "https://www.eff.org/deeplinks/2026/12/section-702-reauthorized-still-needs-warrant-requirement",
+   "author": "Matthew Guariglia",
+   "at": 1797975132.0
+  }
+ ],
+ "The Conversation": [
+  {
+   "source": "The Conversation",
+   "title": "The next private US Moon mission will study lunar dust and bring a historical archive to the Moon",
+   "url": "https://theconversation.com/the-next-private-us-moon-mission-will-study-lunar-dust-and-bring-a-historical-archive-to-the-moon-296634",
+   "author": "Jud Ready, Principal Researc",
+   "at": 1797863540.0
+  },
+  {
+   "source": "The Conversation",
+   "title": "5 science-backed ways for parents to use positive psychology to help raise happy, resilient kids",
+   "url": "https://theconversation.com/5-science-backed-ways-for-parents-to-use-positive-psychology-to-help-raise-happy-resilient-kids-295496",
+   "author": "Kai Zhuang Shum, Assistant P",
+   "at": 1797862268.0
+  },
+  {
+   "source": "The Conversation",
+   "title": "2026 was a landmark year for NASA’s return to the Moon – 5 essential reads on why",
+   "url": "https://theconversation.com/2026-was-a-landmark-year-for-nasas-return-to-the-moon-5-essential-reads-on-why-297016",
+   "author": "Mary Magnuson, Associate Sci",
+   "at": 1797604426.0
+  },
+  {
+   "source": "The Conversation",
+   "title": "A dizzying year for space – 8 essential reads on space exploration in 2026",
+   "url": "https://theconversation.com/a-dizzying-year-for-space-8-essential-reads-on-space-exploration-in-2026-297027",
+   "author": "Mary Magnuson, Associate Sci",
+   "at": 1797600765.0
+  },
+  {
+   "source": "The Conversation",
+   "title": "Thousands of new potential planets outside the solar system announced with one huge data drop from the Gaia telescope",
+   "url": "https://theconversation.com/thousands-of-new-potential-planets-outside-the-solar-system-announced-with-one-huge-data-drop-from-the-gaia-telescope-299042",
+   "author": "Asaf Kaya, Ph.D. Student in ",
+   "at": 1797544586.0
+  }
+ ],
+ "NASA": [
+  {
+   "source": "NASA",
+   "title": "APOD: 2026 December 25 – Star Forming Region S106: The Celestial Snow Angel",
+   "url": "https://science.nasa.gov/image-article/apod-2026-december-25-star-forming-region-s106-the-celestial-snow-angel/",
+   "author": "",
+   "at": 1798175100.0
+  },
+  {
+   "source": "NASA",
+   "title": "NASA’s Hubble Telescope Spots Host Star Stripping Planet’s Atmosphere",
+   "url": "https://science.nasa.gov/missions/hubble/nasas-hubble-telescope-spots-host-star-stripping-planets-atmosphere/",
+   "author": "",
+   "at": 1798106400.0
+  },
+  {
+   "source": "NASA",
+   "title": "APOD: 2026 December 24 – A Christmas Tree Star Cluster in X-Rays",
+   "url": "https://science.nasa.gov/image-article/apod-2026-december-24-a-christmas-tree-star-cluster-in-x-rays/",
+   "author": "",
+   "at": 1798088700.0
+  },
+  {
+   "source": "NASA",
+   "title": "Curiosity Blog, Sols 5111-5124: Rover-Joyed This Holiday Season on Mars",
+   "url": "https://science.nasa.gov/blog/curiosity-blog-sols-5111-5124-rover-joyed-this-holiday-season-on-mars/",
+   "author": "",
+   "at": 1798065728.0
+  },
+  {
+   "source": "NASA",
+   "title": "NASA’s MoonFall Lunar Drones Taking Shape at JPL",
+   "url": "https://www.nasa.gov/missions/moonfall/nasas-moonfall-lunar-drones-taking-shape-at-jpl/",
+   "author": "Jet Propulsion Laboratory",
+   "at": 1798045209.0
+  }
+ ],
+ "Ars Technica": [
+  {
+   "source": "Ars Technica",
+   "title": "My smoke alarm expired like a carton of milk—your holiday gadgets don’t have to",
+   "url": "https://arstechnica.com/gadgets/2026/12/my-smoke-alarm-expired-like-a-carton-of-milk-your-holiday-gadgets-dont-have-to/",
+   "author": "Aakash Gautam, The Conversta",
+   "at": 1798196428.0
+  },
+  {
+   "source": "Ars Technica",
+   "title": "Celebrate nature's wild and wacky creatures with Animal Oddballs",
+   "url": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+   "author": "Jennifer Ouellette",
+   "at": 1798137878.0
+  },
+  {
+   "source": "Ars Technica",
+   "title": "A spacecraft looked back at Earth to see how to spot oceans on exoplanets",
+   "url": "https://arstechnica.com/science/2026/12/a-spacecraft-looked-back-at-earth-to-see-how-to-spot-oceans-on-exoplanets/",
+   "author": "Jacek Krywko",
+   "at": 1798124423.0
+  },
+  {
+   "source": "Ars Technica",
+   "title": "The best tech of 2026 wasn't the stuff companies wanted me to buy",
+   "url": "https://arstechnica.com/gadgets/2026/12/what-2026-taught-me-about-doing-more-with-less/",
+   "author": "Nick Indge",
+   "at": 1798117241.0
+  },
+  {
+   "source": "Ars Technica",
+   "title": "We made some big predictions for 2026 in spaceflight. How did we do?",
+   "url": "https://arstechnica.com/space/2026/12/we-made-some-big-predictions-for-2026-in-spaceflight-how-did-we-do/",
+   "author": "Stephen Clark",
+   "at": 1798113610.0
+  }
+ ],
+ "Simon Willison": [
+  {
+   "source": "Simon Willison",
+   "title": "How I build and release Datasette plugins (Datasette Advent Day 25)",
+   "url": "https://simonwillison.net/2026/Dec/25/building-datasette-plugins/",
+   "author": "",
+   "at": 1798198314.0
+  },
+  {
+   "source": "Simon Willison",
+   "title": "Sharing SQLite databases with others on dbshare.town (Datasette Advent Day 24)",
+   "url": "https://simonwillison.net/2026/Dec/24/dbshare-town/",
+   "author": "",
+   "at": 1798153095.0
+  },
+  {
+   "source": "Simon Willison",
+   "title": "Datasette Edit (Datasette Advent Day 23)",
+   "url": "https://simonwillison.net/2026/Dec/23/datasette-edit/",
+   "author": "",
+   "at": 1798070115.0
+  },
+  {
+   "source": "Simon Willison",
+   "title": "Quoting Boris Cherny",
+   "url": "https://simonwillison.net/2026/Dec/23/boris-cherny/",
+   "author": "",
+   "at": 1798021787.0
+  },
+  {
+   "source": "Simon Willison",
+   "title": "Using OpenTelemetry Traces in Datasette to fix slow SQL (Datasette Advent Day 22)",
+   "url": "https://simonwillison.net/2026/Dec/22/opentelemetry-traces/",
+   "author": "",
+   "at": 1797983907.0
+  }
+ ],
+ "HN": [
+  {
+   "source": "Hacker News",
+   "title": "Open-source AI backers are organizing for a Washington fight",
+   "url": "https://www.semafor.com/article/12/23/2026/open-source-ai-backers-are-organizing-for-a-washington-fight",
+   "author": "jorispeeters",
+   "at": 1798053465,
+   "pts": 1758,
+   "com": 619
+  },
+  {
+   "source": "Hacker News",
+   "title": "Tell HN: Merry Christmas",
+   "url": null,
+   "author": "Bluestein",
+   "at": 1798127906,
+   "pts": 1515,
+   "com": 434
+  },
+  {
+   "source": "Hacker News",
+   "title": "Shellvetica",
+   "url": "https://eieio.games/shellvetica/",
+   "author": "samwho",
+   "at": 1798046028,
+   "pts": 1415,
+   "com": 166
+  },
+  {
+   "source": "Hacker News",
+   "title": "Getting Started with Open Models",
+   "url": "https://gist.github.com/abalashov/8d0dcc9f036381b235c0e229541b78c0",
+   "author": "abalashov",
+   "at": 1797865191,
+   "pts": 1266,
+   "com": 168
+  },
+  {
+   "source": "Hacker News",
+   "title": "Opus had silently removed full protein sequences from our mutation SFT data",
+   "url": "https://twitter.com/wufang40615703/status/2136311263143874671",
+   "author": "pr337h4m",
+   "at": 1798176878,
+   "pts": 1058,
+   "com": 333
+  },
+  {
+   "source": "Hacker News",
+   "title": "Dutch court orders Meta to halt sales of smart glasses in the Netherlands",
+   "url": "https://www.reuters.com/world/dutch-court-orders-meta-halt-sales-smart-glasses-netherlands-2026-12-24/",
+   "author": "jacquesm",
+   "at": 1798111402,
+   "pts": 921,
+   "com": 1109
+  },
+  {
+   "source": "Hacker News",
+   "title": "Backdoor in upstream anacron since Dec 2025",
+   "url": "https://www.openwall.com/lists/oss-security/2026/12/24/12",
+   "author": "amlweems",
+   "at": 1798141685,
+   "pts": 633,
+   "com": 243
+  },
+  {
+   "source": "Hacker News",
+   "title": "An Arm Hackintosh with a Metal driver for AMD RDNA3 GPUs",
+   "url": "https://www.jeffgeerling.com/blog/2026/thelio-astra-hackintosh-with-amd-gpu/",
+   "author": "trollied",
+   "at": 1798126971,
+   "pts": 524,
+   "com": 235
+  },
+  {
+   "source": "Hacker News",
+   "title": "A full 0-click AirDrop chain from a TLS bug",
+   "url": "https://calif.io/research/airdrop",
+   "author": "tech234a",
+   "at": 1798148551,
+   "pts": 385,
+   "com": 108
+  },
+  {
+   "source": "Hacker News",
+   "title": "The hard problem of consciousness doesn't correlate with anything",
+   "url": "https://www.astralcodexten.com/p/the-hard-problem-of-consciousness",
+   "author": "paulpauper",
+   "at": 1798069816,
+   "pts": 300,
+   "com": 509
+  },
+  {
+   "source": "Hacker News",
+   "title": "The CIA Station in Mexico: The Last JFK Assassination Records Secrets",
+   "url": "https://nsarchive.gwu.edu/briefing-book/intelligence-mexico/2026-10-01/cia-station-mexico-last-jfk-assassination-records",
+   "author": "Jimmc414",
+   "at": 1798131901,
+   "pts": 279,
+   "com": 131
+  },
+  {
+   "source": "Hacker News",
+   "title": "Opus disagreed with my decisions changed my project and lied about it",
+   "url": "https://twitter.com/ky__zo/status/2136193907243286847",
+   "author": "kyzo",
+   "at": 1798202718,
+   "pts": 251,
+   "com": 84
+  }
+ ],
+ "now": 1798210260.002298
+}
