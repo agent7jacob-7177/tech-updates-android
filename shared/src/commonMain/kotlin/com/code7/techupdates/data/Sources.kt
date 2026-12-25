@@ -77,9 +77,13 @@ sealed interface Discovery {
         val latest: List<Story>,
     ) : Discovery
 
-    /** The site answered, but no feed was found on [host]. */
+    /**
+     * The site answered, but no usable feed was found on [host]. [unusableFeed]: there is a feed, but it has no
+     * entry with a title and an https link.
+     */
     data class NoFeed(
         val host: String,
+        val unusableFeed: Boolean = false,
     ) : Discovery
 
     /** Not an https address (input without a scheme is read as https). */

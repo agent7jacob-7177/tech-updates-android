@@ -85,12 +85,13 @@ class FeedApi(
         var step: Step = Step.Redirect(start, null)
         var requests = 0
         while (step is Step.Redirect && requests <= FeedLimits.MAX_REDIRECTS) {
+            val refused = refusalOf(step.to)
             step =
-                if (step.to.startsWith("https://", ignoreCase = true) && domainOf(step.to).isNotEmpty()) {
+                if (refused == null) {
                     requests++
                     fetchOnce(step.to, validators)
                 } else {
-                    Step.Done(FeedResponse.Failed(FeedFailure.NOT_HTTPS, step.status))
+                    Step.Done(FeedResponse.Failed(refused, step.status))
                 }
         }
         return when (step) {
@@ -98,6 +99,14 @@ class FeedApi(
             is Step.Redirect -> FeedResponse.Failed(FeedFailure.HTTP_STATUS, step.status)
         }
     }
+
+    /** Why [url] is not asked, or null when it may be. */
+    private fun refusalOf(url: String): FeedFailure? =
+        when {
+            !url.startsWith("https://", ignoreCase = true) || domainOf(url).isEmpty() -> FeedFailure.NOT_HTTPS
+            !isPublicHost(hostOf(url)) -> FeedFailure.NOT_PUBLIC
+            else -> null
+        }
 
     private suspend fun fetchOnce(
         url: String,

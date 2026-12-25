@@ -9,6 +9,9 @@ object Routes {
 
     /** Full screen, opened from Settings. */
     const val SOURCES = "settings/sources"
+
+    /** Full screen, opened from Sources. */
+    const val ADD_SOURCE = "settings/sources/add"
     const val ARG_ID = "id"
     const val STORY = "story/{$ARG_ID}"
     const val COMMENTS = "comments/{$ARG_ID}"

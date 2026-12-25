@@ -6,6 +6,7 @@ import com.code7.techupdates.data.local.inTransaction
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
+import com.code7.techupdates.domain.cappedName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -53,7 +54,8 @@ internal class RoomSourceSettings(
                 }
 
                 else -> {
-                    dao.upsert(source.copy(kind = SourceKind.CUSTOM, enabled = true).toRow())
+                    val added = source.copy(name = cappedName(source.name), kind = SourceKind.CUSTOM, enabled = true)
+                    dao.upsert(added.toRow())
                     AddSourceResult.ADDED
                 }
             }
@@ -64,7 +66,7 @@ internal class RoomSourceSettings(
         name: String,
     ) = database.inTransaction {
         val row = customRow(sourceId)
-        if (row != null && name.isNotBlank()) dao.upsert(row.copy(name = name.trim()))
+        if (row != null && name.isNotBlank()) dao.upsert(row.copy(name = cappedName(name.trim()).trim()))
     }
 
     override suspend fun remove(sourceId: String) =

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Add a website" (docs/SOURCES_PLAN.md, mockups 3 and 4) -->
+    <string name="add_source_field">Website or feed address</string>
+    <string name="add_source_hint">example.com</string>
+    <string name="add_source_find">Find feed</string>
+    <string name="add_source_searching">Looking for a feed…</string>
+    <string name="add_source_found">Feed found</string>
+    <plurals name="add_source_summary">
+        <item quantity="one">%1$s · %2$d story</item>
+        <item quantity="other">%1$s · %2$d stories</item>
+    </plurals>
+    <string name="add_source_latest">Latest stories</string>
+    <!-- %1$s is the site's name -->
+    <string name="add_source_confirm">Add %1$s</string>
+    <!-- %1$s is a domain -->
+    <string name="add_source_no_feed_title">No feed found on %1$s</string>
+    <string name="add_source_no_feed">The app can only follow sites that publish a feed (RSS or Atom), and this one doesn't seem to offer one.</string>
+    <string name="add_source_unusable_title">No usable feed on %1$s</string>
+    <string name="add_source_unusable">This site has a feed, but it lists no story with a title and a secure (https) link.</string>
+    <string name="add_source_try_heading">What you can try</string>
+    <string name="add_source_try_address">If you know the feed's address, paste it above.</string>
+    <string name="add_source_try_search">Search for the site in News. Its popular stories often show up on Hacker News.</string>
+    <string name="add_source_try_again">Try again</string>
+    <string name="add_source_invalid_title">That address can't be used</string>
+    <string name="add_source_invalid">Enter the address of a public website, such as example.com. Only secure (https) addresses work.</string>
+    <string name="add_source_failed_title">Couldn't load this site</string>
+    <string name="add_source_failed_network">Check the address and your connection.</string>
+    <string name="add_source_failed_timeout">The site took too long to answer.</string>
+    <string name="add_source_failed_status">The site answered with an error.</string>
+    <string name="add_source_failed_too_large">The page is too large to read.</string>
+    <string name="add_source_failed_not_https">The site sends you to an address that is not secure (https).</string>
+    <string name="add_source_failed_not_public">The site sends you to an address that is not a public website.</string>
+    <string name="add_source_wait_title">The site asked to wait</string>
+    <string name="add_source_wait">It is getting too many requests. Try again later.</string>
+    <string name="add_source_already_title">Already in Sources</string>
+    <string name="add_source_already_hn">Hacker News is your main source.</string>
+    <!-- %1$s is the site -->
+    <string name="add_source_already_starter">%1$s is in the list under More sites. Switch it on there.</string>
+    <string name="add_source_already_yours">%1$s is already under Your websites.</string>
+    <!-- %1$d is the limit -->
+    <string name="add_source_limit_title">%1$d websites added</string>
+    <string name="add_source_limit">That is the most there can be. Remove one to add another.</string>
+</resources>

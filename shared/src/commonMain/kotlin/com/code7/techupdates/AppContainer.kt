@@ -17,6 +17,8 @@ import com.code7.techupdates.data.NetworkStatus
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.RoomCommentModeration
 import com.code7.techupdates.data.RoomLearnerStore
+import com.code7.techupdates.data.SourceDiscovery
+import com.code7.techupdates.data.SourceDiscoveryService
 import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.StoryRepository
 import com.code7.techupdates.data.imagesAllowedFlow
@@ -29,6 +31,9 @@ import com.code7.techupdates.data.remote.PageImageApi
 import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.data.remote.feedUserAgent
 import com.code7.techupdates.work.PrefetchScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -56,10 +61,18 @@ class AppContainer(
         StoryRepository(hnApi, snapshots = createPageSnapshots())
     }
     val database: AppDatabase by lazy(createDatabase)
-    private val feedStoryRepository: FeedStoryRepository by lazy {
-        val fetcher = createFeedApi?.invoke() ?: FeedApi(userAgent = feedUserAgent(versionLabel))
-        FeedStoryRepository(database, fetcher, storyRepository)
+    private val feedFetcher: FeedFetcher by lazy {
+        createFeedApi?.invoke() ?: FeedApi(userAgent = feedUserAgent(versionLabel))
     }
+    private val feedStoryRepository: FeedStoryRepository by lazy {
+        FeedStoryRepository(database, feedFetcher, storyRepository)
+    }
+
+    /** Finds the feed of a website the user wants to add. */
+    val sourceDiscovery: SourceDiscovery by lazy { SourceDiscoveryService(feedFetcher) }
+
+    /** For work that must finish after the screen that started it has closed. */
+    val backgroundScope: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
 
     /** Which sources are on, their stories ("My sites") and the hidden sites: one object. */
     val sourceSettings: SourceSettings get() = feedStoryRepository

@@ -29,6 +29,27 @@ internal fun httpsUrl(
     return (HTTPS + url.substring(HTTPS.length)).takeIf { domainOf(it).isNotEmpty() }
 }
 
+/** Endings of names that only mean something on the device or its own network. */
+private val LocalSuffixes =
+    setOf("local", "localhost", "localdomain", "internal", "intranet", "lan", "home", "corp", "private", "arpa")
+
+/** The host of [url] as written, `www.` included; "" when it has none. */
+internal fun hostOf(url: String): String = runCatching { UriRef.parse(url).server?.host }.getOrNull().orEmpty()
+
+/**
+ * Whether [host] is the name of a website on the internet. Every IP address is refused (public ones too: the
+ * ways to write a local one are many), as are one-word names and local endings. What a public name resolves
+ * to is not checked.
+ */
+internal fun isPublicHost(host: String): Boolean {
+    val labels = host.lowercase().removeSuffix(".").split('.')
+    // An IPv4 or IPv6 address does not end in a label that starts with a letter.
+    return labels.size >= 2 &&
+        labels.none { it.isEmpty() } &&
+        labels.last().first().isLetter() &&
+        labels.last() !in LocalSuffixes
+}
+
 /**
  * The seconds a `Retry-After` value (a number of seconds or an HTTP date) asks for, between 0 and
  * [FeedLimits.MAX_RETRY_AFTER_SEC]; null when it is neither.

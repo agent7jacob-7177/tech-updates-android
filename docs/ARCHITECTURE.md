@@ -123,7 +123,8 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_PLAN.md` (its rules win over this section). Lands on the `sources`
 branch only. S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
-merge) are done; the rest of what is described below comes with tasks S5-S9.
+merge), S5 (Settings row and Sources screen) and S7 (add a website) are done; the rest of what is described below
+comes with tasks S6, S8 and S9.
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
@@ -150,13 +151,15 @@ interface FeedParser { fun parse(body: ByteArray, contentType: String?, baseUrl:
 data class FeedValidators(val etag: String? = null, val lastModified: String? = null)
 sealed interface FeedResponse   // Fetched(url, body, contentType, validators), NotModified,
                                 // RateLimited(retryAfterSec), Failed(reason: FeedFailure, status: Int? = null)
-enum class FeedFailure { NOT_HTTPS, HTTP_STATUS, TOO_LARGE, TIMEOUT, NETWORK }
+enum class FeedFailure { NOT_HTTPS, NOT_PUBLIC, HTTP_STATUS, TOO_LARGE, TIMEOUT, NETWORK }
 data class FeedEntry(val guid: String?, val title: String, val link: String, val author: String, val publishedAtEpochSec: Long?)
 data class ParsedFeed(val title: String, val siteUrl: String?, val entries: List<FeedEntry>)
 object FeedLimits   // MAX_BYTES 3 MB, TIMEOUT_MILLIS 20 s, MAX_REDIRECTS 5, MAX_STORIES_PER_SITE 50
 ```
 - S2 implements them as `class FeedApi(engine: HttpClientEngine = defaultHttpEngine()) : FeedFetcher` (`FeedApi.kt`)
   and `class XmlFeedParser : FeedParser` (`FeedParser.kt`).
+- Only https addresses of public website names are asked, redirects included: IP addresses, one-word names and local
+  endings (`.local`, `.lan`, `.internal` …) are refused (`NOT_PUBLIC`). What a public name resolves to is not checked.
 - Redirects stay on https. No DTDs or external entities. Titles and authors are decoded to plain text. Entries without
   a title or without an https link are dropped; http links are not rewritten.
 
@@ -198,7 +201,7 @@ interface FeedStories {
     suspend fun story(id: String): Story?           // feed stories only
 }
 interface SourceDiscovery { suspend fun discover(input: String): Discovery }
-    // Found(source, storyCount, latest), NoFeed(host), InvalidAddress, Failed(reason), RateLimited(retryAfterSec)
+    // Found(source, storyCount, latest), NoFeed(host, unusableFeed), InvalidAddress, Failed(reason), RateLimited(retryAfterSec)
 interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain: String); suspend fun show(domain: String) }
 ```
 - S4: `FeedStoryRepository` implements `SourceSettings`, `FeedStories` and `HiddenSites`; `AppContainer` exposes them
@@ -212,6 +215,13 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   `<link rel="alternate">` feeds, then `/feed`, `/rss`, `/feed.xml`, `/rss.xml`, `/atom.xml`, `/index.xml`,
   `/feed.atom`. `Found.source` has `id = customSourceId(feedUrl)`, `kind = CUSTOM`, `enabled = true`. It is exposed
   as `AppContainer.sourceDiscovery`.
+  - It reads at most five advertised feeds (comment feeds last), takes one only if it has an entry with a title and an
+    https link (else `NoFeed(unusableFeed = true)` when nothing better turns up), gives the whole search 60 s, and
+    does not ask a host again before its `Retry-After` has passed.
+  - HTML tags are read by `data/HtmlTag.kt`, shared with the preview pictures.
+  - `ui/sources/AddSource*` is the screen (`settings/sources/add`). It says when the site is already a source, and
+    after adding starts `FeedStories.refresh()` on `AppContainer.backgroundScope`.
+  - Source names are at most `Source.MAX_NAME_CHARS` (60), from the feed and in Rename.
 - Refresh: a source is due 30 minutes after it was last tried. `refresh()` does nothing while no feed source is on.
   Six downloads run at a time; each gets 20 s for download and parse. Feeds are read through
   `uncachedHttpEngine()` (no NSURLSession cache) with the User-Agent `Code7TechUpdates/<version> (+support page)`.

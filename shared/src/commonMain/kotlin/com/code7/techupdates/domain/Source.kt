@@ -18,12 +18,21 @@ data class Source(
     companion object {
         const val HN_ID = "hn"
 
+        /** The longest name a source is given, from its feed or by the user. */
+        const val MAX_NAME_CHARS = 60
+
         /** Feed stories have no points; "For you" ranks each as if it had this many (popularity about 0.5). */
         const val FEED_NEUTRAL_POINTS = 30
 
         /** Hacker News: the only source that is on at first. */
         val HackerNews = Source(HN_ID, "Hacker News", "https://news.ycombinator.com", "", SourceKind.HN, enabled = true)
     }
+}
+
+/** [name] cut to [Source.MAX_NAME_CHARS], never through the middle of an emoji or other surrogate pair. */
+fun cappedName(name: String): String {
+    val cut = name.take(Source.MAX_NAME_CHARS)
+    return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
 }
 
 /** The fourth News tab, "My sites", is shown while a source besides Hacker News is on. */
