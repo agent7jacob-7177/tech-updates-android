@@ -1,6 +1,7 @@
 package com.code7.techupdates.data
 
 import com.code7.techupdates.domain.FeedQuery
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -123,6 +124,7 @@ private data class StorySnapshotDto(
     val numComments: Int,
     val createdAtEpochSec: Long,
     val storyText: String? = null,
+    val sourceId: String = Source.HN_ID,
 )
 
 private fun Page.toDto() =
@@ -138,6 +140,7 @@ private fun Page.toDto() =
                     it.numComments,
                     it.createdAtEpochSec,
                     it.storyText,
+                    it.sourceId,
                 )
             },
         nbPages = nbPages,
@@ -148,7 +151,17 @@ private fun PageSnapshotDto.toPage() =
     Page(
         stories =
             stories.map {
-                Story(it.id, it.title, it.url, it.author, it.points, it.numComments, it.createdAtEpochSec, it.storyText)
+                Story(
+                    it.id,
+                    it.title,
+                    it.url,
+                    it.author,
+                    it.points,
+                    it.numComments,
+                    it.createdAtEpochSec,
+                    it.storyText,
+                    it.sourceId,
+                )
             },
         page = 0,
         nbPages = nbPages,

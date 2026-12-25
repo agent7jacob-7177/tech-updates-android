@@ -1,6 +1,6 @@
 package com.code7.techupdates.domain
 
-/** A Hacker News story as returned by an Algolia search hit. */
+/** A story: a Hacker News search hit, or a feed entry (no points or comments; see [feedStoryId]). */
 data class Story(
     val id: String,
     val title: String,
@@ -10,6 +10,7 @@ data class Story(
     val numComments: Int,
     val createdAtEpochSec: Long,
     val storyText: String?,
+    val sourceId: String = Source.HN_ID,
 )
 
 /** A node of a Hacker News comment tree (`/items/{id}`). [text] is HTML; null for deleted comments. */

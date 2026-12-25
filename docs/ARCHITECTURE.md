@@ -119,6 +119,135 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   (`imagesAllowedFlow`). The network is only watched while both switches make it matter. Nothing draws
   pictures yet; later hero-image tasks read `imagesAllowed`.
 
+## Sources (contract)
+Approved plan and product rules: `docs/SOURCES_PLAN.md` (its rules win over this section). Lands on the `sources`
+branch only. Until tasks S2-S9 are done, only the types, the catalogue and the interfaces below exist.
+
+### Types and rules
+- `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
+  `Source.HackerNews`, `Source.HN_ID = "hn"`; `List<Source>.showsMySites()`; `Source.FEED_NEUTRAL_POINTS = 30`;
+  `isHackerNews(storyId)` (digits only), `feedStoryId(sourceId, guidOrLink)` = `f:<sourceId>:<16 hex>`,
+  `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
+  so it never changes.
+- `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off.
+- `Story.sourceId` defaults to `hn`. A feed story has `points = 0`, `numComments = 0`, `storyText = null`,
+  `url` = the entry's https link, `author` possibly "", and `createdAtEpochSec` = the entry's date, else the time it
+  was first seen (kept on later refreshes).
+- **Check before Hacker News**: `fetchStory`, `discussion`, the reader, the discussion panel and sheet, share links,
+  `DeepLink.storyUrl` and `hnLink` are only for `isHackerNews(id)`. A feed story opens `url` in the in-app browser,
+  with no screen in between.
+- A feed story is never passed to `ArticleSource`, `HeroImageSource` / `rememberHeroImage` (pass null) or the
+  prefetcher.
+- Hacker News switched off only leaves My sites; Top, Latest, This week, search and discussions do not change.
+
+### Interfaces
+Fetch and parse, `data/remote/Feeds.kt`:
+```kotlin
+interface FeedFetcher { suspend fun fetch(url: String, validators: FeedValidators = FeedValidators()): FeedResponse }
+interface FeedParser { fun parse(body: ByteArray, contentType: String?, baseUrl: String): ParsedFeed? }
+data class FeedValidators(val etag: String? = null, val lastModified: String? = null)
+sealed interface FeedResponse   // Fetched(url, body, contentType, validators), NotModified,
+                                // RateLimited(retryAfterSec), Failed(reason: FeedFailure, status: Int? = null)
+enum class FeedFailure { NOT_HTTPS, HTTP_STATUS, TOO_LARGE, TIMEOUT, NETWORK }
+data class FeedEntry(val guid: String?, val title: String, val link: String, val author: String, val publishedAtEpochSec: Long?)
+data class ParsedFeed(val title: String, val siteUrl: String?, val entries: List<FeedEntry>)
+object FeedLimits   // MAX_BYTES 3 MB, TIMEOUT_MILLIS 20 s, MAX_REDIRECTS 5, MAX_STORIES_PER_SITE 50
+```
+- S2 implements them as `class FeedApi(engine: HttpClientEngine = defaultHttpEngine()) : FeedFetcher` (`FeedApi.kt`)
+  and `class XmlFeedParser : FeedParser` (`FeedParser.kt`).
+- Redirects stay on https. No DTDs or external entities. Titles and authors are decoded to plain text. Entries without
+  a title or without an https link are dropped; http links are not rewritten.
+
+Repository side, `data/Sources.kt`:
+```kotlin
+interface SourceSettings {
+    val sources: Flow<List<Source>>                 // HN, starters in catalogue order, added sites oldest first
+    val statuses: Flow<Map<String, SourceStatus>>   // SourceStatus(lastSuccessAtEpochSec: Long?, failing: Boolean)
+    suspend fun setEnabled(sourceId: String, enabled: Boolean)
+    suspend fun add(source: Source): AddSourceResult   // ADDED, ALREADY_ADDED (same id or feed URL), LIMIT_REACHED
+    suspend fun rename(sourceId: String, name: String)
+    suspend fun remove(sourceId: String)
+}
+interface FeedStories {
+    val stories: Flow<List<Story>>                  // My sites: merged, newest first
+    suspend fun refresh(force: Boolean = false): Result<Unit>
+    suspend fun story(id: String): Story?           // feed stories only
+}
+interface SourceDiscovery { suspend fun discover(input: String): Discovery }
+    // Found(source, storyCount, latest), NoFeed(host), InvalidAddress, Failed(reason), RateLimited(retryAfterSec)
+interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain: String); suspend fun show(domain: String) }
+```
+- S4: `FeedStoryRepository` implements `SourceSettings`, `FeedStories` and `HiddenSites`; `AppContainer` exposes them
+  as `sourceSettings`, `feedStories`, `hiddenSites`, with a `createFeedApi: () -> FeedFetcher` seam. It needs the
+  Hacker News front page from `FeedSource.feed(FeedQuery(FeedType.TOP))`.
+- "Same address" for de-duplication: scheme and fragment ignored, host without `www.` in lower case, no trailing `/`,
+  query kept.
+- One failing site never blocks the others and keeps its last stories. After `RateLimited` a site is left alone until
+  `Retry-After` has passed (30 minutes without one), also when forced. At most 50 newest stories are kept per site.
+- S7: `SourceDiscoveryService(fetcher, parser)` implements `SourceDiscovery`, trying the address, then the page's
+  `<link rel="alternate">` feeds, then `/feed`, `/rss`, `/feed.xml`, `/rss.xml`, `/atom.xml`, `/index.xml`,
+  `/feed.atom`. `Found.source` has `id = customSourceId(feedUrl)`, `kind = CUSTOM`, `enabled = true`. It is exposed
+  as `AppContainer.sourceDiscovery`.
+- A hidden site matches a story when `domainOf(story.url)` equals it or ends with `.` + it. Only Hacker News stories
+  are filtered; posts without a link never are.
+
+Test fakes (`shared/src/androidHostTest/fixtures`, `SourceFakes.kt`, also visible to `:app` tests):
+`FakeFeedFetcher`, `FakeFeedParser`, `FakeSourceSettings`, `FakeFeedStories`, `FakeSourceDiscovery`, `FakeHiddenSites`.
+
+### Database 4 -> 5 (S3)
+Additive auto-migration, with a case in `MigrationTest`.
+
+| Table | Entity | Columns (primary key first) |
+|---|---|---|
+| `sources` | `SourceEntity` | `id`, `name`, `site_url`, `feed_url`, `kind`, `enabled`, `added_at`, `etag`?, `last_modified`?, `last_attempt_at`?, `last_success_at`?, `retry_after_until`? |
+| `feed_items` | `FeedItemEntity` | `story_id`, `source_id` (indexed), `title`, `url`, `author`, `published_at` |
+| `hidden_sites` | `HiddenSiteEntity` | `domain`, `hidden_at` |
+
+Times are epoch seconds. A starter has a row only once it was switched or fetched; its name and URLs come from the
+catalogue. Hacker News may have a row for `enabled`.
+
+```kotlin
+interface SourceDao {     // database.sourceDao()
+    fun observeAll(): Flow<List<SourceEntity>>
+    suspend fun get(id: String): SourceEntity?
+    suspend fun upsert(source: SourceEntity)
+    suspend fun delete(id: String)
+}
+interface FeedItemDao {   // database.feedItemDao()
+    fun observeAll(): Flow<List<FeedItemEntity>>
+    suspend fun get(storyId: String): FeedItemEntity?
+    suspend fun replaceForSource(sourceId: String, items: List<FeedItemEntity>)   // one transaction
+    suspend fun deleteForSource(sourceId: String)
+}
+interface HiddenSiteDao { // database.hiddenSiteDao()
+    fun observeAll(): Flow<List<HiddenSiteEntity>>   // newest first
+    suspend fun upsert(site: HiddenSiteEntity)
+    suspend fun delete(domain: String)
+}
+```
+`StorySnapshot` gets `@ColumnInfo(name = "source_id", defaultValue = "hn") val sourceId: String`, carried by
+`toSnapshot()` and `toStory(id)`; this covers `read_later`, `read_history`, `learner_events` and `impressions`.
+
+### Who owns which files
+A task edits only its own files; `S2`/`S3` and `S5`/`S6` can then run side by side. Paths are under
+`shared/src/commonMain/kotlin/com/code7/techupdates/` unless they say otherwise; each task owns its new tests.
+
+| Task | Files |
+|---|---|
+| S2 #2484 | `data/remote/FeedApi.kt`, `FeedParser.kt`; parser fixtures; a parser library in `gradle/libs.versions.toml` and `shared/build.gradle.kts` if chosen |
+| S3 #2485 | `data/local/*` except `SettingsStore.kt`; `shared/schemas`; `MigrationTest.kt` |
+| S4 #2486 | `data/FeedStoryRepository.kt`; `AppContainer.kt` |
+| S5 #2487 | `ui/settings/*`, `ui/sources/*` (new), `ui/AppRoot.kt`, `ui/Routes.kt`, `composeResources/values/strings_sources.xml` (includes the starter descriptions) |
+| S6 #2488 | `ui/feed/*`, `ui/components/*`, `ui/sidebar/*`, `ui/ListRoutes.kt`, `ui/ShellLayout.kt`, `ui/ShellPanel.kt`, `ui/discussion/*`, `ui/reader/*`, `data/local/SettingsStore.kt` (feed id `sites`), `strings_mysites.xml` |
+| S7 #2489 | `data/SourceDiscoveryService.kt`, `ui/sources/*` (after S5), `AppContainer.kt`, `ui/AppRoot.kt`, `ui/Routes.kt`, `strings_add_source.xml` |
+| S8 #2490 | `ui/feed/*`, `ui/components/*` (after S6: long-press menu, filter in Top, Latest, This week and search), `strings_hidden_sites.xml` |
+| S9 #2491 | `ui/foryou/*` (including the hidden-site filter there), `ui/library/*`, `data/ArticlePrefetcher.kt`, `work/*`, `recommender/*` only if needed |
+
+S5 keeps `AppRoot.kt` and `Routes.kt` to itself while S6 runs; if S6 needs a change there, it waits for S5 to merge.
+Two overlaps remain for S7-S9: S7 and S9 both edit `AppContainer.kt` (discovery; the prefetcher's feed refresh), so
+the second to merge rebases; and S8's long-press menu in For you and Library is wired by S9 if S8 merges first, else
+by S8.
+
 ## Navigation
 - One `NavHost` in `AppRoot.kt`; routes are constants in `Routes.kt`.
 - Four top-level destinations: `news`, `foryou`, `library`, `settings`. Each keeps its own state when you switch.
