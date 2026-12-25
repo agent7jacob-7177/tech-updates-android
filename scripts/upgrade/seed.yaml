@@ -1,0 +1,63 @@
+# Run by scripts/upgrade-check.sh on the old build: teach For you with three stories, save one story, read one.
+appId: com.code7.techupdates
+---
+- runFlow: ../../.maestro/subflows/fresh-start.yaml
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+# Open three stories (the list does not reorder while it is on screen).
+- tapOn:
+    id: "foryou-item-0"
+- extendedWaitUntil:
+    visible:
+      id: "reader-back"
+    timeout: 60000
+- tapOn:
+    id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-1"
+    timeout: 30000
+- tapOn:
+    id: "foryou-item-1"
+- extendedWaitUntil:
+    visible:
+      id: "reader-back"
+    timeout: 60000
+- tapOn:
+    id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-2"
+    timeout: 30000
+- tapOn:
+    id: "foryou-item-2"
+- extendedWaitUntil:
+    visible:
+      id: "reader-back"
+    timeout: 60000
+- tapOn:
+    id: "reader-back"
+
+# Save one and mark one read from News.
+- tapOn:
+    id: "nav-news"
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- tapOn:
+    id: "news-item-0-save"
+- swipe:
+    from:
+      id: "news-item-1"
+    direction: LEFT
+- waitForAnimationToEnd
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible: "Ranking is on"
+    timeout: 60000

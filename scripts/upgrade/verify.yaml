@@ -1,0 +1,41 @@
+# Run by scripts/upgrade-check.sh on the new build installed over the old one: nothing is cleared here.
+# LATER and READ are the titles the old build stored, escaped for Maestro's regular expressions.
+appId: com.code7.techupdates
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-later"
+- assertVisible: ".*${LATER}.*"
+- takeScreenshot: upgrade-read-later
+- tapOn:
+    id: "library-tab-read"
+- assertVisible: ".*${READ}.*"
+- takeScreenshot: upgrade-read
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible: "Ranking is on"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+- takeScreenshot: upgrade-for-you
+# The new build's own screen opens on the migrated database.
+- tapOn:
+    id: "nav-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-sources"
+- tapOn:
+    id: "settings-sources"
+- extendedWaitUntil:
+    visible:
+      id: "source-hn"
+    timeout: 20000

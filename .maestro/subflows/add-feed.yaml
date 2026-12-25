@@ -1,0 +1,28 @@
+# On the Sources screen: adds the test feed (.maestro/feed/feed.xml, read over https) as a website of the user's.
+# It ends on Sources with the site on. The default address is pinned to the commit that wrote the file, so it
+# works on any branch; give -e FEED_URL=... to read another one (a change to the file needs a new address here).
+appId: com.code7.techupdates
+env:
+  FEED_URL: ${FEED_URL || "https://raw.githubusercontent.com/agent7jacob-7177/tech-updates-android/51d0a236a7b5e24d24a4170985ed9a2102460f66/.maestro/feed/feed.xml"}
+---
+- scrollUntilVisible:
+    element:
+      id: "sources-add"
+- tapOn:
+    id: "sources-add"
+- tapOn:
+    id: "add-source-address"
+- inputText: ${FEED_URL}
+- tapOn:
+    id: "add-source-find"
+- extendedWaitUntil:
+    visible:
+      id: "add-source-confirm"
+    timeout: 60000
+- assertVisible: ".*Paper lighthouse learns to blink twice.*"
+- tapOn:
+    id: "add-source-confirm"
+- extendedWaitUntil:
+    visible:
+      id: "source-menu-c-.*"
+    timeout: 20000

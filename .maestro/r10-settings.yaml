@@ -63,9 +63,13 @@ tags:
     enabled: true
 
 # Background downloads off disables "Also on mobile data"; back on, and mobile data on.
+# To the row below it: since the News section (Sources) one screen no longer holds both on a phone.
 - scrollUntilVisible:
     element:
-      id: "settings-background-download"
+      id: "settings-mobile-data"
+# A tap while the list still settles only stops it (iOS).
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "settings-background-download"
 - assertVisible:
@@ -87,8 +91,13 @@ tags:
     element:
       id: "settings-theme-dark"
     direction: UP
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "settings-theme-dark"
+- assertVisible:
+    id: "settings-theme-dark"
+    selected: true
 
 # "Contact us" in the top bar brings the address on screen (the links leave the app, so they are not tapped).
 # Last step before the restart: scrolling back up leaves the theme buttons under the top bar, where iOS still

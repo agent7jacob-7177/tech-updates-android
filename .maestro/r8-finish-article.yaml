@@ -42,6 +42,19 @@ tags:
           visible: "Reading progress"
           timeout: 60000
       - assertNotVisible: "Couldn't fetch the article text.*"
+# An article of 10 minutes or more has too many screens for the flicks below: take a later story.
+- runFlow:
+    file: subflows/skip-long-article.yaml
+    env:
+      INDEX: "2"
+- runFlow:
+    file: subflows/skip-long-article.yaml
+    env:
+      INDEX: "3"
+- runFlow:
+    file: subflows/skip-long-article.yaml
+    env:
+      INDEX: "4"
 # A plain wait: the text is never on screen, so this only runs out its timeout.
 - extendedWaitUntil:
     visible: "never shown, just waiting"
@@ -68,7 +81,26 @@ tags:
             - evalScript: ${output.finished = 'yes'}
 - assertTrue: ${output.finished == 'yes'}
 
-# Pull up past the end and let go: the story is marked read and the reader closes.
+# iOS: the tap on Undo stops the flick when the last line shows, a little above the very end. Go there in drags too
+# short to pull the reader shut, and undo the Finished note they bring back (it stays up there, see -slowMessages).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          times: 4
+          commands:
+            - swipe:
+                start: "50%, 60%"
+                end: "50%, 52%"
+                duration: 600
+      - tapOn:
+          text: "Undo"
+          optional: true
+# Pull up past the end and let go: the story is marked read and the reader closes. Only a drag that starts with the
+# article at rest at its end pulls, so let the last flick settle.
+- waitForAnimationToEnd:
+    timeout: 5000
 - swipe:
     start: "50%, 85%"
     end: "50%, 25%"

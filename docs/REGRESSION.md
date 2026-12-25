@@ -43,7 +43,8 @@ unless a platform note says otherwise.
 All twelve journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r12-...`), one set
 for Android and iOS, plus three tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
 R6 to R12 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
-The tablet flows have not been run on a Mac yet. On iOS the flows start the app with `-slowMessages true`, which keeps
+The Sources flows (`s1-...` to `s5-...`, `tablet-sources`) are described under [Sources](#sources-s1-to-s5).
+On iOS the flows start the app with `-slowMessages true`, which keeps
 messages with an Undo button up for a minute: Maestro needs about 10 s to read the screen there, a message normally lasts 4 s.
 A full iOS run takes about an hour.
 
@@ -133,8 +134,7 @@ What the flows leave to a manual run:
 - R12: the scheduled run (`cmd jobscheduler run`, or the iOS launch simulation), the "at most 30, none for read stories
   or self posts" limit, that Wi-Fi-only really skips mobile data, and reading the downloaded stories offline. The flow only
   checks the two switches, their dependency and that they survive a restart.
-- Tablet: that the column is at most 840 dp (720 dp for the reader) is left to the `tablet_*` goldens; iPad is not covered
-  (no iPad run); the iPad share popover is manual.
+- Tablet: that the column is at most 840 dp (720 dp for the reader) is left to the `tablet_*` goldens; the iPad share popover is manual.
 - Haptics, system Back on every screen and swipes at the screen edges.
 
 **Test ids.** `Modifier.testTag` in `shared/` is the resource id on Android and the accessibility identifier
@@ -498,6 +498,36 @@ switch has no effect.
 **Covered by**
 - `ArticlePrefetcherTest.*`; `PrefetchWorkerTest.*`; `BackgroundFetchSchedulerTest.*`
 - Not covered: a real scheduled run on either platform; the iOS scheduler has no tests
+
+## Sources (S1 to S5)
+
+docs/SOURCES_PLAN.md. All are tagged `full`; `tablet-sources` is tagged `tablet`.
+
+| Flow | What it checks |
+|---|---|
+| `s1-switch-sites` | No My sites tab on a fresh install; a site off and on; Hacker News on and off in My sites (live) |
+| `s2-open-on-site` | A feed story opens its own page in the in-app browser, and is then under Library > Read |
+| `s3-add-rename-remove` | Add a website, rename it (chip and rows), remove it |
+| `s4-no-feed` | "No feed found" for `agent7jacob.com`, with nothing to add |
+| `s5-hide-site` | Press and hold, hide a site (live), Show it again in Sources |
+| `tablet-sources` | The same menu and hiding in the wide window; a feed story clears the discussion panel |
+
+- The website the flows add is `.maestro/feed/feed.xml`, read over https from this repository: the app takes no
+  other addresses, so there is no local server. `subflows/add-feed.yaml` pins the commit that wrote the file;
+  `-e FEED_URL=...` reads another copy. Change the address there when the file changes.
+- `scripts/regression.sh android` switches Chrome's first-run page off before the run (emulators only).
+- A second refresh sending `If-None-Match`, and a 304 keeping the stories, is not a flow: the app refreshes at
+  most every 30 minutes. `ConditionalRefreshOkHttpTest` and `ConditionalRefreshDarwinTest` run the real engines
+  against a server in the test process.
+- **iOS, closing the in-app browser:** `s2-open-on-site` and `tablet-sources` tap the tabs after closing it. With
+  Safari's default transition the app reported its accessibility frames about 100 pt too far left afterwards (VoiceOver
+  hit the wrong tab), so `PlatformActions.ios.kt` presents the browser over the app instead. Keep it that way.
+
+**Upgrade check** (database 4 to 5, Android emulator): build `main` and the new branch on one machine, then
+`scripts/upgrade-check.sh main.apk new.apk --device <serial>`. It uninstalls the app, saves, reads and teaches
+with the old build (`scripts/upgrade/seed.yaml`), installs the new one over it, and compares Read later, Read and
+the learning tables row by row. iOS has no script: run the two flows by hand around `xcrun simctl install`, giving
+`verify.yaml` the saved and read titles as `-e LATER=... -e READ=...`.
 
 ## Automation gaps
 

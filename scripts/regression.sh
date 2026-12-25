@@ -71,6 +71,11 @@ if [ "$PLATFORM" = android ]; then
   # R11 opens a web reader link: without this Chrome takes it (the choice is lost when the app is uninstalled).
   adb ${DEVICE:+-s "$DEVICE"} shell pm set-app-links-user-selection --user 0 --package com.code7.techupdates true \
     agent7jacob-7177.github.io < /dev/null > /dev/null 2>&1 || true
+  # Feed stories open in Chrome, which on a fresh emulator stops at its first-run page: switch that off.
+  # Chrome reads this file only as the debug app, and only on emulator and userdebug images.
+  adb ${DEVICE:+-s "$DEVICE"} shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' \
+    > /data/local/tmp/chrome-command-line && am set-debug-app --persistent com.android.chrome \
+    && am force-stop com.android.chrome" < /dev/null > /dev/null 2>&1 || true
 fi
 
 # Warm-up: the first driver start is slow and flaky.

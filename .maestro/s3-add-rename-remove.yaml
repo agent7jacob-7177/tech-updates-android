@@ -1,0 +1,44 @@
+# S3. Add a website, rename it, remove it.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/open-sources.yaml
+- runFlow: subflows/add-feed.yaml
+
+- tapOn:
+    id: "source-menu-c-.*"
+- tapOn: "Rename"
+# The end of the field, so that everything is before the cursor. By its text: test ids do not reach Android dialogs.
+- tapOn:
+    text: "Maestro Test Feed"
+    point: "97%, 50%"
+- eraseText: 60
+- inputText: "My own site"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "My own site.*"
+    timeout: 10000
+- assertNotVisible: "Maestro Test Feed.*"
+# The new name is on the chip and the rows.
+- runFlow: subflows/sources-to-news.yaml
+- runFlow: subflows/open-my-sites.yaml
+- assertVisible: "My own site"
+- assertVisible: ".*Village clock adopts an open schedule · My own site · .*"
+- takeScreenshot: s3-renamed
+
+- runFlow: subflows/open-sources.yaml
+- tapOn:
+    id: "source-menu-c-.*"
+- tapOn: "Remove"
+- assertVisible: "Remove My own site\\?"
+- tapOn: "Remove"
+- extendedWaitUntil:
+    notVisible:
+      id: "source-menu-c-.*"
+    timeout: 10000
+- assertNotVisible: "My own site.*"
+- runFlow: subflows/sources-to-news.yaml
+- assertNotVisible:
+    id: "news-tab-my-sites"

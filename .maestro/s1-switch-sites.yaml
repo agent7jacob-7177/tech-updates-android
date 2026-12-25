@@ -1,0 +1,59 @@
+# S1. Switch a site off and on, see My sites; Hacker News on and off there (docs/SOURCES_PLAN.md).
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+# Nothing but Hacker News: no My sites tab.
+- assertNotVisible:
+    id: "news-tab-my-sites"
+
+- runFlow: subflows/open-sources.yaml
+- runFlow: subflows/add-feed.yaml
+- takeScreenshot: s1-sources
+
+# Off: the tab goes. On again: it is back.
+- tapOn:
+    text: "Maestro Test Feed.*"
+- runFlow: subflows/sources-to-news.yaml
+- assertNotVisible:
+    id: "news-tab-my-sites"
+- runFlow: subflows/open-sources.yaml
+- tapOn:
+    text: "Maestro Test Feed.*"
+- runFlow: subflows/sources-to-news.yaml
+- runFlow: subflows/open-my-sites.yaml
+- assertVisible: ".*Paper lighthouse learns to blink twice.*"
+- assertVisible: ".*Teapot compiler reaches version nine.*"
+# Hacker News starts off there.
+- assertNotVisible:
+    id: "news-source-hn"
+- takeScreenshot: s1-my-sites
+
+# Hacker News on (live front page).
+- runFlow: subflows/open-sources.yaml
+- tapOn:
+    id: "source-hn"
+- runFlow: subflows/sources-to-news.yaml
+- tapOn:
+    id: "news-tab-my-sites"
+- extendedWaitUntil:
+    visible:
+      id: "news-source-hn"
+    timeout: 20000
+- tapOn:
+    id: "news-source-hn"
+- extendedWaitUntil:
+    visible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    timeout: 60000
+- takeScreenshot: s1-my-sites-hn
+
+# And off again: the chip and its stories leave, the site's stay.
+- runFlow: subflows/open-sources.yaml
+- tapOn:
+    id: "source-hn"
+- runFlow: subflows/sources-to-news.yaml
+- runFlow: subflows/open-my-sites.yaml
+- assertNotVisible:
+    id: "news-source-hn"
+- assertNotVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"

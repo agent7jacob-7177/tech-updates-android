@@ -1,0 +1,7 @@
+# S5. Hide a site from the Hacker News lists and show it again (live stories).
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/hide-and-show.yaml

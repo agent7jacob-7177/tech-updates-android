@@ -13,6 +13,7 @@ import platform.Foundation.setValue
 import platform.SafariServices.SFSafariViewController
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
+import platform.UIKit.UIModalPresentationOverFullScreen
 import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
 
@@ -28,7 +29,11 @@ private class IosPlatformActions(
 ) : PlatformActions {
     override fun openInBrowser(url: String) {
         val nsUrl = safeUrl(url)?.let { NSURL.URLWithString(it) } ?: return
-        presenter().presentViewController(SFSafariViewController(uRL = nsUrl), animated = true, completion = null)
+        val browser = SFSafariViewController(uRL = nsUrl)
+        // The default transition pushes the app's own view aside. A list that changes meanwhile (the opened story is
+        // marked read) then reports its accessibility frames shifted, and VoiceOver acts on the wrong element.
+        browser.modalPresentationStyle = UIModalPresentationOverFullScreen
+        presenter().presentViewController(browser, animated = true, completion = null)
     }
 
     /** Hands the `mailto:` link to the system, which opens the Mail app (or does nothing without a mail account). */

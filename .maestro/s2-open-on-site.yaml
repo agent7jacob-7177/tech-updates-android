@@ -1,0 +1,51 @@
+# S2. A feed story opens on its publisher's site, and is then under Library > Read.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/open-sources.yaml
+- runFlow: subflows/add-feed.yaml
+- runFlow: subflows/sources-to-news.yaml
+- runFlow: subflows/open-my-sites.yaml
+
+- tapOn:
+    text: ".*Paper lighthouse learns to blink twice.*"
+# The in-app browser, on the story's own page (/support/, headed "Contact us"): no reader or discussion between.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "com.android.chrome:id/url_bar"
+            text: ".*agent7jacob\\.com.*"
+          timeout: 60000
+- extendedWaitUntil:
+    visible: "Contact us.*"
+    timeout: 60000
+- assertVisible: ".*agent7jacob\\.com.*"
+- assertNotVisible:
+    id: "reader-share"
+- takeScreenshot: s2-on-site
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Done|Close"
+
+- extendedWaitUntil:
+    visible:
+      id: "news-tab-my-sites"
+    timeout: 20000
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-read"
+- assertVisible: ".*Paper lighthouse learns to blink twice.*"
+- takeScreenshot: s2-library-read
