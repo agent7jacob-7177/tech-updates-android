@@ -2,6 +2,7 @@ package com.code7.techupdates.ui.settings
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.code7.techupdates.data.FakeSourceSettings
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
 import com.code7.techupdates.data.local.ImagePrefs
@@ -35,6 +36,7 @@ class SettingsViewModelTest {
     private val background = FakeBackgroundFetch()
     private val images = FakeImages()
     private val moderation = FakeModeration()
+    private val sources = FakeSourceSettings()
 
     private fun viewModel(dynamicSupported: Boolean = true) =
         SettingsViewModel(
@@ -45,6 +47,7 @@ class SettingsViewModelTest {
             moderation,
             dynamicSupported,
             versionLabel = "v1.2.3 (4)",
+            sources = sources,
         )
 
     private suspend fun ReceiveTurbine<SettingsUiState>.awaitUntil(

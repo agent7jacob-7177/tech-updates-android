@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.AppLinks
+import com.code7.techupdates.data.FakeSourceSettings
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
 import com.code7.techupdates.data.local.ImagePrefs
 import com.code7.techupdates.domain.Density
@@ -64,6 +65,7 @@ import com.code7.techupdates.resources.settings_theme_light
 import com.code7.techupdates.resources.settings_theme_system_short
 import com.code7.techupdates.resources.settings_unblock_description
 import com.code7.techupdates.resources.settings_version_footer
+import com.code7.techupdates.resources.sources_none_on
 import com.code7.techupdates.ui.comments.FakeModeration
 import com.code7.techupdates.ui.foryou.FakeLearnerData
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -97,6 +99,8 @@ class SettingsScreenTest {
     private val background = FakeBackgroundFetch()
     private val images = FakeImages()
     private val moderation = FakeModeration()
+    private val sources = FakeSourceSettings()
+    private var sourcesOpened = 0
 
     private fun viewModel(dynamicColorSupported: Boolean) =
         SettingsViewModel(
@@ -107,12 +111,13 @@ class SettingsScreenTest {
             moderation,
             dynamicColorSupported,
             versionLabel = "v1.2.3 (4)",
+            sources = sources,
         )
 
     private fun launch(dynamicColorSupported: Boolean = true) {
         val viewModel = viewModel(dynamicColorSupported)
         compose.setContent {
-            Code7Theme(dynamicColor = false) { SettingsRoute(viewModel) }
+            Code7Theme(dynamicColor = false) { SettingsRoute(viewModel, onOpenSources = { sourcesOpened++ }) }
         }
         compose.waitForIdle()
     }
@@ -125,6 +130,29 @@ class SettingsScreenTest {
         launch()
         compose.onNodeWithText(string(Res.string.nav_settings)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(Res.string.icon_back)).assertDoesNotExist()
+    }
+
+    @Test
+    fun sourcesRow_namesTheSourcesThatAreOn_andOpensThem() {
+        launch()
+        compose.onNodeWithTag("settings-sources").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("Hacker News").assertIsDisplayed()
+
+        runBlocking {
+            sources.setEnabled("lwn", true)
+            sources.setEnabled("nasa", true)
+        }
+        compose.awaitText("Hacker News, LWN, NASA")
+
+        compose.onNodeWithTag("settings-sources").performClick()
+        assertEquals(1, sourcesOpened)
+    }
+
+    @Test
+    fun sourcesRow_saysWhenNoneIsOn() {
+        runBlocking { sources.setEnabled("hn", false) }
+        launch()
+        compose.onNodeWithText(string(Res.string.sources_none_on)).assertIsDisplayed()
     }
 
     @Test
@@ -337,7 +365,7 @@ class SettingsScreenTest {
     @Test
     fun resetLearning_cancelKeepsModel() {
         launch()
-        compose.onNodeWithText(string(Res.string.settings_reset_row)).performClick()
+        compose.onNodeWithText(string(Res.string.settings_reset_row)).performScrollTo().performClick()
         compose.onNodeWithText(string(Res.string.settings_reset_message)).assertIsDisplayed()
         dialogButton(Res.string.settings_cancel).performClick()
         compose.onNodeWithText(string(Res.string.settings_reset_message)).assertDoesNotExist()
@@ -347,7 +375,7 @@ class SettingsScreenTest {
     @Test
     fun resetLearning_confirmResetsAndShowsSnackbar() {
         launch()
-        compose.onNodeWithText(string(Res.string.settings_reset_row)).performClick()
+        compose.onNodeWithText(string(Res.string.settings_reset_row)).performScrollTo().performClick()
         dialogButton(Res.string.settings_reset_confirm).performClick()
         compose.awaitText(string(Res.string.settings_reset_done))
         assertEquals(1, learner.resets)

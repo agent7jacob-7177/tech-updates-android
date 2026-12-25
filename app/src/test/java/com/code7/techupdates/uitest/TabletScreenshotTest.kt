@@ -180,7 +180,10 @@ abstract class TabletScreenshotBase(
         }
     protected val settingsScreen =
         @Composable {
-            SettingsScreen(SettingsUiState(isLoading = false, versionLabel = "v0.1.0 (1)"), SettingsActions())
+            SettingsScreen(
+                SettingsUiState(isLoading = false, versionLabel = "v0.1.0 (1)", sourceNames = listOf("Hacker News")),
+                SettingsActions(),
+            )
         }
     protected val newsSelection = SidebarSelection(Routes.NEWS, feed = FeedTab.TOP, topicId = "")
     protected val forYouSelection = SidebarSelection(Routes.FOR_YOU, topicId = "", topicTagPrefix = "foryou")
