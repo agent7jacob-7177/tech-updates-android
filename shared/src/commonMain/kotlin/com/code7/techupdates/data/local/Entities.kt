@@ -5,6 +5,7 @@ import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 
 /** A persisted copy of a story (JS `slim(h)`); the story id is the owning entity's key. */
@@ -16,8 +17,11 @@ data class StorySnapshot(
     @ColumnInfo(name = "num_comments") val numComments: Int,
     @ColumnInfo(name = "created_at") val createdAtEpochSec: Long,
     @ColumnInfo(name = "story_text") val storyText: String?,
+    /** `Story.sourceId`; rows saved before version 5 are all Hacker News. */
+    @ColumnInfo(name = "source_id", defaultValue = Source.HN_ID) val sourceId: String,
 ) {
-    fun toStory(id: String): Story = Story(id, title, url, author, points, numComments, createdAtEpochSec, storyText)
+    fun toStory(id: String): Story =
+        Story(id, title, url, author, points, numComments, createdAtEpochSec, storyText, sourceId)
 
     companion object {
         /** JS `slim` keeps at most this many characters of `story_text`. */
@@ -35,6 +39,7 @@ fun Story.toSnapshot(): StorySnapshot =
         numComments = numComments,
         createdAtEpochSec = createdAtEpochSec,
         storyText = storyText?.take(StorySnapshot.MAX_STORY_TEXT),
+        sourceId = sourceId,
     )
 
 /** JS `tu.lib.later[id] = { h, at }`. */
@@ -111,4 +116,45 @@ data class HiddenCommentEntity(
 data class BlockedAuthorEntity(
     @PrimaryKey val author: String,
     @ColumnInfo(name = "blocked_at") val blockedAt: Long,
+)
+
+/**
+ * What the device keeps about a source (docs/SOURCES_PLAN.md). A starter has a row only once it was switched
+ * or fetched, and takes its name and addresses from the catalogue. Times are epoch seconds.
+ */
+@Entity(tableName = "sources")
+data class SourceEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    @ColumnInfo(name = "site_url") val siteUrl: String,
+    @ColumnInfo(name = "feed_url") val feedUrl: String,
+    /** A `SourceKind` name. */
+    val kind: String,
+    val enabled: Boolean,
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+    /** The feed's `ETag`, sent back so an unchanged feed is not downloaded again. */
+    val etag: String? = null,
+    @ColumnInfo(name = "last_modified") val lastModified: String? = null,
+    @ColumnInfo(name = "last_attempt_at") val lastAttemptAt: Long? = null,
+    @ColumnInfo(name = "last_success_at") val lastSuccessAt: Long? = null,
+    /** The site is left alone until then (`Retry-After`). */
+    @ColumnInfo(name = "retry_after_until") val retryAfterUntil: Long? = null,
+)
+
+/** A stored feed story. [publishedAt] is epoch seconds. */
+@Entity(tableName = "feed_items", indices = [Index("source_id")])
+data class FeedItemEntity(
+    @PrimaryKey @ColumnInfo(name = "story_id") val storyId: String,
+    @ColumnInfo(name = "source_id") val sourceId: String,
+    val title: String,
+    val url: String,
+    val author: String,
+    @ColumnInfo(name = "published_at") val publishedAt: Long,
+)
+
+/** A site the user hid from the Hacker News lists. [hiddenAt] is epoch seconds. */
+@Entity(tableName = "hidden_sites")
+data class HiddenSiteEntity(
+    @PrimaryKey val domain: String,
+    @ColumnInfo(name = "hidden_at") val hiddenAt: Long,
 )
