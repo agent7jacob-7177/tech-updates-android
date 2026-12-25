@@ -1,0 +1,25 @@
+# In the reader (R8): when the open article takes 10 minutes or more, or has no text, open the story at INDEX instead.
+appId: com.code7.techupdates
+---
+- runFlow:
+    when:
+      visible: ".*\\b[1-9][0-9]+ min read.*|Couldn't fetch the article text.*"
+    commands:
+      - tapOn:
+          id: "reader-back"
+      - extendedWaitUntil:
+          visible:
+            id: "news-tab-top"
+          timeout: 15000
+      - copyTextFrom:
+          text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+          index: ${INDEX}
+      - runScript:
+          file: ../scripts/remember-title.js
+          env:
+            NAME: article
+      - tapOn:
+          text: ${output.article}
+      - extendedWaitUntil:
+          visible: "Reading progress"
+          timeout: 60000

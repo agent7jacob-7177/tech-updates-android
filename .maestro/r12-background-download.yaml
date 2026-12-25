@@ -12,6 +12,9 @@ tags:
       id: "settings-mobile-data"
     visibilityPercentage: 100
     timeout: 90000
+# A tap while the list still settles only stops it (iOS).
+- waitForAnimationToEnd:
+    timeout: 5000
 # Downloads are on after a fresh install, Wi-Fi only.
 - assertVisible:
     id: "settings-background-download"
@@ -39,6 +42,9 @@ tags:
       id: "settings-mobile-data"
     visibilityPercentage: 100
     timeout: 90000
+# A tap while the list still settles only stops it (iOS).
+- waitForAnimationToEnd:
+    timeout: 5000
 - assertVisible:
     id: "settings-background-download"
     checked: false

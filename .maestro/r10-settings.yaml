@@ -67,6 +67,9 @@ tags:
 - scrollUntilVisible:
     element:
       id: "settings-mobile-data"
+# A tap while the list still settles only stops it (iOS).
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "settings-background-download"
 - assertVisible:

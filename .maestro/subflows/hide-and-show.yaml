@@ -2,8 +2,21 @@
 appId: com.code7.techupdates
 ---
 # The first story that links to a site (self posts show news.ycombinator.com).
-- copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+# On iOS Maestro may pick a row lower down, half behind the bottom bar, so take one near the top there; on Android
+# the row's id and text are on different nodes.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - copyTextFrom:
+          text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - copyTextFrom:
+          id: "news-item-[0-3]"
+          text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
 - runScript: ../scripts/remember-site.js
 - longPressOn:
     text: ${output.hiddenTitle}
