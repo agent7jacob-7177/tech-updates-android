@@ -5,11 +5,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.code7.techupdates.data.Discovery
 import com.code7.techupdates.data.SourceStatus
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
+import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.ThemeMode
+import com.code7.techupdates.ui.sources.AddSourceActions
+import com.code7.techupdates.ui.sources.AddSourceScreen
+import com.code7.techupdates.ui.sources.AddSourceUiState
+import com.code7.techupdates.ui.sources.Lookup
 import com.code7.techupdates.ui.sources.SourceItem
 import com.code7.techupdates.ui.sources.SourcesActions
 import com.code7.techupdates.ui.sources.SourcesScreen
@@ -71,6 +77,26 @@ private val Trouble =
         nowEpochSec = Clock.NOW,
     )
 
+private val Preview =
+    Discovery.Found(
+        Added,
+        storyCount = 20,
+        latest =
+            listOf(4L, 20L, 26L).mapIndexed { index, hours ->
+                Story(
+                    id = "f:c-1:$index",
+                    title = "A headline long enough to need a second line of the preview card, number $index",
+                    url = "https://arstechnica.com/$index",
+                    author = "",
+                    points = 0,
+                    numComments = 0,
+                    createdAtEpochSec = Clock.NOW - hours * 3600,
+                    storyText = null,
+                    sourceId = "c-1",
+                )
+            },
+    )
+
 private val OPTIONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.00001F))
 
 abstract class SourcesScreenshotBase(
@@ -102,6 +128,49 @@ abstract class SourcesScreenshotBase(
             roborazziOptions = OPTIONS,
         )
     }
+}
+
+/** Mockups 3 and 4: "Add a website" with a preview, and without a feed. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [UiTestDevice.SDK], qualifiers = UiTestDevice.PHONE)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class AddSourceScreenshotTest {
+    @get:Rule(order = 0)
+    val deterministic = DeterministicUiRule()
+
+    @get:Rule(order = 1)
+    val compose = createComposeRule()
+
+    private fun capture(
+        name: String,
+        theme: ThemeMode,
+        address: String,
+        discovery: Discovery,
+    ) {
+        compose.setContent {
+            Code7Theme(darkTheme = theme == ThemeMode.DARK, dynamicColor = false) {
+                val state = AddSourceUiState(Lookup.Answer(discovery), nowEpochSec = Clock.NOW)
+                AddSourceScreen(state, AddSourceActions(), initialAddress = address)
+            }
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage(
+            filePath = "src/test/screenshots/add_source_${name}_${theme.id}.png",
+            roborazziOptions = OPTIONS,
+        )
+    }
+
+    private fun found(theme: ThemeMode) = capture("found", theme, "arstechnica.com", Preview)
+
+    private fun noFeed(theme: ThemeMode) = capture("no_feed", theme, "bloomberg.com", Discovery.NoFeed("bloomberg.com"))
+
+    @Test fun found_light() = found(ThemeMode.LIGHT)
+
+    @Test fun found_dark() = found(ThemeMode.DARK)
+
+    @Test fun noFeed_light() = noFeed(ThemeMode.LIGHT)
+
+    @Test fun noFeed_dark() = noFeed(ThemeMode.DARK)
 }
 
 @RunWith(AndroidJUnit4::class)

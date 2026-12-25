@@ -145,6 +145,8 @@ class SourcesScreenTest {
 
         source("lwn").performScrollTo().performClick()
         text(Res.string.sources_failing_since, "3h ago").assertExists()
+        compose.onNodeWithTag("source-warning-lwn", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("source-warning-eff", useUnmergedTree = true).assertDoesNotExist()
         source("nasa").performScrollTo().performClick()
         text(Res.string.sources_failing_never).assertExists()
     }

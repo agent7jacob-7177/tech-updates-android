@@ -17,10 +17,12 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
@@ -223,6 +225,13 @@ class NavigationTest {
         compose.awaitNoText(string(Res.string.nav_library))
         compose.onNodeWithTag("source-lwn").assertIsOff().performClick()
         compose.awaitNode(hasTestTag("source-lwn") and isOn())
+
+        compose.onNodeWithTag("sources-add").performScrollTo().performClick()
+        compose.awaitNode(hasTestTag("add-source-address"))
+        // Both screens have a back button while one replaces the other.
+        compose.awaitCondition { compose.onAllNodesWithTag("sources-add").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
+        compose.awaitCondition { compose.onAllNodesWithTag("add-source-address").fetchSemanticsNodes().isEmpty() }
 
         compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
         compose.awaitText("Hacker News, LWN")

@@ -22,6 +22,7 @@ import com.code7.techupdates.resources.ic_back
 import com.code7.techupdates.resources.icon_back
 import com.code7.techupdates.resources.sources_title
 import com.code7.techupdates.ui.common.AdaptiveContainer
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -31,14 +32,17 @@ private val TouchTarget = DpSize(width = 48.dp, height = 52.dp)
 /** Back and the screen's name. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SourcesTopBar(onBack: () -> Unit) {
+internal fun SourcesTopBar(
+    onBack: () -> Unit,
+    title: StringResource = Res.string.sources_title,
+) {
     val colors = MaterialTheme.colorScheme
     AdaptiveContainer { sideMargin ->
         TopAppBar(
             windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = sideMargin, right = sideMargin)),
             title = {
                 Text(
-                    stringResource(Res.string.sources_title),
+                    stringResource(title),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.onSurface,
                     modifier = Modifier.semantics { heading() },

@@ -31,6 +31,7 @@ import com.code7.techupdates.domain.domainOf
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_more
+import com.code7.techupdates.resources.ic_warning
 import com.code7.techupdates.resources.sources_about_conversation
 import com.code7.techupdates.resources.sources_about_eff
 import com.code7.techupdates.resources.sources_about_lobsters
@@ -70,7 +71,30 @@ internal fun SiteIcon(
     Favicon("https://icons.duckduckgo.com/ip3/$domain.ico", name, Modifier.size(IconSize))
 }
 
-/** The line under a source's name. */
+private fun SourceItem.isFailing() = source.enabled && status?.failing == true
+
+/** The line under a source's name; a failing one is in the error colour, after a warning icon. */
+@Composable
+private fun StatusLine(
+    item: SourceItem,
+    nowEpochSec: Long,
+) {
+    val failing = item.isFailing()
+    val color = MaterialTheme.colorScheme.run { if (failing) error else onSurfaceVariant }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (failing) {
+            Icon(
+                painterResource(Res.drawable.ic_warning),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.padding(top = 2.dp).size(13.dp).testTag("source-warning-${item.source.id}"),
+            )
+        }
+        Text(description(item, nowEpochSec), style = MaterialTheme.typography.bodySmall, color = color)
+    }
+}
+
+/** The text of [StatusLine]. */
 @Composable
 private fun description(
     item: SourceItem,
@@ -83,7 +107,7 @@ private fun description(
             stringResource(Res.string.sources_hn_off)
         }
 
-        source.enabled && status?.failing == true -> {
+        item.isFailing() && status != null -> {
             val worked = status.lastSuccessAtEpochSec
             if (worked == null) {
                 stringResource(Res.string.sources_failing_never)
@@ -129,11 +153,7 @@ internal fun SourceRow(
         SiteIcon(domainOf(source.siteUrl), source.name)
         Column(Modifier.weight(1f)) {
             Text(source.name, style = MaterialTheme.typography.titleSmall)
-            Text(
-                description(item, nowEpochSec),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            StatusLine(item, nowEpochSec)
         }
         if (source.kind == SourceKind.CUSTOM) SiteMenu(source.id, source.name, actions)
         Switch(checked = source.enabled, onCheckedChange = null)

@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.code7.techupdates.domain.cappedName
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.sources_cancel
 import com.code7.techupdates.resources.sources_remove
@@ -33,7 +34,7 @@ internal fun RenameDialog(
         text = {
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = cappedName(it) },
                 label = { Text(stringResource(Res.string.sources_rename_label)) },
                 singleLine = true,
                 modifier = Modifier.testTag("source-name"),

@@ -85,12 +85,13 @@ class FeedApi(
         var step: Step = Step.Redirect(start, null)
         var requests = 0
         while (step is Step.Redirect && requests <= FeedLimits.MAX_REDIRECTS) {
+            val refused = refusalOf(step.to)
             step =
-                if (step.to.startsWith("https://", ignoreCase = true) && domainOf(step.to).isNotEmpty()) {
+                if (refused == null) {
                     requests++
                     fetchOnce(step.to, validators)
                 } else {
-                    Step.Done(FeedResponse.Failed(FeedFailure.NOT_HTTPS, step.status))
+                    Step.Done(FeedResponse.Failed(refused, step.status))
                 }
         }
         return when (step) {
@@ -98,6 +99,14 @@ class FeedApi(
             is Step.Redirect -> FeedResponse.Failed(FeedFailure.HTTP_STATUS, step.status)
         }
     }
+
+    /** Why [url] is not asked, or null when it may be. */
+    private fun refusalOf(url: String): FeedFailure? =
+        when {
+            !url.startsWith("https://", ignoreCase = true) || domainOf(url).isEmpty() -> FeedFailure.NOT_HTTPS
+            !isPublicHost(hostOf(url)) -> FeedFailure.NOT_PUBLIC
+            else -> null
+        }
 
     private suspend fun fetchOnce(
         url: String,
@@ -140,9 +149,11 @@ class FeedApi(
 
     private fun error(response: HttpResponse): FeedResponse {
         val status = response.status.value
-        val retryAfter = response.headers[HttpHeaders.RetryAfter]?.trim()
-        return if (status == HttpStatusCode.TooManyRequests.value || (status >= FIRST_ERROR && retryAfter != null)) {
-            FeedResponse.RateLimited(retryAfter?.let { retryAfterSeconds(it, nowEpochSec()) })
+        val wait = response.headers[HttpHeaders.RetryAfter]?.trim()?.let { retryAfterSeconds(it, nowEpochSec()) }
+        // Some sites refuse with a 403 and "Retry-After: 0": that is a refusal, not a request to wait.
+        val asksToWait = status >= FIRST_ERROR && wait != null && wait > 0
+        return if (status == HttpStatusCode.TooManyRequests.value || asksToWait) {
+            FeedResponse.RateLimited(wait)
         } else {
             FeedResponse.Failed(FeedFailure.HTTP_STATUS, status)
         }
