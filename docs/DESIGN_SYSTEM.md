@@ -116,6 +116,29 @@ Every screen uses these. Do not restyle them inside a screen.
 | `Motion.kt` | `rememberReduceMotion()`, `Modifier.riseIn(index)` | |
 | `HeroImage.kt` | `LocalHeroImages`, `HeroImages(source, allowed)`, `rememberHeroImage(articleUrl): HeroImageState` | Preview picture lookup for screens. `None` when the local is not provided, images are not allowed or the URL is null; else the remembered answer, then the lookup (cancelled when the caller leaves). The list reuses it. |
 
+## Sources
+
+Visual spec: `docs/design/sources/main.html` (`?only=N`), approved; product rules in `docs/SOURCES_PLAN.md`. Same
+tokens, type and components as above; no new colours and no publisher logos (site icons come from `Favicon`).
+
+| `?only=` | What | Task |
+|---|---|---|
+| 0 | Settings: a "Sources" card under a "News" section label, at the top; the line under it names the sources that are on | S5 |
+| 1, 4 | Sources screen: "Main source" (Hacker News), "More sites" (starters), "Your websites" (with a menu: rename, remove), "Add a website", the note that stories open on the site, "Hidden on Hacker News" with a "Show" text button per domain | S5 |
+| 2 | Add a website: address field, "Feed found" preview (name, host, story count, 3 latest titles with age), one primary button "Add <name>" | S7 |
+| 3 | No feed found: field outlined in `hot`, plain explanation, two numbered things to try, "Try again" | S7 |
+| 5, 6 | News tab "My sites" (dark, light): chips "All" and one per source that is on, then the list, newest first | S6 |
+| 7 | Long press on a Hacker News story: bottom sheet with Read later, Share, "Hide stories from <domain>" ("Undo any time in Settings, Sources") | S8 |
+
+- Source rows: site icon, name (14sp/600), description (`onSurfaceVariant`), switch at the end; 11dp between icon and
+  text, at least 48dp high, one toggle for accessibility. A failing source's description says when it last worked.
+- Source chips are `TopicChips` styling (selected inverted); the tab is a fourth `SegmentedControl` segment, shown only
+  while `showsMySites()`.
+- Feed rows are `StoryRow` with the source's name in the source line (topic tag as usual), and a meta line of age,
+  "opens on site" and author (omitted when empty). No points, comments, comments button, heat bar, rank or picture.
+  Hacker News rows in My sites are unchanged.
+- Hiding a site is also a custom accessibility action of the row, like the swipe actions.
+
 ## Wide windows
 
 iPad, Android tablets and landscape keep one centred column (`ui/common/ContentWidth.kt`): lists, bars

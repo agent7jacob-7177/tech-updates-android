@@ -59,6 +59,27 @@ class PageSnapshotsTest {
         }
 
     @Test
+    fun aPageSavedBeforeSourceIds_stillLoads() =
+        runTest {
+            dir.mkdirs()
+            File(dir, "top_all.json").writeText(
+                """{"stories":[{"id":"1","title":"Placeholder","url":"https://example.com/1","author":"pg",""" +
+                    """"points":10,"numComments":3,"createdAtEpochSec":1000}],"nbPages":3,"fetchedAtEpochSec":500}""",
+            )
+            val story = snapshots.load(FeedQuery(FeedType.TOP))?.stories?.single()
+            assertEquals("1", story?.id)
+            assertEquals("hn", story?.sourceId)
+        }
+
+    @Test
+    fun theSourceId_isKept() =
+        runTest {
+            val other = page.copy(stories = listOf(prefetchStory("1").copy(sourceId = "lwn")))
+            snapshots.save(FeedQuery(FeedType.TOP), other)
+            assertEquals(other, snapshots.load(FeedQuery(FeedType.TOP)))
+        }
+
+    @Test
     fun repository_opensFromTheSavedCopyWhenOffline() =
         runTest {
             var failing = false

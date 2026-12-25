@@ -114,7 +114,8 @@ final class DemoWorld: @unchecked Sendable {
                 points: Int32($0.points),
                 numComments: Int32($0.comments),
                 createdAtEpochSec: Int64($0.createdAt),
-                storyText: nil
+                storyText: nil,
+                sourceId: "hn"
             )
         }
     }
