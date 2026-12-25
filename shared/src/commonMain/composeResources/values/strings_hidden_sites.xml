@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Press and hold on a story: the menu, and the screen reader action that opens it -->
+    <string name="story_menu_open">Story options</string>
+    <!-- %1$s: a site, e.g. example.com -->
+    <string name="story_menu_hide">Hide stories from %1$s</string>
+    <string name="story_menu_hide_detail">Undo any time in Settings, Sources</string>
+</resources>

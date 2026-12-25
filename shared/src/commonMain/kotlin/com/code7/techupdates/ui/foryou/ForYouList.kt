@@ -42,6 +42,7 @@ import com.code7.techupdates.ui.components.StoryRow
 import com.code7.techupdates.ui.components.SwipeActions
 import com.code7.techupdates.ui.components.laterSwipeAction
 import com.code7.techupdates.ui.components.readSwipeAction
+import com.code7.techupdates.ui.components.rememberStoryMenu
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.discussion.KeepPickedRowVisible
 import com.code7.techupdates.ui.feed.FeedActions
@@ -75,6 +76,8 @@ fun ForYouList(
         )
     }
     val content = state.content
+    val cards = (content as? ForYouContent.Picks)?.cards.orEmpty()
+    val openMenu = rememberStoryMenu(cards, cardActions.onToggleLater, cardActions.onHideSite)
     if (content == ForYouContent.Loading) {
         SkeletonList(stringResource(Res.string.for_you_loading))
         return
@@ -100,7 +103,7 @@ fun ForYouList(
                     item(key = "status") { StatusLine(content, state.insights?.isReady == true, nowEpochSec) }
                     if (content.cards.isEmpty()) item(key = "empty") { EmptyPicks(allRead = content.hiddenCount > 0) }
                     itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
-                        PickRow(card, index, content, cardActions)
+                        PickRow(card, index, content, cardActions) { openMenu(card.story.id) }
                     }
                 }
 
@@ -125,6 +128,7 @@ private fun PickRow(
     index: Int,
     picks: ForYouContent.Picks,
     actions: FeedActions,
+    onLongPress: () -> Unit,
 ) {
     LaunchedEffect(card.story.id) {
         delay(FeedViewModel.IMPRESSION_DELAY_MS)
@@ -145,6 +149,7 @@ private fun PickRow(
             modifier = Modifier.riseIn(index),
             rank = index + 1,
             testId = "foryou-item-$index",
+            onLongPress = onLongPress,
             maxPoints = picks.maxPoints,
         )
     }

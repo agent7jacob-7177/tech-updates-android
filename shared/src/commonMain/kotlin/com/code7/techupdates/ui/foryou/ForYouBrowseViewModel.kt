@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.AppGraph
+import com.code7.techupdates.data.HiddenSites
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
@@ -40,10 +41,12 @@ data class ForYouBrowse(
  * The "For you" screen's search, topic chips and card actions, which work like the feed's; the picks
  * themselves come from [ForYouViewModel]. The search and topic survive process death.
  */
+@Suppress("TooManyFunctions") // one entry point per user action
 class ForYouBrowseViewModel(
     private val library: ReaderLibrary,
     private val learner: LearnerStore,
     private val savedState: SavedStateHandle = SavedStateHandle(),
+    private val hiddenSites: HiddenSites? = null,
 ) : ViewModel() {
     private val searchText = savedState.getStateFlow(KEY_SEARCH, "")
     private val topicId = savedState.getStateFlow(KEY_TOPIC, "")
@@ -73,6 +76,11 @@ class ForYouBrowseViewModel(
 
     fun onSearchTextChange(text: String) {
         savedState[KEY_SEARCH] = text
+    }
+
+    /** Takes [domain] and its subdomains out of the Hacker News picks. */
+    fun hideSite(domain: String) {
+        viewModelScope.launch { hiddenSites?.hide(domain) }
     }
 
     fun selectTopic(topicId: String) {
@@ -137,6 +145,7 @@ class ForYouBrowseViewModel(
                         library = container.libraryRepository,
                         learner = container.learnerStore,
                         savedState = createSavedStateHandle(),
+                        hiddenSites = container.hiddenSites,
                     )
                 }
             }

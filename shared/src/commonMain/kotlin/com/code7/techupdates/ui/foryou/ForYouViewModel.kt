@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -88,8 +89,14 @@ class ForYouViewModel(
     private var loadJob: Job? = null
 
     val uiState: StateFlow<ForYouUiState> =
-        combine(state, library.laterIds(), library.readIds(), sourceSettings.byId()) { s, later, read, sources ->
-            s.toUi(later, read, sources)
+        combine(
+            state,
+            library.laterIds(),
+            library.readIds(),
+            sourceSettings.byId(),
+            hiddenSites?.hidden ?: flowOf(emptyList()),
+        ) { s, later, read, sources, hidden ->
+            s.toUi(later, read, sources, hidden)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ForYouUiState())
 
     init {
@@ -159,7 +166,11 @@ class ForYouViewModel(
                 .orEmpty()
         val pool =
             fetchPool(forYouRequests(interests, nowEpochSec()))
-                .let { all -> all.filterNot { isOnHiddenSite(it.url, hidden) }.withFeedStories(feedStories) }
+                .let { all ->
+                    all
+                        .filterNot { isOnHiddenSite(it.url, hidden) }
+                        .withFeedStories(feedStories, nowEpochSec() - FEED_MAX_AGE_SEC)
+                }
         // Read again: signals may have arrived while fetching.
         val data = learner.snapshot()
         val ready = data.positives >= Ranking.MIN_SIGNALS
@@ -194,6 +205,7 @@ class ForYouViewModel(
         later: Set<String>,
         read: Set<String>,
         sources: Map<String, Source>,
+        hidden: List<String>,
     ): ForYouUiState {
         val shown =
             when (content) {
@@ -206,14 +218,17 @@ class ForYouViewModel(
                 }
 
                 is Content.Loaded -> {
-                    val visible = content.picks.filter { it.value.id !in read }
+                    // A site hidden from the list on screen leaves it at once, without a new ranking.
+                    val listed =
+                        content.picks.filterNot { it.value.isHackerNews && isOnHiddenSite(it.value.url, hidden) }
+                    val visible = listed.filter { it.value.id !in read }
                     ForYouContent.Picks(
                         cards =
                             visible.map {
                                 val story = it.value
                                 story.toCard(story.id in later, sources[story.sourceId]).copy(why = it.why)
                             },
-                        hiddenCount = content.picks.size - visible.size,
+                        hiddenCount = listed.size - visible.size,
                         updatedAtEpochSec = content.at,
                     )
                 }
@@ -226,6 +241,9 @@ class ForYouViewModel(
 
         /** Learned interests that get their own candidate search. */
         const val QUERY_INTERESTS = 4
+
+        /** An older feed story is no candidate: it has no points to weigh against its age. */
+        const val FEED_MAX_AGE_SEC = 14 * 24 * 60 * 60L
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val MILLIS_PER_SECOND = 1000L
 
@@ -246,19 +264,24 @@ class ForYouViewModel(
     }
 }
 
-/** This Hacker News pool and then the feed stories at other addresses, newest first. */
-private suspend fun List<Story>.withFeedStories(source: FeedStories?): List<Story> {
+/** This Hacker News pool and then the feed stories from [since] on at other addresses, newest first. */
+private suspend fun List<Story>.withFeedStories(
+    source: FeedStories?,
+    since: Long,
+): List<Story> {
     // The Hacker News front page of "My sites" is left out: the pool has its own.
     val feeds =
         source
             ?.stories
             ?.first()
             .orEmpty()
-            .filter { it.opensOnSite }
+            .filter { it.opensOnSite && it.createdAtEpochSec >= since }
     if (feeds.isEmpty()) return this
     val listed = mapNotNullTo(HashSet()) { story -> story.url?.let(::addressKey) }
     return this + feeds.filterNot { story -> story.url?.let(::addressKey) in listed }
 }
+
+private val Story.isHackerNews: Boolean get() = !opensOnSite
 
 private val Story.rankingPoints: Int get() = if (opensOnSite) Source.FEED_NEUTRAL_POINTS else points
 

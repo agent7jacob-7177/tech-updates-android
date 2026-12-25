@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -23,12 +24,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.code7.techupdates.data.FakeHiddenSites
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.card_read_later
 import com.code7.techupdates.resources.feed_saved_later
 import com.code7.techupdates.resources.feed_search_close
 import com.code7.techupdates.resources.feed_search_open
 import com.code7.techupdates.resources.feed_undo
+import com.code7.techupdates.resources.story_menu_hide_detail
 import com.code7.techupdates.resources.swipe_mark_read
 import com.code7.techupdates.resources.swipe_marked_read
 import com.code7.techupdates.resources.swipe_read_later
@@ -69,6 +72,8 @@ class ForYouScreenTest {
     private val openedStories = mutableListOf<String>()
     private val openedComments = mutableListOf<String>()
 
+    private val hidden = FakeHiddenSites()
+
     private fun launch() {
         val stories = listOf(story("1", RUST), story("2", BROWSER))
         val picks =
@@ -77,8 +82,9 @@ class ForYouScreenTest {
                 library = library,
                 learner = learner,
                 computeDispatcher = Dispatchers.Main,
+                hiddenSites = hidden,
             )
-        val browse = ForYouBrowseViewModel(library, learner)
+        val browse = ForYouBrowseViewModel(library, learner, hiddenSites = hidden)
         compose.setContent {
             Code7Theme(dynamicColor = false) {
                 ForYouRoute(
@@ -140,6 +146,18 @@ class ForYouScreenTest {
         assertEquals(1, library.later.value.size)
         compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitCondition { library.later.value.isEmpty() }
+    }
+
+    @Test
+    fun pressAndHold_hidesTheSite() {
+        launch()
+        compose.onNodeWithText(RUST).performTouchInput { longClick() }
+        compose.awaitText(string(Res.string.story_menu_hide_detail))
+        compose.onNodeWithText(string(Res.string.story_menu_hide_detail)).performClick()
+
+        compose.awaitNoText(RUST)
+        assertEquals(listOf("example.com"), hidden.hidden.value)
+        assertEquals(emptyList<String>(), openedStories)
     }
 
     @Test

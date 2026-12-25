@@ -7,4 +7,7 @@ import androidx.compose.ui.Modifier
  * over it (see [StoryRow]). Android's hit testing already behaves as designed and is left alone (no-op there);
  * on iOS the title is raised above that target.
  */
-internal expect fun Modifier.opensStory(onOpen: () -> Unit): Modifier
+internal expect fun Modifier.opensStory(
+    onOpen: () -> Unit,
+    onLongPress: (() -> Unit)? = null,
+): Modifier
