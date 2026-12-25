@@ -178,7 +178,8 @@ and dates, but:
 - DOCTYPEs are skipped unread.
 - Encodings: UTF-8, UTF-16, windows-1252 (also for ISO-8859-1 and ASCII); anything else is read as UTF-8.
 - A field is cut at 4096 characters, more than 256 nested elements is not a feed, and at most 100 namespace prefixes
-  are kept. No regex with two unbounded repeats on feed text: feeds are untrusted, and it can hang on a small one.
+  are kept. No regex with two unbounded repeats on feed text: feeds are untrusted, and it can hang on a small one. No look-behind either:
+  Kotlin/Native rescans the text for each match (4,000 attributes took 33 s on the iOS simulator, 4 ms on the JVM).
 - All entries are returned in feed order; keeping the 50 newest is the repository's job.
 
 Repository side, `data/Sources.kt`:

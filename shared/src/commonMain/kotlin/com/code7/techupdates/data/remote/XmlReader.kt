@@ -21,8 +21,42 @@ internal sealed interface XmlToken {
     }
 }
 
-// The look-behind lets a name start only once, so a huge tag without values is not scanned over and over.
-private val Attribute = Regex("""(?<![^\s=/"'])([^\s=/"']+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
+/**
+ * The `name="value"` pairs of a tag from index [from]; anything else in it is skipped. Scanned by hand: a regex with
+ * a look-behind does this in linear time on the JVM, but rescans the tag for every attribute on Kotlin/Native.
+ */
+private fun attributesOf(
+    tag: String,
+    from: Int,
+): Map<String, String> {
+    val found = LinkedHashMap<String, String>()
+    var at = from
+    while (at < tag.length) {
+        val nameEnd = tag.skipFrom(at) { !it.isWhitespace() && it !in "=/\"'" }
+        val equals = if (nameEnd > at) tag.skipFrom(nameEnd) { it.isWhitespace() } else -1
+        val open = if (tag.getOrNull(equals) == '=') tag.skipFrom(equals + 1) { it.isWhitespace() } else -1
+        val quote = tag.getOrNull(open)?.takeIf { it == '"' || it == '\'' }
+        val close = if (quote == null) -1 else tag.indexOf(quote, open + 1)
+        at =
+            if (close < 0) {
+                maxOf(nameEnd, at + 1)
+            } else {
+                found[tag.substring(at, nameEnd)] = decodeFeedEntities(tag.substring(open + 1, close))
+                close + 1
+            }
+    }
+    return found
+}
+
+/** The first index at or after [start] whose character is not [skipped]. */
+private inline fun String.skipFrom(
+    start: Int,
+    skipped: (Char) -> Boolean,
+): Int {
+    var at = start
+    while (at < length && skipped(this[at])) at++
+    return at
+}
 
 /**
  * A forward-only, lenient XML tokenizer for feeds. Comments, processing instructions and the whole DOCTYPE
@@ -119,12 +153,7 @@ internal class XmlReader(
         val inner = xml.substring(pos + 1, if (selfClosing) close - 1 else close)
         pos = close + 1
         val name = inner.takeWhile { !it.isWhitespace() && it != '/' }
-        val attributes =
-            Attribute.findAll(inner, name.length).associate { match ->
-                val (key, double, single) = match.destructured
-                key to decodeFeedEntities(double.ifEmpty { single })
-            }
-        return XmlToken.Start(name, attributes, selfClosing)
+        return XmlToken.Start(name, attributesOf(inner, name.length), selfClosing)
     }
 
     /** Index of the `>` ending the tag at [pos], skipping quoted attribute values; -1 if there is none. */
