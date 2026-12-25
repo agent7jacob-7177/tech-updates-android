@@ -327,7 +327,7 @@ private val PreviewState =
         isLoading = false,
         themeMode = ThemeMode.DARK,
         versionLabel = "v0.1.0 (1)",
-        sourceNames = listOf("Hacker News"),
+        sourceNames = listOf("The Verge", "LWN"),
     )
 
 @Preview(name = "Light", showBackground = true)

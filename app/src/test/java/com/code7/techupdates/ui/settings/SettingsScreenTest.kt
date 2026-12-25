@@ -136,9 +136,10 @@ class SettingsScreenTest {
     fun sourcesRow_namesTheSourcesThatAreOn_andOpensThem() {
         launch()
         compose.onNodeWithTag("settings-sources").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithText("Hacker News").assertIsDisplayed()
+        compose.onNodeWithText(string(Res.string.sources_none_on)).assertIsDisplayed()
 
         runBlocking {
+            sources.setEnabled("hn", true)
             sources.setEnabled("lwn", true)
             sources.setEnabled("nasa", true)
         }
@@ -146,13 +147,6 @@ class SettingsScreenTest {
 
         compose.onNodeWithTag("settings-sources").performClick()
         assertEquals(1, sourcesOpened)
-    }
-
-    @Test
-    fun sourcesRow_saysWhenNoneIsOn() {
-        runBlocking { sources.setEnabled("hn", false) }
-        launch()
-        compose.onNodeWithText(string(Res.string.sources_none_on)).assertIsDisplayed()
     }
 
     @Test

@@ -138,6 +138,10 @@ are done; hiding a site (S8) is described below as planned.
   `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
   so it never changes.
 - `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off.
+- **Every source starts off**, `Source.HackerNews` too (task 2564): a `sources` row, written when the user flips a
+  switch, overrides the default, so a choice is kept. With none on, the Settings row says "Choose sites to follow".
+  The Hacker News row in Sources says whether its front page is mixed into My sites, waits for another site, or is
+  off. The default needs no database change.
 - `Story.sourceId` defaults to `hn`. A feed story has `points = 0`, `numComments = 0`, `storyText = null`,
   `url` = the entry's https link, `author` possibly "", and `createdAtEpochSec` = the entry's date, else the time it
   was first seen (kept on later refreshes).

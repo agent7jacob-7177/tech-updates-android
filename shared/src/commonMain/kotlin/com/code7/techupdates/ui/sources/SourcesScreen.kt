@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
+import com.code7.techupdates.domain.showsMySites
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.sources_add
 import com.code7.techupdates.resources.sources_note
@@ -123,8 +124,9 @@ private fun SourcesContent(
     state: SourcesUiState,
     actions: SourcesActions,
 ) {
+    val hasMySites = state.items.map { it.source }.showsMySites()
     val byKind = state.items.groupBy { it.source.kind }
-    SourceGroup(Res.string.sources_section_main, 0, byKind[SourceKind.HN], state.nowEpochSec, actions)
+    SourceGroup(Res.string.sources_section_main, 0, byKind[SourceKind.HN], state.nowEpochSec, actions, hasMySites)
     SourceGroup(Res.string.sources_section_more, 1, byKind[SourceKind.STARTER], state.nowEpochSec, actions)
     SourceGroup(Res.string.sources_section_yours, 2, byKind[SourceKind.CUSTOM], state.nowEpochSec, actions)
     actions.onAddWebsite?.let { AddWebsiteButton(it) }
@@ -145,13 +147,14 @@ private fun SourceGroup(
     items: List<SourceItem>?,
     nowEpochSec: Long,
     actions: SourcesActions,
+    hasMySites: Boolean = false,
 ) {
     if (items.isNullOrEmpty()) return
     SectionLabel(stringResource(title))
     SettingsCard(index) {
         items.forEachIndexed { position, item ->
             if (position > 0) CardDivider()
-            SourceRow(item, nowEpochSec, actions)
+            SourceRow(item, nowEpochSec, actions, hasMySites)
         }
     }
 }

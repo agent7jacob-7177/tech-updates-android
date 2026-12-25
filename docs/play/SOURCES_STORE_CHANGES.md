@@ -23,7 +23,7 @@ Gaps in the plan, for Jacob to decide:
 - **Dates.** Google asks news apps for a clear publication date. A feed entry with no date is shown with the time the app first saw it (`data/FeedRules.kt`, `feedItems`).
 - **Background setting's label.** Done (task 2562): the summary of "Download articles in the background" now says it also refreshes your sites' headlines. Turning it off also stops background feed refresh.
 - **In-app credits.** Done (task 2562): `settings_attribution` says headlines from other sites come from their public feeds and belong to those sites.
-- **Whether Hacker News starts on in My sites** is still open. No text below depends on it.
+- **Whether Hacker News starts on in My sites:** decided, off by default (task 2564). No text below depends on it.
 
 ## Facts the texts rest on (checked in the code)
 

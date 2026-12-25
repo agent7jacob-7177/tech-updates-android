@@ -40,13 +40,14 @@ class SourceTest {
         assertEquals(listOf("verge", "lobsters", "lwn", "eff", "conversation", "nasa"), starters.map { it.id })
         assertTrue(starters.all { !it.enabled && it.kind == SourceKind.STARTER })
         assertTrue(starters.all { it.siteUrl.startsWith("https://") && it.feedUrl.startsWith("https://") })
-        assertTrue(Source.HackerNews.enabled)
+        assertFalse(Source.HackerNews.enabled)
     }
 
     @Test
     fun mySites_needsAnotherSourceOn() {
         val atFirst = listOf(Source.HackerNews) + StarterSources.all
         assertFalse(atFirst.showsMySites())
+        assertFalse((atFirst + Source.HackerNews.copy(enabled = true)).showsMySites())
         assertTrue((atFirst + StarterSources.all.first().copy(enabled = true)).showsMySites())
     }
 }

@@ -27,8 +27,9 @@ import com.code7.techupdates.resources.icon_back
 import com.code7.techupdates.resources.sources_add
 import com.code7.techupdates.resources.sources_failing_never
 import com.code7.techupdates.resources.sources_failing_since
+import com.code7.techupdates.resources.sources_hn_alone
 import com.code7.techupdates.resources.sources_hn_off
-import com.code7.techupdates.resources.sources_hn_summary
+import com.code7.techupdates.resources.sources_hn_on
 import com.code7.techupdates.resources.sources_options
 import com.code7.techupdates.resources.sources_remove
 import com.code7.techupdates.resources.sources_rename
@@ -93,15 +94,15 @@ class SourcesScreenTest {
     }
 
     @Test
-    fun firstVisit_onlyHackerNewsIsOn() {
+    fun firstVisit_everySourceIsOff_andHackerNewsSaysWhatStays() {
         launch()
         heading(Res.string.sources_title)
         heading(Res.string.sources_section_main)
         heading(Res.string.sources_section_more)
         text(Res.string.sources_section_yours).assertDoesNotExist()
         text(Res.string.sources_section_hidden).assertDoesNotExist()
-        text(Res.string.sources_hn_summary).assertExists()
-        source("hn").assertIsOn()
+        text(Res.string.sources_hn_off).assertExists()
+        source("hn").assertIsOff()
         StarterSources.all.forEach { source(it.id).assertIsOff() }
     }
 
@@ -116,7 +117,7 @@ class SourcesScreenTest {
         source("lwn").performScrollTo().performClick()
         source("lwn").assertIsOn()
         assertEquals(
-            listOf("hn", "lwn"),
+            listOf("lwn"),
             settings.sources.value
                 .filter { it.enabled }
                 .map { it.id },
@@ -124,12 +125,20 @@ class SourcesScreenTest {
     }
 
     @Test
-    fun hackerNewsOff_saysWhatStays() {
+    fun hackerNewsOn_promisesMySitesOnlyWithAnotherSiteOn() {
         launch()
         source("hn").performClick()
-        source("hn").assertIsOff()
+        source("hn").assertIsOn()
+        text(Res.string.sources_hn_alone).assertExists()
+        text(Res.string.sources_hn_off).assertDoesNotExist()
+
+        source("lwn").performScrollTo().performClick()
+        text(Res.string.sources_hn_on).assertExists()
+        text(Res.string.sources_hn_alone).assertDoesNotExist()
+
+        source("hn").performScrollTo().performClick()
         text(Res.string.sources_hn_off).assertExists()
-        text(Res.string.sources_hn_summary).assertDoesNotExist()
+        text(Res.string.sources_hn_on).assertDoesNotExist()
     }
 
     @Test

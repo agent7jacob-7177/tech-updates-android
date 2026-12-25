@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -197,7 +198,7 @@ class FeedStoryRepositoryTest {
     @Test
     fun sourcesAreDueEvery30Minutes_andForceIgnoresThat() =
         runBlocking {
-            on(verge)
+            on(Source.HackerNews, verge)
             serve(verge, entry("v1"))
             repo.refresh()
             now += Times.HALF_HOUR - 1
@@ -299,7 +300,7 @@ class FeedStoryRepositoryTest {
                     Story("1", "hn-same", "https://example.com/same", "pg", 5, 2, Times.START - 500, null),
                     Story("2", "hn-hidden", "https://hidden.example/x", "pg", 5, 2, Times.START - 1, null),
                 )
-            on(verge, lobsters)
+            on(Source.HackerNews, verge, lobsters)
             serve(verge, entry("same"), entry("v1", Times.START - 150))
             serve(lobsters, entry("l1", Times.START - 200))
             repo.hide("WWW.Hidden.example")
@@ -316,11 +317,34 @@ class FeedStoryRepositoryTest {
         }
 
     @Test
+    fun hackerNewsStartsOff_andTheUsersChoiceIsKept() =
+        runBlocking {
+            frontPage.stories = listOf(Story("1", "front", null, "pg", 1, 0, Times.START, null))
+            on(verge)
+            serve(verge, entry("v1"))
+            repo.refresh()
+
+            assertEquals(listOf("v1"), titles())
+            assertEquals(0, frontPage.loads)
+
+            suspend fun hnIsOn() =
+                repository()
+                    .sources
+                    .first()
+                    .first { it.id == Source.HN_ID }
+                    .enabled
+            on(Source.HackerNews)
+            assertTrue(hnIsOn())
+            repo.setEnabled(Source.HN_ID, false)
+            assertFalse(hnIsOn())
+        }
+
+    @Test
     fun anOfflineFrontPageIsStillShown_butCountsAsFailed() =
         runBlocking {
             frontPage.stories = listOf(Story("1", "saved", null, "pg", 1, 0, Times.START, null))
             frontPage.offline = true
-            on(verge)
+            on(Source.HackerNews, verge)
             fail(verge)
 
             assertTrue(repo.refresh().isFailure)
@@ -330,7 +354,7 @@ class FeedStoryRepositoryTest {
     @Test
     fun aRefreshCancelledWhileTheFrontPageLoads_triesItAgain() =
         runBlocking {
-            on(verge)
+            on(Source.HackerNews, verge)
             frontPage.held = CompletableDeferred()
             val refresh = async(Dispatchers.Default) { repo.refresh() }
             while (frontPage.loads == 0) delay(1)
@@ -494,7 +518,7 @@ class FeedStoryRepositoryTest {
             val all = repo.sources.first()
 
             assertEquals(listOf("hn") + StarterSources.all.map { it.id } + custom.id + "c-2", all.map { it.id })
-            assertEquals(listOf("hn", "lwn", custom.id, "c-2"), all.filter { it.enabled }.map { it.id })
+            assertEquals(listOf("lwn", custom.id, "c-2"), all.filter { it.enabled }.map { it.id })
             assertNotNull(db.sourceDao().get("lwn"))
         }
 
