@@ -2,6 +2,7 @@ package com.code7.techupdates.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,6 +105,7 @@ fun StoryRow(
     maxPoints: Int = card.story.points,
     title: AnnotatedString = AnnotatedString(card.story.title),
     testId: String? = null,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val compact = LocalDensityMode.current == Density.COMPACT
     val verticalPadding = if (compact) 7.dp else 11.dp
@@ -112,7 +114,8 @@ fun StoryRow(
     val openLabel =
         stringResource(if (story.opensOnSite) Res.string.mysites_row_open else Res.string.story_row_open)
     val colors = MaterialTheme.colorScheme
-    val rowActions = LocalRowActions.current
+    val menu = menuSemantics(onLongPress)
+    val rowActions = LocalRowActions.current + listOfNotNull(menu?.action)
     // Only a list with the discussion panel beside it has a picked story; elsewhere the row has no selected state.
     val picked = isPicked(story.id)
     Column(modifier.fillMaxWidth().background(if (picked == true) colors.surfaceContainerHigh else colors.surface)) {
@@ -124,8 +127,12 @@ fun StoryRow(
                     if (testId != null) testTag = testId
                     if (rowActions.isNotEmpty()) customActions = rowActions
                     if (picked != null) selected = picked
-                }.clickable(onClickLabel = openLabel, onClick = onOpen)
-                .then(if (picked == true) Modifier.pickedIndicator(colors.primary) else Modifier)
+                }.combinedClickable(
+                    onClickLabel = openLabel,
+                    onLongClickLabel = menu?.label,
+                    onLongClick = onLongPress,
+                    onClick = onOpen,
+                ).then(if (picked == true) Modifier.pickedIndicator(colors.primary) else Modifier)
                 .padding(start = 16.dp),
         ) {
             if (rank != null) {
@@ -143,7 +150,7 @@ fun StoryRow(
                 nowEpochSec = nowEpochSec,
                 testId = testId,
                 modifier = Modifier.weight(1f),
-                actions = RowActions(onOpen, onOpenComments, onToggleLater),
+                actions = RowActions(onOpen, onOpenComments, onToggleLater, onLongPress),
             )
             if (compact) {
                 BookmarkToggle(
@@ -163,6 +170,7 @@ private class RowActions(
     val onOpen: () -> Unit,
     val onOpenComments: () -> Unit,
     val onToggleLater: () -> Unit,
+    val onLongPress: (() -> Unit)?,
 )
 
 /** Source line, title and why line (with the picture beside them in Comfortable), then the meta line. */
@@ -188,10 +196,10 @@ private fun StoryBody(
         modifier.padding(vertical = verticalPadding).then(if (compact) Modifier else Modifier.padding(end = 16.dp)),
     ) {
         if (compact) {
-            StoryText(card, title, compact = true, actions.onOpen)
+            StoryText(card, title, compact = true, actions)
         } else {
             Row {
-                StoryText(card, title, compact = false, actions.onOpen, Modifier.weight(1f))
+                StoryText(card, title, compact = false, actions, Modifier.weight(1f))
                 RowPictureSlot(picture, testId)
             }
         }
@@ -224,7 +232,7 @@ private fun StoryText(
     card: StoryCardUi,
     title: AnnotatedString,
     compact: Boolean,
-    onOpen: () -> Unit,
+    actions: RowActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
@@ -236,7 +244,7 @@ private fun StoryText(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = if (compact) 1 else RowText.COMFORTABLE_TITLE_LINES,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.opensStory(onOpen),
+            modifier = Modifier.opensStory(actions.onOpen, actions.onLongPress),
         )
         if (card.why.isNotEmpty()) WhyLine(card.why)
     }

@@ -2,6 +2,7 @@ package com.code7.techupdates.ui.feed
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.code7.techupdates.data.FakeHiddenSites
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
@@ -43,6 +44,33 @@ class FeedViewModelTest {
 
     private val FeedUiState.stories get() = content as FeedContent.Stories
     private val FeedContent.Stories.ids get() = cards.map { it.story.id }
+
+    // ---- hidden sites
+
+    @Test
+    fun hidingASite_takesItAndItsSubdomainsOffTopLatestAndThisWeek() =
+        runTest {
+            val urls = listOf("a.example", "blog.a.example", "b.example", "nota.example")
+            source.responses[0] =
+                Result.success(page("1").copy(stories = urls.map { story(it, url = "https://$it/x") }))
+            val hidden = FakeHiddenSites()
+            val vm = FeedViewModel(source, library, learner, FakeSettings(), { 2_000L }, hiddenSites = hidden)
+            vm.uiState.test {
+                assertEquals(urls, awaitStories().ids)
+
+                vm.hideSite("a.example")
+                val top = awaitUntil { (it.content as? FeedContent.Stories)?.cards?.size == 2 }.stories
+                assertEquals(listOf("b.example", "nota.example"), top.ids)
+                assertEquals(0, top.hiddenCount) // that count is for read stories
+
+                listOf(FeedTab.LATEST, FeedTab.WEEK).forEach { tab ->
+                    vm.selectTab(tab)
+                    val list = awaitUntil { it.tab == tab && it.content is FeedContent.Stories }.stories
+                    assertEquals(listOf("b.example", "nota.example"), list.ids)
+                }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 
     // ---- initial load / restore
 

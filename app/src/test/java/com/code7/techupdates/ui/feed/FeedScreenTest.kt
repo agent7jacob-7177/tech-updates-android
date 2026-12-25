@@ -22,6 +22,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.code7.techupdates.data.FakeHiddenSites
 import com.code7.techupdates.domain.FeedType
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.card_read_later
@@ -58,6 +60,8 @@ import com.code7.techupdates.resources.feed_tab_this_week
 import com.code7.techupdates.resources.feed_tab_top
 import com.code7.techupdates.resources.feed_undo
 import com.code7.techupdates.resources.nav_for_you
+import com.code7.techupdates.resources.story_menu_hide_detail
+import com.code7.techupdates.resources.story_menu_open
 import com.code7.techupdates.resources.swipe_mark_read
 import com.code7.techupdates.resources.swipe_marked_read
 import com.code7.techupdates.resources.swipe_read_later
@@ -100,8 +104,11 @@ class FeedScreenTest {
     private val settings = FakeSettings()
     private val opened = mutableListOf<String>()
 
+    private val hidden = FakeHiddenSites()
+
     private fun launch() {
-        val feed = FeedViewModel(source, library, FakeLearner(), settings, nowEpochSec = { NOW })
+        val feed =
+            FeedViewModel(source, library, FakeLearner(), settings, nowEpochSec = { NOW }, hiddenSites = hidden)
         compose.setContent {
             Code7Theme(dynamicColor = false) {
                 FeedRoute(
@@ -226,6 +233,27 @@ class FeedScreenTest {
         compose.awaitNoText("Story 2")
         compose.onNodeWithText(string(Res.string.feed_undo)).performClick()
         compose.awaitText("Story 2")
+    }
+
+    @Test
+    fun pressAndHold_hidesTheSite() {
+        launch()
+        compose.awaitText("Story 2")
+        compose.onNodeWithText("Story 2").performTouchInput { longClick() }
+        compose.awaitText(string(Res.string.story_menu_hide_detail))
+        compose.onNodeWithText(string(Res.string.story_menu_hide_detail)).performClick()
+
+        compose.awaitNoText("Story 2")
+        assertEquals(listOf("example.com"), hidden.hidden.value)
+        assertEquals(emptyList<String>(), opened)
+    }
+
+    @Test
+    fun theStoryMenu_isAlsoAnAccessibilityAction() {
+        launch()
+        compose.awaitText("Story 2")
+        compose.performCustomAction(row("Story 2"), string(Res.string.story_menu_open))
+        compose.awaitText(string(Res.string.story_menu_hide_detail))
     }
 
     @Test

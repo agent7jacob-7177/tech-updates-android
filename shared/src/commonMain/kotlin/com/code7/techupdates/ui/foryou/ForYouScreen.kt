@@ -105,6 +105,7 @@ fun ForYouRoute(
                 onOpenComments = { currentPanel?.onPick(it.id) ?: openComments(it.id) },
                 onToggleLater = browseViewModel::toggleLater,
                 onMarkRead = browseViewModel::markRead,
+                onHideSite = browseViewModel::hideSite,
             )
         }
     val snackbarHostState = remember { SnackbarHostState() }

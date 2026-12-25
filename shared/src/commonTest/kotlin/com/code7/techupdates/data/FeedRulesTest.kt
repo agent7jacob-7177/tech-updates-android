@@ -124,6 +124,15 @@ class FeedRulesTest {
     }
 
     @Test
+    fun hidingOneSiteLeavesOtherSitesAlone() {
+        val hidden = listOf("a.example")
+        assertTrue(isOnHiddenSite("https://a.example/x", hidden))
+        assertTrue(isOnHiddenSite("https://blog.a.example/x", hidden))
+        assertFalse(isOnHiddenSite("https://b.example/x", hidden))
+        assertFalse(isOnHiddenSite("https://nota.example/x", hidden))
+    }
+
+    @Test
     fun aHiddenSiteTakesItsSubdomainsButNotLookAlikes() {
         val hidden = listOf("example.com")
 

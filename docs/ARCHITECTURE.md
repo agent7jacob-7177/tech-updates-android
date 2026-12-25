@@ -155,6 +155,10 @@ are done; hiding a site (S8) is described below as planned.
 - **For you** (task 2491): the stored stories of the sources that are on join the Hacker News pool, each ranked as
   `FEED_NEUTRAL_POINTS`; one at the address of a pool story is left out. Loading For you fetches no feed. Hidden
   sites are left out of the Hacker News pool.
+  Feed stories older than 14 days are not candidates: they have no points to weigh against their age.
+- **Hide a site** (task 2490): a press and hold on a row in Top, Latest, This week or For you opens a menu (Read
+  later, Share, "Hide stories from <site>"; no hide item for feed stories and posts without a link). The stories leave
+  those lists and their search results at once. Read later and Read keep them. Settings, Sources shows the site again.
 - Hacker News switched off only leaves My sites; Top, Latest, This week, search and discussions do not change.
 
 ### Interfaces

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.AppGraph
 import com.code7.techupdates.data.FeedSource
 import com.code7.techupdates.data.FeedStories
+import com.code7.techupdates.data.HiddenSites
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.Page
 import com.code7.techupdates.data.ReadHow
@@ -15,6 +16,7 @@ import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.currentTimeMillis
+import com.code7.techupdates.data.isOnHiddenSite
 import com.code7.techupdates.data.local.FeedSettings
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.Story
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -50,6 +53,7 @@ class FeedViewModel(
     private val nowEpochSec: () -> Long = { currentTimeMillis() / MILLIS_PER_SECOND },
     feedStories: FeedStories? = null,
     sourceSettings: SourceSettings? = null,
+    private val hiddenSites: HiddenSites? = null,
 ) : ViewModel() {
     private enum class Status { LOADING, LOADED, ERROR }
 
@@ -84,8 +88,14 @@ class FeedViewModel(
     val uiEvents: Flow<FeedEvent> = events.receiveAsFlow()
 
     val uiState: StateFlow<FeedUiState> =
-        combine(state, mySites.state, laterIds, library.readIds()) { s, sites, later, read ->
-            s.toUi(sites, later, read)
+        combine(
+            state,
+            mySites.state,
+            laterIds,
+            library.readIds(),
+            hiddenSites?.hidden ?: flowOf(emptyList()),
+        ) { s, sites, later, read, hidden ->
+            s.toUi(sites, later, read, hidden)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FeedUiState())
 
     init {
@@ -109,6 +119,11 @@ class FeedViewModel(
 
     /** "My sites" is on screen: refresh what is due. */
     fun onMySitesShown() = mySites.refresh()
+
+    /** Takes [domain] and its subdomains out of the Hacker News lists. */
+    fun hideSite(domain: String) {
+        viewModelScope.launch { hiddenSites?.hide(domain) }
+    }
 
     fun selectSource(sourceId: String) = mySites.pick(sourceId)
 
@@ -269,10 +284,11 @@ class FeedViewModel(
         sites: MySitesState,
         later: Set<String>,
         read: Set<String>,
+        hidden: List<String>,
     ): FeedUiState {
         val onMySites = tab == FeedTab.MY_SITES
         val content =
-            if (onMySites) sites.content(query, later, read) else listContent(later, read)
+            if (onMySites) sites.content(query, later, read) else listContent(later, read, hidden)
         return FeedUiState(
             tab = tab,
             topicId = topicId,
@@ -289,6 +305,7 @@ class FeedViewModel(
     private fun State.listContent(
         later: Set<String>,
         read: Set<String>,
+        hidden: List<String>,
     ): FeedContent {
         val content =
             when (status) {
@@ -301,10 +318,11 @@ class FeedViewModel(
                 }
 
                 Status.LOADED -> {
-                    val visible = stories.filter { it.id !in read }
+                    val listed = stories.filterNot { isOnHiddenSite(it.url, hidden) }
+                    val visible = listed.filter { it.id !in read }
                     FeedContent.Stories(
                         cards = visible.map { it.toCard(it.id in later) },
-                        hiddenCount = stories.size - visible.size,
+                        hiddenCount = listed.size - visible.size,
                         showFeatured = query.isEmpty(),
                         canLoadMore = page + 1 < nbPages,
                         isAppending = appending,
@@ -334,6 +352,7 @@ class FeedViewModel(
                         settings = container.settings,
                         feedStories = container.feedStories,
                         sourceSettings = container.sourceSettings,
+                        hiddenSites = container.hiddenSites,
                     )
                 }
             }

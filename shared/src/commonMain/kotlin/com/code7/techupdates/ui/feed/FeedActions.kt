@@ -94,4 +94,6 @@ data class FeedActions(
     val onMarkRead: (Story) -> Unit = {},
     /** "My sites": a source chip ("" is "All"). */
     val onSelectSource: (String) -> Unit = {},
+    /** The press-and-hold menu: hide a site from the Hacker News lists. */
+    val onHideSite: (String) -> Unit = {},
 )

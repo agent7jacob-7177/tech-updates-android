@@ -243,7 +243,8 @@ class ForYouViewModelTest {
     private fun site(
         id: String,
         url: String,
-    ) = story(id, "Notes of a website", points = 0, url = url).copy(sourceId = verge.id)
+        at: Long = NOW,
+    ) = story(id, "Notes of a website", points = 0, url = url).copy(sourceId = verge.id, createdAtEpochSec = at)
 
     private fun TestScope.withFeeds(vararg feeds: Story): ForYouViewModel {
         val vm =
@@ -315,5 +316,49 @@ class ForYouViewModelTest {
             runCurrent()
 
             assertEquals(listOf("middling", "f:verge:1", "rust"), vm.ids)
+        }
+
+    @Test
+    fun feedStoriesOlderThan14Days_areNotCandidates() =
+        runTest {
+            val limit = NOW - ForYouViewModel.FEED_MAX_AGE_SEC
+            val vm =
+                withFeeds(
+                    site("f:verge:edge", "https://edge.test/a", at = limit),
+                    site("f:verge:old", "https://old.test/a", at = limit - 1),
+                )
+            vm.show(ForYouFilter())
+            runCurrent()
+
+            assertEquals(14 * 24 * 60 * 60L, ForYouViewModel.FEED_MAX_AGE_SEC)
+            assertTrue("f:verge:edge" in vm.ids)
+            assertTrue("f:verge:old" !in vm.ids)
+        }
+
+    @Test
+    fun hidingASite_takesItOffTheListOnScreen_withoutANewRanking() =
+        runTest {
+            val hidden = FakeHiddenSites()
+            val vm =
+                ForYouViewModel(
+                    source,
+                    library,
+                    learner,
+                    { NOW },
+                    main.dispatcher,
+                    ModelCache(main.dispatcher, ::trainModel),
+                    hiddenSites = hidden,
+                )
+            vm.uiState.launchIn(backgroundScope)
+            vm.show(ForYouFilter())
+            runCurrent()
+            val requests = source.requests.size
+
+            hidden.hide("news.test")
+            runCurrent()
+
+            assertEquals(listOf("middling", "rust"), vm.ids)
+            assertEquals(0, vm.picks.hiddenCount)
+            assertEquals(requests, source.requests.size)
         }
 }

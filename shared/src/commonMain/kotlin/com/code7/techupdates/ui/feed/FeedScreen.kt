@@ -58,6 +58,7 @@ import com.code7.techupdates.ui.components.SwipeActions
 import com.code7.techupdates.ui.components.TopicChips
 import com.code7.techupdates.ui.components.laterSwipeAction
 import com.code7.techupdates.ui.components.readSwipeAction
+import com.code7.techupdates.ui.components.rememberStoryMenu
 import com.code7.techupdates.ui.components.rememberSwipeActionsState
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
@@ -119,6 +120,7 @@ fun FeedRoute(
                 onToggleLater = viewModel::toggleLater,
                 onMarkRead = viewModel::markRead,
                 onSelectSource = viewModel::selectSource,
+                onHideSite = viewModel::hideSite,
             )
         }
     FeedScreen(state, actions, snackbarHostState)
@@ -255,6 +257,7 @@ private fun StoryList(
     swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
     val colors = MaterialTheme.colorScheme
+    val openMenu = rememberStoryMenu(content.cards, actions.onToggleLater, actions.onHideSite)
     AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
         val listState = rememberLazyListState()
         KeepPickedRowVisible(listState)
@@ -290,6 +293,8 @@ private fun StoryList(
                         modifier = Modifier.riseIn(index),
                         rank = (index + 1).takeUnless { sites },
                         testId = "news-item-$index",
+                        // "My sites" has a chip per source; the menu belongs to the Hacker News lists.
+                        onLongPress = if (sites) null else ({ openMenu(card.story.id) }),
                         maxPoints = content.maxPoints,
                         title =
                             remember(card.story.title, query, colors) {
