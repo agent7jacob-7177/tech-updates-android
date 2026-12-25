@@ -9,7 +9,7 @@ Written 2026-12-25 against the `sources` branch (up to task 2491). Rules: `docs/
 Not done, or not confirmed:
 
 1. **Hide a site (task 2490) is not on the branch yet.** `HiddenSites.hide` has no caller. Sentences marked **[2490]** go in only if it ships.
-2. **Google news declaration:** the repo and the Play Console task (927) have no record that it was ever submitted, and there is no current wording. Section 4 is a first draft against the form as Google's help pages describe it, not against the live form.
+2. **Google news declaration:** already saved on 2026-12-23 (task 253: "Agent 7", Commercial/private, aggregator Yes) and accepted with closed test 0.1.4. Section 4 says what to re-check, not a new form.
 3. **Console forms were not opened.** Question wording for IARC, App Store age rating and the news declaration is unconfirmed. The computed ratings are not known.
 4. No device run and no traffic capture: claims about what is sent come from reading the code.
 5. Not legal advice, including on the starter sites' terms.
@@ -826,7 +826,7 @@ The app works the same in every country or region; nothing is region-specific.
 Stories and comments are public Hacker News content, shown with their author and a link to the original discussion; article text of Hacker News stories is fetched from the publisher's page for reading only and belongs to its publisher. Headlines from other sites come from their public feeds, are shown unchanged with attribution and link straight to the publisher. Suggested sites were chosen after reading their terms; other sites are added by the user. The app is not affiliated with Y Combinator or Hacker News; credits are in the description and in Settings > About.
 
 7. USER-GENERATED CONTENT (GUIDELINE 1.2)
-User-generated content is Hacker News comments, shown read-only, and headlines of user-submitted links (Hacker News, Lobsters); the app has no posting. There is no posting in the app. Users can report a comment (email or Hacker News flag), hide it, and block its author; Hacker News itself is moderated.
+User-generated content is Hacker News comments, shown read-only, and headlines of user-submitted links (Hacker News, Lobsters); the app has no posting. Users can report a comment (email or Hacker News flag), hide it, and block its author; Hacker News itself is moderated.
 ```
 
 Why: Rights and user content questions change. The screen recording in section 1 of that block shows the old build: record again, including Sources, and update the build number.
@@ -838,20 +838,9 @@ Sources read 2026-12-25:
 [requirements](https://support.google.com/googleplay/android-developer/answer/10523915),
 [how to declare](https://support.google.com/googleplay/android-developer/answer/16189314).
 
-**In scope** as we read it: the app is listed under News and Magazines, and aggregators are named as covered. Google says in-scope apps without a declaration cannot send updates for review. So check Console first; this applies with or without Sources.
+**Already declared** (task 253, 2026-12-23): name "Agent 7", type Commercial/private, aggregator **Yes**, contact page https://agent7jacob.com/support/. Google approved closed test 0.1.4 with it on 2026-12-25, after rejecting 0.1.3 for contact details that were hard to find.
 
-Current wording: **none on record.**
-
-| Form item (wording unconfirmed) | Proposed answer | Why |
-|---|---|---|
-| Is this a news or magazine app? | Yes, News | Play category is News & Magazines |
-| Aggregator? | **Yes** | Google: only if "all or the majority of in-app content is from third party sources". All of ours is |
-| Contact information URL | `https://agent7jacob.com/support/` | Required, and also reachable in the app (Settings > Contact us) |
-| Parent entity and its type | Jacob Benny John (agent7jacob). Type: "Other: individual developer" (**Jacob to decide**; the choices are Public/state, Commercial/private, Community/not-for-profit, Other) | |
-| Main content focus | Science and technology; News and current affairs | |
-| Editorial guidelines, memberships, awards, initiatives, YouTube | None | None exist |
-| Publishing sources, if asked for text | See below | Aggregators must "provide users with clear information about the publishing sources of third-party content" |
-
+**Proposed: keep every answer.** The app stays an aggregator, and the contact page and the "Contact us" section in the app do not change. When the update is released, open the declaration once; if it asks for publishing sources, use the statement below.
 
 #### Sources statement
 
@@ -890,7 +879,7 @@ Answers are based on what the app actually shows: a Hacker News reader (story ti
 Proposed:
 
 ```text
-Answers are based on what the app actually shows: a Hacker News reader (story titles, links, points, comment threads written by HN users) reader copies of arbitrary third-party web articles fetched through Jina Reader, and headlines from the feeds of sites the user switches on or adds, which open on those sites (`shared/src/commonMain/kotlin/com/code7/techupdates/data/remote/ReaderApi.kt:130`). The developer curates none of this content. Questionnaire wording changes; match each answer to the nearest current question in Console > App content > Content rating.
+Answers are based on what the app actually shows: a Hacker News reader (story titles, links, points, comment threads written by HN users), reader copies of arbitrary third-party web articles fetched through Jina Reader, and headlines from the feeds of sites the user switches on or adds, which open on those sites (`shared/src/commonMain/kotlin/com/code7/techupdates/data/remote/ReaderApi.kt:130`). The developer curates none of this content. Questionnaire wording changes; match each answer to the nearest current question in Console > App content > Content rating.
 ```
 
 Why: More open content.
