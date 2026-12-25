@@ -1,0 +1,7 @@
+# From the Sources screen back to the News tab.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "sources-back"
+- tapOn:
+    id: "nav-news"

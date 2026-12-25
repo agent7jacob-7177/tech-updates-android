@@ -17,16 +17,18 @@ import kotlin.test.assertTrue
 // process. The app asks only https addresses of public names, so the source has one; the test's engine sends
 // the request on to the local server.
 
-/** The public name the test source is on; `.test` never resolves. */
-const val TEST_FEED_URL = "https://feed.example.test/rss"
+object TestFeed {
+    /** The public name the test source is on; `.test` never resolves. */
+    const val URL = "https://feed.example.test/rss"
 
-const val TEST_ETAG = "\"v1\""
+    const val ETAG = "\"v1\""
 
-val TEST_FEED =
-    """<?xml version="1.0"?><rss version="2.0"><channel><title>Local test feed</title>
-    <item><title>One</title><link>https://example.com/one</link><guid>1</guid></item>
-    <item><title>Two</title><link>https://example.com/two</link><guid>2</guid></item>
-    </channel></rss>"""
+    const val BODY =
+        """<?xml version="1.0"?><rss version="2.0"><channel><title>Local test feed</title>
+        <item><title>One</title><link>https://example.com/one</link><guid>1</guid></item>
+        <item><title>Two</title><link>https://example.com/two</link><guid>2</guid></item>
+        </channel></rss>"""
+}
 
 /** One line of the server's log. */
 data class ServedRequest(
@@ -54,10 +56,10 @@ suspend fun assertSecondRefreshKeepsStories(
     val repository = FeedStoryRepository(database, api, NoFrontPage)
     val source =
         Source(
-            customSourceId(TEST_FEED_URL),
+            customSourceId(TestFeed.URL),
             "Local test feed",
             "https://feed.example.test",
-            TEST_FEED_URL,
+            TestFeed.URL,
             SourceKind.CUSTOM,
             enabled = true,
         )
@@ -69,7 +71,7 @@ suspend fun assertSecondRefreshKeepsStories(
 
     assertTrue(repository.refresh(force = true).isSuccess)
     println("Server log: ${log()}")
-    assertEquals(listOf(ServedRequest(null, 200), ServedRequest(TEST_ETAG, 304)), log())
+    assertEquals(listOf(ServedRequest(null, 200), ServedRequest(TestFeed.ETAG, 304)), log())
     assertEquals(first, repository.stories.first())
     val status = repository.statuses.first().getValue(source.id)
     assertTrue(!status.failing, "a 304 counts as success")

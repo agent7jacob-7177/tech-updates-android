@@ -1,0 +1,44 @@
+# On News, Top: press and hold on a story, hide its site, then Show it again in Sources.
+appId: com.code7.techupdates
+---
+# The first story that links to a site (self posts show news.ycombinator.com).
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runScript: ../scripts/remember-site.js
+- longPressOn:
+    text: ${output.hiddenTitle}
+- extendedWaitUntil:
+    visible: "Hide stories from ${output.sitePattern}.*"
+    timeout: 10000
+- takeScreenshot: hide-menu
+- tapOn: "Hide stories from ${output.sitePattern}.*"
+- extendedWaitUntil:
+    notVisible:
+      text: ${output.hiddenTitle}
+    timeout: 20000
+- assertNotVisible: ".* · ${output.sitePattern} · [0-9]+ points .*"
+
+- runFlow: open-sources.yaml
+- scrollUntilVisible:
+    element:
+      id: "sources-show-${output.sitePattern}"
+- takeScreenshot: hide-in-sources
+- tapOn:
+    id: "sources-show-${output.sitePattern}"
+- assertNotVisible:
+    id: "sources-show-${output.sitePattern}"
+- runFlow: sources-to-news.yaml
+# The row comes back above what is on screen, so go to the top before looking for it (a swipe at the top only
+# refreshes).
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          start: "50%, 40%"
+          end: "50%, 85%"
+      - waitForAnimationToEnd:
+          timeout: 5000
+- scrollUntilVisible:
+    element:
+      text: ${output.hiddenTitle}
+    direction: DOWN

@@ -21,8 +21,21 @@ class ConditionalRefreshOkHttpTest {
         val toServer =
             Interceptor { chain ->
                 val url =
-                    chain.request().url.newBuilder().scheme("http").host("127.0.0.1").port(server.localPort).build()
-                chain.proceed(chain.request().newBuilder().url(url).build())
+                    chain
+                        .request()
+                        .url
+                        .newBuilder()
+                        .scheme("http")
+                        .host("127.0.0.1")
+                        .port(server.localPort)
+                        .build()
+                chain.proceed(
+                    chain
+                        .request()
+                        .newBuilder()
+                        .url(url)
+                        .build(),
+                )
             }
         val db = inMemoryDb()
         try {
@@ -50,14 +63,14 @@ class ConditionalRefreshOkHttpTest {
                         ?.substringAfter(':')
                         ?.trim()
                 val answer =
-                    if (sent == TEST_ETAG) {
-                        "HTTP/1.1 304 Not Modified\r\nETag: $TEST_ETAG\r\nConnection: close\r\n\r\n"
+                    if (sent == TestFeed.ETAG) {
+                        "HTTP/1.1 304 Not Modified\r\nETag: ${TestFeed.ETAG}\r\nConnection: close\r\n\r\n"
                     } else {
-                        "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nETag: $TEST_ETAG\r\n" +
-                            "Content-Length: ${TEST_FEED.encodeToByteArray().size}\r\n" +
-                            "Connection: close\r\n\r\n$TEST_FEED"
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nETag: ${TestFeed.ETAG}\r\n" +
+                            "Content-Length: ${TestFeed.BODY.encodeToByteArray().size}\r\n" +
+                            "Connection: close\r\n\r\n${TestFeed.BODY}"
                     }
-                log += ServedRequest(sent, if (sent == TEST_ETAG) 304 else 200)
+                log += ServedRequest(sent, if (sent == TestFeed.ETAG) 304 else 200)
                 it.getOutputStream().write(answer.encodeToByteArray())
                 it.getOutputStream().flush()
             }

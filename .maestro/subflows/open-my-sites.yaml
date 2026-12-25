@@ -1,0 +1,8 @@
+# On News: the My sites tab with the test feed's stories.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "news-tab-my-sites"
+- extendedWaitUntil:
+    visible: ".*Village clock adopts an open schedule.*"
+    timeout: 60000

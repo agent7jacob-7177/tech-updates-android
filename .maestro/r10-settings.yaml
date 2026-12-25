@@ -63,9 +63,10 @@ tags:
     enabled: true
 
 # Background downloads off disables "Also on mobile data"; back on, and mobile data on.
+# To the row below it: since the News section (Sources) one screen no longer holds both on a phone.
 - scrollUntilVisible:
     element:
-      id: "settings-background-download"
+      id: "settings-mobile-data"
 - tapOn:
     id: "settings-background-download"
 - assertVisible:

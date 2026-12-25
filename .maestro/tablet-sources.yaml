@@ -1,0 +1,70 @@
+# Tablet, wide window: Sources. The menu of a story and hiding a site; a feed story opens its site and clears the
+# discussion panel. See tablet-panel.yaml for the orientation.
+appId: com.code7.techupdates
+env:
+  WIDE: ${WIDE || "PORTRAIT"}
+tags:
+  - tablet
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: ${WIDE}
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/hide-and-show.yaml
+
+- runFlow: subflows/open-sources.yaml
+- runFlow: subflows/add-feed.yaml
+- takeScreenshot: tablet-sources
+- runFlow: subflows/sources-to-news.yaml
+- tapOn:
+    id: "news-tab-top"
+- runFlow: subflows/wait-feed.yaml
+
+# A Hacker News story in the panel.
+- tapOn:
+    id: "news-item-1-comments"
+- extendedWaitUntil:
+    visible:
+      id: "discussion-title"
+    timeout: 60000
+- runFlow: subflows/open-my-sites.yaml
+- assertVisible:
+    id: "discussion-title"
+- takeScreenshot: tablet-my-sites
+
+- tapOn:
+    text: ".*Teapot compiler reaches version nine.*"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "com.android.chrome:id/url_bar"
+            text: ".*agent7jacob\\.com.*"
+          timeout: 60000
+- extendedWaitUntil:
+    visible: "Privacy policies.*"
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Done|Close"
+- extendedWaitUntil:
+    visible:
+      id: "discussion-empty"
+    timeout: 20000
+- assertNotVisible:
+    id: "discussion-title"
+- takeScreenshot: tablet-after-feed-story
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-read"
+- assertVisible: ".*Teapot compiler reaches version nine.*"

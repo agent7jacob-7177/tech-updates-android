@@ -3,8 +3,7 @@
 package com.code7.techupdates
 
 import com.code7.techupdates.data.ServedRequest
-import com.code7.techupdates.data.TEST_ETAG
-import com.code7.techupdates.data.TEST_FEED
+import com.code7.techupdates.data.TestFeed
 import com.code7.techupdates.data.assertSecondRefreshKeepsStories
 import com.code7.techupdates.data.local.createAppDatabase
 import com.code7.techupdates.data.remote.uncachedDarwinEngine
@@ -44,9 +43,6 @@ import kotlin.concurrent.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** 127.0.0.1 as it lies in memory on a little-endian device. */
-private const val LOOPBACK = 0x0100007Fu
-
 /** As OkHttp's test, with NSURLSession: its cache must not answer for the server or hide the 304. */
 class ConditionalRefreshDarwinTest {
     @Test
@@ -84,7 +80,7 @@ class ConditionalRefreshDarwinTest {
             length.value = sizeOf<sockaddr_in>().convert()
             assertTrue(getsockname(server, address.ptr.reinterpret(), length.ptr) == 0)
             val raw = address.sin_port.toInt()
-            server to (((raw and 0xFF) shl 8) or ((raw shr 8) and 0xFF))
+            server to (((raw and BYTE) shl BYTE_BITS) or ((raw shr BYTE_BITS) and BYTE))
         }
 
     private fun serve(
@@ -96,20 +92,21 @@ class ConditionalRefreshDarwinTest {
             if (client < 0) return
             val sent = header(readHead(client), "If-None-Match")
             val answer =
-                if (sent == TEST_ETAG) {
-                    "HTTP/1.1 304 Not Modified\r\nETag: $TEST_ETAG\r\nConnection: close\r\n\r\n"
+                if (sent == TestFeed.ETAG) {
+                    "HTTP/1.1 304 Not Modified\r\nETag: ${TestFeed.ETAG}\r\nConnection: close\r\n\r\n"
                 } else {
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nETag: $TEST_ETAG\r\n" +
-                        "Content-Length: ${TEST_FEED.encodeToByteArray().size}\r\nConnection: close\r\n\r\n$TEST_FEED"
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nETag: ${TestFeed.ETAG}\r\n" +
+                        "Content-Length: ${TestFeed.BODY.encodeToByteArray().size}\r\n" +
+                        "Connection: close\r\n\r\n${TestFeed.BODY}"
                 }
-            log.value += ServedRequest(sent, if (sent == TEST_ETAG) 304 else 200)
+            log.value += ServedRequest(sent, if (sent == TestFeed.ETAG) NOT_MODIFIED else OK)
             answer.encodeToByteArray().usePinned { send(client, it.addressOf(0), it.get().size.convert(), 0) }
             close(client)
         }
     }
 
     private fun readHead(client: Int): String {
-        val buffer = ByteArray(4096)
+        val buffer = ByteArray(HEAD_BYTES)
         var head = ""
         while ("\r\n\r\n" !in head) {
             val read = buffer.usePinned { recv(client, it.addressOf(0), buffer.size.convert(), 0) }.toInt()
@@ -127,4 +124,15 @@ class ConditionalRefreshDarwinTest {
         .firstOrNull { it.startsWith("$name:", ignoreCase = true) }
         ?.substringAfter(':')
         ?.trim()
+
+    private companion object {
+        /** 127.0.0.1 as it lies in memory on a little-endian device. */
+        const val LOOPBACK = 0x0100007Fu
+
+        const val BYTE = 0xFF
+        const val BYTE_BITS = 8
+        const val HEAD_BYTES = 4096
+        const val OK = 200
+        const val NOT_MODIFIED = 304
+    }
 }

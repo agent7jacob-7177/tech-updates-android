@@ -1,0 +1,15 @@
+# From any main tab to Settings > Sources.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "nav-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-sources"
+    direction: UP
+- tapOn:
+    id: "settings-sources"
+- extendedWaitUntil:
+    visible:
+      id: "source-hn"
+    timeout: 20000
