@@ -158,10 +158,13 @@ abstract class MySitesShell(
 
         tap("news-item-0-save")
         tap("nav-library")
-        compose.awaitText("A story of a website")
-        compose
-            .onNode(hasText("A story of a website", substring = true) and hasClickAction())
-            .performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
+        // News stays on screen while it fades out, with the same headline: wait until only Library's row is left.
+        val row = hasText("A story of a website", substring = true) and hasClickAction()
+        compose.awaitCondition {
+            compose.onAllNodesWithTag("news-source-all").fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodes(row).fetchSemanticsNodes().size == 1
+        }
+        compose.onNode(row).performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
         assertOnSiteOnly()
     }
 
