@@ -8,6 +8,9 @@ internal object FeedNamespace {
 
     /** Usual prefixes, for feeds that use one without declaring it. */
     val Usual = mapOf("atom" to ATOM, "rdf" to RDF, "dc" to DC)
+
+    /** More prefixes than any feed declares; every tag that declares one copies the map, so it must stay small. */
+    const val MAX_PREFIXES = 100
 }
 
 internal enum class FeedFormat { RSS, RDF, ATOM }
@@ -34,7 +37,8 @@ internal fun feedElement(
             .filterKeys { it == "xmlns" || it.startsWith("xmlns:") }
             .mapKeys { it.key.substringAfter(':', "") }
     val inherited = parent?.scope ?: FeedNamespace.Usual
-    val scope = if (declared.isEmpty()) inherited else inherited + declared
+    val tooMany = inherited.size + declared.size > FeedNamespace.MAX_PREFIXES
+    val scope = if (declared.isEmpty() || tooMany) inherited else inherited + declared
     val prefix = tag.name.substringBefore(':', "")
     val parentBase = parent?.base ?: documentUrl
     return FeedElement(

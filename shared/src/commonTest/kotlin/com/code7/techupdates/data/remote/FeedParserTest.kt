@@ -363,6 +363,16 @@ class FeedParserTest {
         assertEquals("T", parse(rss("<title><![CDATA[${"<i ".repeat(500_000)}]]></title>$LINK"))?.title)
     }
 
+    /** Each of these once kept the parser busy for minutes. */
+    @Test
+    fun craftedFeedsAreReadInReasonableTime() {
+        val author = "@.".repeat(2_000) + " a"
+        assertEquals(author, item("<title>A</title>$LINK<author>$author</author>").author)
+        val prefixes = (0 until 40_000).joinToString(" ") { "xmlns:a$it='u'" }
+        val body = "<b xmlns:c='d'/>".repeat(100_000)
+        assertEquals("T", parse("<rss $prefixes><channel>$body<title>T</title></channel></rss>")?.title)
+    }
+
     @Test
     fun encodings() {
         val xml = rss("<title>Café “q” €</title>$LINK")

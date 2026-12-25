@@ -6,10 +6,6 @@ private val InlineTag = Regex("""</?(?:i|em|b|strong|code|sup|sub|span)(?:\s[^<>
 private val HtmlTag = Regex("""<[a-zA-Z/!][^<>]*>""")
 private val Whitespace = Regex("""\s+""")
 
-/** `editor@example.org (Jane Doe)`, the RSS 2.0 form of `author`. */
-private val EmailWithName = Regex("""\S+@\S+\s*\((.*)\)""")
-private val BareEmail = Regex("""(?:mailto:)?\S+@\S+\.\S+""")
-
 /** The fields of one item or entry, or of the feed itself; the first value of each wins. */
 internal class FeedDraft {
     private val values = mutableMapOf<String, String>()
@@ -123,12 +119,32 @@ private fun atomLink(
     }
 }
 
+/**
+ * The name in `editor@example.org (Jane Doe)`, the RSS 2.0 form of `author`; "" for an address alone.
+ * Plain searches, not a regex: one backtracks for minutes on a crafted value of a few kilobytes.
+ */
 private fun rssAuthor(text: String): String {
     val value = plainText(decodeFeedEntities(text))
-    val named = EmailWithName.matchEntire(value)
+    val open = value.indexOf('(')
     return when {
-        named != null -> named.groupValues[1].trim()
-        BareEmail.matches(value) -> ""
-        else -> value
+        open > 0 && value.endsWith(')') && isEmail(value.substring(0, open).trim(), needsDot = false) -> {
+            value.substring(open + 1, value.lastIndex).trim()
+        }
+
+        isEmail(value, needsDot = true) -> {
+            ""
+        }
+
+        else -> {
+            value
+        }
     }
+}
+
+private fun isEmail(
+    text: String,
+    needsDot: Boolean,
+): Boolean {
+    val at = text.indexOf('@')
+    return at > 0 && at < text.lastIndex && ' ' !in text && (!needsDot || text.indexOf('.', at) > 0)
 }

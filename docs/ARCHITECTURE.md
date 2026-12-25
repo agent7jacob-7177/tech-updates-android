@@ -177,7 +177,8 @@ and dates, but:
 - Lenient: undeclared HTML entities and stray `&` or `<` are accepted. A root element that never closes is not a feed.
 - DOCTYPEs are skipped unread.
 - Encodings: UTF-8, UTF-16, windows-1252 (also for ISO-8859-1 and ASCII); anything else is read as UTF-8.
-- A field is cut at 4096 characters, and more than 256 nested elements is not a feed.
+- A field is cut at 4096 characters, more than 256 nested elements is not a feed, and at most 100 namespace prefixes
+  are kept. No regex with two unbounded repeats on feed text: feeds are untrusted, and it can hang on a small one.
 - All entries are returned in feed order; keeping the 50 newest is the repository's job.
 
 Repository side, `data/Sources.kt`:
