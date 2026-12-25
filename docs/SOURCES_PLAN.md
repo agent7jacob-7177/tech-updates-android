@@ -1,6 +1,6 @@
 # Sources: choose sites, add your own, hide a site
 
-Status: plan and mockups for Jacob's approval. Nothing is built yet.
+Status: approved by Jacob on 2026-12-25 (task 2482). Work lands on the `sources` branch.
 Mockups: `docs/design/sources/` (`main.html`, `sources_board.jpg`, `sources_flow.mp4`).
 
 ## Goal
@@ -76,7 +76,7 @@ Limits: 20 added sites, 3 MB per response, 50 newest stories kept per site, 20 s
 - Age rating: user-added sites are more open content. S10 re-checks the answers for both stores.
 - **Not part of the current closed test (0.1.4) or the 15 January App Store submission.** It ships in the next update, after Jacob's OK. Work lands on the `sources` branch, not `main`, until then.
 
-## Decisions for Jacob
-1. Mockups OK?
-2. Starter set: The Verge, Lobsters, LWN, EFF, The Conversation, NASA?
-3. Feed stories open on the publisher's site, with no offline copy?
+## Decisions (Jacob, 2026-12-25)
+1. The mockups are approved.
+2. Starter set: The Verge, Lobsters, LWN, EFF, The Conversation (technology), NASA.
+3. Stories from feeds always open on the publisher's site, with no reader copy and no offline copy.
