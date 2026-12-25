@@ -8,6 +8,15 @@ object FeedLimits {
     const val TIMEOUT_MILLIS = 20_000L
     const val MAX_REDIRECTS = 5
     const val MAX_STORIES_PER_SITE = 50
+
+    /** A server is not left alone for longer than this, whatever its `Retry-After` says. */
+    const val MAX_RETRY_AFTER_SEC = 24 * 60 * 60L
+
+    /** An entry without a date, on the first look at its site, counts as this old: the site does not take the top. */
+    const val UNDATED_AGE_SEC = 24 * 60 * 60L
+
+    /** Longer than any HTTP date; a longer `Retry-After` is not read as one. */
+    const val MAX_DATE_CHARS = 64
 }
 
 /** The `ETag` and `Last-Modified` of an earlier answer, sent back so an unchanged feed is not sent again. */

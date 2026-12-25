@@ -3,6 +3,7 @@ package com.code7.techupdates.ui.reader
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.domainOf
+import com.code7.techupdates.domain.isHackerNews
 import com.code7.techupdates.domain.safeUrl
 import com.code7.techupdates.domain.urlEncode
 import com.code7.techupdates.ui.feed.StoryCardUi
@@ -62,7 +63,8 @@ data class ReaderStory(
     val browserUrl: String get() = originalUrl ?: hnUrl
 }
 
-fun hnLink(id: String) = "https://news.ycombinator.com/item?id=" + urlEncode(id)
+/** The story's page on Hacker News; "" (nothing to open or share) for a story that is not from Hacker News. */
+fun hnLink(id: String): String = if (isHackerNews(id)) "https://news.ycombinator.com/item?id=" + urlEncode(id) else ""
 
 data class ReaderUiState(
     val storyId: String,

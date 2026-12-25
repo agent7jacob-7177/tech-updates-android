@@ -25,9 +25,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * hand and must stay on https; the whole fetch, redirects included, gets one timeout.
  */
 class FeedApi(
-    engine: HttpClientEngine = defaultHttpEngine(),
+    engine: HttpClientEngine = uncachedHttpEngine(),
     /** Turns a `Retry-After` date into seconds from now. */
     private val nowEpochSec: () -> Long = { currentTimeMillis() / MILLIS_PER_SECOND },
+    private val userAgent: String = feedUserAgent(""),
 ) : FeedFetcher {
     private val client =
         HttpClient(engine) {
@@ -105,6 +106,7 @@ class FeedApi(
         client
             .prepareGet(url) {
                 header(HttpHeaders.Accept, ACCEPT)
+                header(HttpHeaders.UserAgent, userAgent)
                 validators.etag?.let { header(HttpHeaders.IfNoneMatch, it) }
                 validators.lastModified?.let { header(HttpHeaders.IfModifiedSince, it) }
             }.execute { response ->
@@ -140,15 +142,11 @@ class FeedApi(
         val status = response.status.value
         val retryAfter = response.headers[HttpHeaders.RetryAfter]?.trim()
         return if (status == HttpStatusCode.TooManyRequests.value || (status >= FIRST_ERROR && retryAfter != null)) {
-            FeedResponse.RateLimited(retryAfter?.let(::secondsToWait))
+            FeedResponse.RateLimited(retryAfter?.let { retryAfterSeconds(it, nowEpochSec()) })
         } else {
             FeedResponse.Failed(FeedFailure.HTTP_STATUS, status)
         }
     }
-
-    /** `Retry-After` is a number of seconds or an HTTP date. */
-    private fun secondsToWait(value: String): Long? =
-        value.toLongOrNull()?.coerceAtLeast(0) ?: parseFeedDate(value)?.let { (it - nowEpochSec()).coerceAtLeast(0) }
 
     private suspend fun read(
         url: String,

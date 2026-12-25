@@ -48,5 +48,6 @@ class DeepLinkTest {
     fun storyUrl_roundTrips() {
         assertEquals("https://agent7jacob-7177.github.io/code7/#story/99", DeepLink.storyUrl("99"))
         assertEquals("99", DeepLink.storyId(DeepLink.storyUrl("99")))
+        assertEquals("", DeepLink.storyUrl("f:lwn:0123456789abcdef"))
     }
 }

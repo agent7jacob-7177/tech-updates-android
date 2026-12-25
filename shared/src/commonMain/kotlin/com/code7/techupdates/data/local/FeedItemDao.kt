@@ -15,6 +15,9 @@ interface FeedItemDao {
     @Query("SELECT * FROM feed_items WHERE story_id = :storyId")
     suspend fun get(storyId: String): FeedItemEntity?
 
+    @Query("SELECT * FROM feed_items WHERE source_id = :sourceId")
+    suspend fun forSource(sourceId: String): List<FeedItemEntity>
+
     /** The stored stories of [sourceId] become [items], which must all be of that source. */
     @Transaction
     suspend fun replaceForSource(

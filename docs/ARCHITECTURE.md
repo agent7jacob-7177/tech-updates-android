@@ -122,8 +122,8 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_PLAN.md` (its rules win over this section). Lands on the `sources`
-branch only. S1 (types, catalogue, interfaces), S2 (download and parser) and S3 (database) are done; the rest of what is
-described below comes with tasks S4-S9.
+branch only. S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
+merge) are done; the rest of what is described below comes with tasks S5-S9.
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
@@ -212,6 +212,14 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   `<link rel="alternate">` feeds, then `/feed`, `/rss`, `/feed.xml`, `/rss.xml`, `/atom.xml`, `/index.xml`,
   `/feed.atom`. `Found.source` has `id = customSourceId(feedUrl)`, `kind = CUSTOM`, `enabled = true`. It is exposed
   as `AppContainer.sourceDiscovery`.
+- Refresh: a source is due 30 minutes after it was last tried. `refresh()` does nothing while no feed source is on.
+  Six downloads run at a time; each gets 20 s for download and parse. Feeds are read through
+  `uncachedHttpEngine()` (no NSURLSession cache) with the User-Agent `Code7TechUpdates/<version> (+support page)`.
+  `Retry-After` counts for at most 24 h. A fetch result is applied in one transaction that re-reads the source and
+  stores nothing for one that was removed or switched off meanwhile.
+- Times of feed stories (`data/FeedRules.kt`): a stored story keeps its time unless the feed now dates it earlier; a
+  future date becomes the time first seen; on the first fetch of a site an undated entry counts as a day old, in feed
+  order; later, a new undated entry listed below a known one goes right under the entry above it.
 - A hidden site matches a story when `domainOf(story.url)` equals it or ends with `.` + it. Only Hacker News stories
   are filtered; posts without a link never are.
 

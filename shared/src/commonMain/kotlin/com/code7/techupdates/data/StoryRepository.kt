@@ -7,6 +7,7 @@ import com.code7.techupdates.domain.Comment
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.SearchRequest
 import com.code7.techupdates.domain.Story
+import com.code7.techupdates.domain.isHackerNews
 import io.ktor.util.collections.ConcurrentMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -134,7 +135,7 @@ class StoryRepository(
 
     override suspend fun fetchStory(id: String): Result<Story> =
         try {
-            Result.success(api.item(id).toStory().also(::remember))
+            Result.success(api.item(hackerNewsId(id)).toStory().also(::remember))
         } catch (e: CancellationException) {
             throw e
         } catch (
@@ -148,7 +149,7 @@ class StoryRepository(
 
     override suspend fun discussion(storyId: String): Result<Discussion> =
         try {
-            val item = api.item(storyId)
+            val item = api.item(hackerNewsId(storyId))
             Result.success(Discussion(item.toStory(), item.children.map { it.toComment() }))
         } catch (e: CancellationException) {
             throw e
@@ -157,6 +158,12 @@ class StoryRepository(
         ) {
             Result.failure(e)
         }
+
+    /** [id] if Hacker News has such an item; feed story ids must not be sent to it. */
+    private fun hackerNewsId(id: String): String {
+        require(isHackerNews(id)) { "Not a Hacker News id" }
+        return id
+    }
 
     suspend fun clearCache() = mutex.withLock { cache.clear() }
 

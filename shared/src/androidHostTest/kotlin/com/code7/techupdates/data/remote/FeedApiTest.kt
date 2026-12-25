@@ -66,6 +66,7 @@ class FeedApiTest {
         assertEquals("application/rss+xml; charset=utf-8", fetched.contentType)
         assertEquals(FeedValidators("\"v2\"", DATE), fetched.validators)
         val sent = requests.single().headers
+        assertEquals("Code7TechUpdates (+https://agent7jacob.com/support/)", sent[HttpHeaders.UserAgent])
         assertTrue(sent[HttpHeaders.Accept].orEmpty().startsWith("application/rss+xml"))
         assertEquals(null, sent[HttpHeaders.IfNoneMatch])
         assertEquals(null, sent[HttpHeaders.IfModifiedSince])

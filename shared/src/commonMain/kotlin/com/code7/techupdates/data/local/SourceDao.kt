@@ -11,6 +11,10 @@ interface SourceDao {
     @Query("SELECT * FROM sources ORDER BY added_at ASC, id ASC")
     fun observeAll(): Flow<List<SourceEntity>>
 
+    /** [observeAll] read once. */
+    @Query("SELECT * FROM sources ORDER BY added_at ASC, id ASC")
+    suspend fun all(): List<SourceEntity>
+
     @Query("SELECT * FROM sources WHERE id = :id")
     suspend fun get(id: String): SourceEntity?
 
