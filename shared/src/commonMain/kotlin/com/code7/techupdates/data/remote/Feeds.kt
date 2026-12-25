@@ -25,7 +25,7 @@ data class FeedValidators(
     val lastModified: String? = null,
 )
 
-enum class FeedFailure { NOT_HTTPS, HTTP_STATUS, TOO_LARGE, TIMEOUT, NETWORK }
+enum class FeedFailure { NOT_HTTPS, NOT_PUBLIC, HTTP_STATUS, TOO_LARGE, TIMEOUT, NETWORK }
 
 sealed interface FeedResponse {
     /** A 2xx answer. [url] is the address after redirects; [body] may be a feed or an HTML page. */

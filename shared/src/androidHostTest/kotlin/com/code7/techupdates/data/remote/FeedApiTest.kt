@@ -138,6 +138,8 @@ class FeedApiTest {
     fun otherErrors_areRateLimitedOnlyWithRetryAfter() {
         handler = { respond("", HttpStatusCode.ServiceUnavailable, headersOf(HttpHeaders.RetryAfter, "60")) }
         assertEquals(FeedResponse.RateLimited(60), fetch())
+        handler = { respond("", HttpStatusCode.Forbidden, headersOf(HttpHeaders.RetryAfter, "0")) }
+        assertEquals(FeedResponse.Failed(FeedFailure.HTTP_STATUS, 403), fetch())
         for (status in listOf(HttpStatusCode.NotFound, HttpStatusCode.Forbidden, HttpStatusCode.ServiceUnavailable)) {
             handler = { respond("", status) }
             assertEquals(FeedResponse.Failed(FeedFailure.HTTP_STATUS, status.value), fetch())
@@ -190,5 +192,19 @@ class FeedApiTest {
         const val URL = "https://example.com/feed"
         const val FEED = "<rss version=\"2.0\"><channel/></rss>"
         const val DATE = "Fri, 25 Dec 2026 05:40:33 GMT"
+    }
+
+    @Test
+    fun localAddressesAreNotAsked() {
+        listOf("https://localhost/feed", "https://127.0.0.1/", "https://10.1.2.3/", "https://[::1]/", "https://nas/")
+            .forEach { assertEquals(it, FeedResponse.Failed(FeedFailure.NOT_PUBLIC), fetch(it)) }
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun aRedirectToALocalAddressIsNotFollowed() {
+        handler = redirect("https://192.168.0.1/admin")
+        assertEquals(FeedResponse.Failed(FeedFailure.NOT_PUBLIC, 301), fetch())
+        assertEquals(1, requests.size)
     }
 }

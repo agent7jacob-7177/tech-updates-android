@@ -499,6 +499,20 @@ class FeedStoryRepositoryTest {
         }
 
     @Test
+    fun namesAreCappedWhenAddedAndRenamed() =
+        runTest {
+            suspend fun name() =
+                repo.sources
+                    .first()
+                    .first { it.id == custom.id }
+                    .name
+            repo.add(custom.copy(name = "a".repeat(100)))
+            assertEquals("a".repeat(60), name())
+            repo.rename(custom.id, "  " + "b".repeat(100))
+            assertEquals("b".repeat(60), name())
+        }
+
+    @Test
     fun addingRefusesRepeatsAndTheTwentyFirstSite() =
         runBlocking {
             assertEquals(AddSourceResult.ALREADY_ADDED, repo.add(custom.copy(id = "c-9", feedUrl = lwn.feedUrl)))

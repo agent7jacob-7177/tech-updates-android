@@ -44,6 +44,7 @@ import com.code7.techupdates.ui.components.BottomBarItem
 import com.code7.techupdates.ui.discussion.closeOnEscape
 import com.code7.techupdates.ui.reader.ReaderRoute
 import com.code7.techupdates.ui.settings.SettingsRoute
+import com.code7.techupdates.ui.sources.AddSourceRoute
 import com.code7.techupdates.ui.sources.SourcesRoute
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -237,7 +238,13 @@ private fun AppNavHost(
             SettingsRoute(onOpenSources = { navController.navigate(Routes.SOURCES) { launchSingleTop = true } })
         }
         composable(Routes.SOURCES) {
-            SourcesRoute(onBack = { navController.navigateUpOrNews() })
+            SourcesRoute(
+                onBack = { navController.navigateUpOrNews() },
+                onAddWebsite = { navController.navigate(Routes.ADD_SOURCE) { launchSingleTop = true } },
+            )
+        }
+        composable(Routes.ADD_SOURCE) {
+            AddSourceRoute(onBack = { navController.navigateUpOrNews() })
         }
     }
 }

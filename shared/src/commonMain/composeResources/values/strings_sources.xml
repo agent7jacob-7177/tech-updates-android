@@ -21,7 +21,7 @@
     <string name="sources_about_nasa">Space news and missions</string>
     <!-- %1$s is an age such as "3h ago" -->
     <string name="sources_failing_since">Not updating. Last worked %1$s.</string>
-    <string name="sources_failing_never">Not updating. It has not worked yet.</string>
+    <string name="sources_failing_never">Couldn't load this site yet.</string>
     <string name="sources_add">Add a website</string>
     <string name="sources_note">Stories from these sites open on the site itself. The app reads each site's public feed directly, so the site sees a request from your device.</string>
     <!-- TalkBack: name of the menu button; %1$s is the site -->
