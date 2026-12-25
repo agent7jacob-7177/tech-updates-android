@@ -139,6 +139,30 @@ class ArticlePrefetcherTest {
         }
 
     @Test
+    fun run_skipsStoriesOnHiddenSites_andStillTakesTheTopThirtyShown() =
+        runTest {
+            val hidden =
+                listOf(
+                    prefetchStory("101", url = "https://hidden.test/a"),
+                    prefetchStory("102", url = "https://blog.hidden.test/b"),
+                )
+            feeds.top = Result.success(prefetchPage(hidden + (1..40).map { prefetchStory("$it") }))
+            val articles = articles()
+
+            val outcome =
+                ArticlePrefetcher(
+                    feeds = feeds,
+                    articles = articles,
+                    readIds = { readIds },
+                    cleanup = { cleanups++ },
+                    hiddenSites = { listOf("hidden.test") },
+                ).run()
+
+            assertEquals((1..PrefetchPolicy.TOP_STORIES).map(::url), articles.fetched)
+            assertEquals(PrefetchOutcome.Done(fetched = PrefetchPolicy.TOP_STORIES, skipped = 0, failed = 0), outcome)
+        }
+
+    @Test
     fun run_refreshesTheSources_alsoWhenHackerNewsCannotBeReachedOrTheyFail() =
         runTest {
             feeds.top = Result.failure(IllegalStateException("offline"))

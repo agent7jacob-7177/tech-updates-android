@@ -100,6 +100,7 @@ class AppContainer(
                 heroImageRepository.cleanup()
             },
             refreshSources = { feedStories.refresh() },
+            hiddenSites = { hiddenSites.hidden.first() },
         )
     }
     val networkStatus: NetworkStatus by lazy(createNetworkStatus)

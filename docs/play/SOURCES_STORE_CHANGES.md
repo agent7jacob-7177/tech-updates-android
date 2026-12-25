@@ -21,8 +21,8 @@ Gaps in the plan, for Jacob to decide:
 - **Apple guideline 5.2.2** requires that display of a third party's content is "specifically permitted" by its terms, with authorization "provided upon request". The plan's terms table is our own reading; keep the term links ready for App Review. It cannot cover sites a user adds.
 - **No report or block for feed headlines.** Report, hide and block exist for Hacker News comments only. For a feed the controls are switching it off or removing it (and **[2490]** hiding a site on Hacker News). Lobsters headlines are user-submitted (guideline 1.2).
 - **Dates.** Google asks news apps for a clear publication date. A feed entry with no date is shown with the time the app first saw it (`data/FeedRules.kt`, `feedItems`).
-- **Background setting's label.** Feeds are refreshed by the job behind "Download articles in the background", whose summary only says "The top 30 stories...". Turning it off also stops background feed refresh. Suggested summary: "The top 30 stories, and your sites' headlines, every few hours".
-- **In-app credits** (`settings_attribution`) name only Hacker News, Jina and DuckDuckGo. Suggested addition: "Headlines from other sites come from their public feeds and belong to those sites."
+- **Background setting's label.** Done (task 2562): the summary of "Download articles in the background" now says it also refreshes your sites' headlines. Turning it off also stops background feed refresh.
+- **In-app credits.** Done (task 2562): `settings_attribution` says headlines from other sites come from their public feeds and belong to those sites.
 - **Whether Hacker News starts on in My sites** is still open. No text below depends on it.
 
 ## Facts the texts rest on (checked in the code)

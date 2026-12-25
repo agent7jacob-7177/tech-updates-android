@@ -55,7 +55,8 @@ sealed interface PrefetchOutcome {
  * One background prefetch run (#332): refreshes the three live feeds (which also refreshes their saved
  * offline copies), then downloads the reader copy of the top [limit] Top stories into the persistent
  * article cache, one request at a time with [pauseMillis] between requests. Stories without a web link,
- * already read, or already cached are skipped. Stops at the first HTTP 429. Ends with [cleanup].
+ * already read, or already cached are skipped. Stories on [hiddenSites] are left out before the top [limit]
+ * are counted, as in the lists. Stops at the first HTTP 429. Ends with [cleanup].
  *
  * [refreshSources] (task 2491) fetches the feeds of the sources that are on, while the above runs, so that
  * neither waits for the other. Only Hacker News stories have their articles downloaded, never a feed's.
@@ -67,6 +68,7 @@ class ArticlePrefetcher(
     private val cleanup: suspend () -> Unit,
     private val limit: Int = PrefetchPolicy.TOP_STORIES,
     private val pauseMillis: Long = PrefetchPolicy.PAUSE_MILLIS,
+    private val hiddenSites: suspend () -> List<String> = { emptyList() },
     private val refreshSources: suspend () -> Unit = {},
 ) {
     suspend fun run(): PrefetchOutcome {
@@ -91,9 +93,10 @@ class ArticlePrefetcher(
         FeedType.entries.filter { it != FeedType.TOP }.forEach { feeds.feed(FeedQuery(it), forceRefresh = true) }
 
         val read = readIds()
+        val hidden = hiddenSites()
         val candidates =
             top.stories
-                .filter { isHackerNews(it.id) }
+                .filter { isHackerNews(it.id) && !isOnHiddenSite(it.url, hidden) }
                 .take(limit)
                 .map { story -> safeUrl(story.url)?.takeUnless { story.id in read } }
         val toFetch = candidates.filterNotNull().filterNot { articles.isCached(it) }

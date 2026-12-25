@@ -87,7 +87,7 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 - `work/PrefetchWorker` runs `data/ArticlePrefetcher` as one unique periodic WorkManager job
   (`article-prefetch`, every 3 h; Android may run it later in Doze). Each run refreshes the Top, Latest
   and This week feeds (also refreshing their saved copies), then downloads the reader copy of the top 30
-  Top stories (`PrefetchPolicy.TOP_STORIES`) into the article cache, skipping self posts, stories already
+  Top stories (`PrefetchPolicy.TOP_STORIES`, counted without hidden sites) into the article cache, skipping self posts, stories already
   read and articles already cached. It ends with `ArticleCache.cleanup()`.
 - Sources (task 2491): the same run calls `FeedStories.refresh()` (not forced, so the 30 minute age and
   `Retry-After` count) while the Hacker News work goes on, so neither waits for the other; a feed failure never
