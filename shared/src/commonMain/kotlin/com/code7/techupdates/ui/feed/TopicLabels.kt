@@ -5,7 +5,6 @@ import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.feed_tab_latest
 import com.code7.techupdates.resources.feed_tab_this_week
 import com.code7.techupdates.resources.feed_tab_top
-import com.code7.techupdates.resources.mysites_tab
 import com.code7.techupdates.resources.topic_ai
 import com.code7.techupdates.resources.topic_all
 import com.code7.techupdates.resources.topic_hardware
@@ -41,5 +40,4 @@ val FeedTab.labelRes: StringResource
             FeedTab.TOP -> Res.string.feed_tab_top
             FeedTab.LATEST -> Res.string.feed_tab_latest
             FeedTab.WEEK -> Res.string.feed_tab_this_week
-            FeedTab.MY_SITES -> Res.string.mysites_tab
         }

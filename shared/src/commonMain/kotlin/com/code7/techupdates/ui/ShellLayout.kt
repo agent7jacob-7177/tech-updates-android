@@ -121,8 +121,6 @@ private fun SidebarHost(
                 if (route == Routes.FOR_YOU) {
                     forYouModel.selectTopic(topicId)
                 } else {
-                    // "My sites" has no topics: the one picked applies to Top.
-                    if (feed.tab == FeedTab.MY_SITES) feedModel.selectTab(FeedTab.TOP)
                     feedModel.selectTopic(topicId)
                 }
                 goTo(route)
@@ -130,15 +128,7 @@ private fun SidebarHost(
         )
     AppSidebar(
         items = TopLevelItems,
-        selection =
-            sidebarSelection(
-                openRoute,
-                feed.tab,
-                feed.topicId,
-                forYou.filter.topicId,
-                library.tab,
-                feed.showMySites,
-            ),
+        selection = sidebarSelection(openRoute, feed.tab, feed.topicId, forYou.filter.topicId, library.tab),
         counts =
             SidebarCounts(
                 later = library.laterCount.takeUnless { library.isLoading },

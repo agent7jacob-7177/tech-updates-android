@@ -53,16 +53,17 @@ private val ThumbInset = 3.dp
 private val TrackShape = RoundedCornerShape(12.dp)
 private val ThumbShape = RoundedCornerShape(9.dp)
 
-/** From this many tabs on, the labels are smaller and go to two rows when one has no room for them. */
-private const val CROWDED = 4
+/** From this many tabs on, labels that do not fit get smaller, and then go to two rows. */
+private const val CROWDED = 3
 private val CrowdedFontSize = 12.5.sp
 private val SegmentPadding = 6.dp
 private val CrowdedPadding = 3.dp
 
 /**
  * Equal-width tabs with a sliding thumb; [badges] are optional counts shown after the labels and
- * [testIds] optional UI automation ids, both by tab index. Four or more tabs whose labels do not fit side by
- * side (a narrow window, a large font) are laid out two to a row, so that no label is cut off.
+ * [testIds] optional UI automation ids, both by tab index. When three or more labels do not fit side by side
+ * (a narrow window, a large font) they are set smaller and, if still too wide, two to a row, so that none is
+ * cut off.
  */
 @Composable
 fun SegmentedControl(
@@ -73,15 +74,13 @@ fun SegmentedControl(
     badges: List<String?> = emptyList(),
     testIds: List<String> = emptyList(),
 ) {
-    val crowded = items.size >= CROWDED
-    val style =
-        MaterialTheme.typography.labelLarge.let { if (crowded) it.copy(fontSize = CrowdedFontSize) else it }
-    val track: @Composable (Int, Modifier) -> Unit = { columns, trackModifier ->
+    val normal = MaterialTheme.typography.labelLarge
+    val track: @Composable (Int, Boolean, Modifier) -> Unit = { columns, small, trackModifier ->
         Track(columns, items.size, selected, trackModifier) { index, segment ->
             Segment(
                 label = items[index],
-                style = style,
-                padding = if (crowded) CrowdedPadding else SegmentPadding,
+                style = if (small) normal.copy(fontSize = CrowdedFontSize) else normal,
+                padding = if (small) CrowdedPadding else SegmentPadding,
                 badge = badges.getOrNull(index),
                 isSelected = index == selected,
                 onClick = { onSelect(index) },
@@ -89,16 +88,27 @@ fun SegmentedControl(
             )
         }
     }
-    if (!crowded) {
-        track(items.size, modifier)
+    if (items.size < CROWDED) {
+        track(items.size, false, modifier)
         return
     }
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val room =
-            with(LocalDensity.current) { ((maxWidth - ThumbInset * 2) / items.size - CrowdedPadding * 2).toPx() }
-        val fits = items.all { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= room }
-        track(if (fits) items.size else 2, Modifier)
+        val segment = (maxWidth - ThumbInset * 2) / items.size
+        val density = LocalDensity.current
+
+        fun fits(
+            style: TextStyle,
+            padding: Dp,
+        ): Boolean {
+            val room = with(density) { (segment - padding * 2).toPx() }
+            return items.all { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= room }
+        }
+        when {
+            fits(normal, SegmentPadding) -> track(items.size, false, Modifier)
+            fits(normal.copy(fontSize = CrowdedFontSize), CrowdedPadding) -> track(items.size, true, Modifier)
+            else -> track(2, true, Modifier)
+        }
     }
 }
 

@@ -6,7 +6,7 @@ import com.code7.techupdates.ui.feed.FeedContent
 import com.code7.techupdates.ui.feed.FeedTab
 import com.code7.techupdates.ui.feed.FeedUiState
 import com.code7.techupdates.ui.feed.PreviewData
-import com.code7.techupdates.ui.feed.SourceChipUi
+import com.code7.techupdates.ui.feed.SiteUi
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.foryou.ForYouContent
 import com.code7.techupdates.ui.foryou.ForYouUiState
@@ -41,38 +41,83 @@ object UiFixtures {
         sourceName = source,
     )
 
-    /** The rows of mockups 6 and 7 of the sources feature, plus a feed without an author. */
-    val mySites =
+    private val sites =
+        listOf(
+            SiteUi("hn", "Hacker News", "news.ycombinator.com"),
+            SiteUi("lwn", "LWN", "lwn.net"),
+            SiteUi("theverge", "The Verge", "theverge.com"),
+            SiteUi("nasa", "NASA", "nasa.gov"),
+        )
+
+    private fun listOfCards(cards: List<StoryCardUi>) =
+        FeedContent.Stories(
+            cards = cards,
+            hiddenCount = 0,
+            showFeatured = false,
+            canLoadMore = false,
+            isAppending = false,
+            appendFailed = false,
+            offlineSinceEpochSec = null,
+            nowEpochSec = PreviewData.NOW,
+        )
+
+    /** Mockup 1 of sources v2: Top with your sites. */
+    val topWithSites =
         FeedUiState(
-            tab = FeedTab.MY_SITES,
-            showMySites = true,
-            sourceChips =
-                listOf("hn" to "Hacker News", "theverge" to "The Verge", "lwn" to "LWN", "nasa" to "NASA")
-                    .map { (id, name) -> SourceChipUi(id, name) },
+            sites = sites,
+            ranked = false,
             content =
-                FeedContent.Stories(
-                    cards =
-                        listOf(
-                            siteCard("LWN", "lwn.net", "Security updates for Friday", "jzb", 1, Topic.SECURITY),
-                            siteCard(
-                                "The Verge",
-                                "theverge.com",
-                                "Jensen Huang and the dark side of the founder myth",
-                                "Elizabeth Lopatto",
-                                2,
-                            ),
-                            siteCard("NASA", "nasa.gov", "A feed entry without an author", "", 4, Topic.SPACE),
-                            PreviewData.cards[0],
+                listOfCards(
+                    listOf(
+                        PreviewData.cards[0],
+                        siteCard("LWN", "lwn.net", "Rust version 1.101.0 released", "daroc", 23, Topic.PROGRAMMING),
+                        siteCard(
+                            "The Verge",
+                            "theverge.com",
+                            "Jensen Huang and the dark side of the founder myth",
+                            "Elizabeth Lopatto",
+                            2,
                         ),
-                    hiddenCount = 0,
-                    showFeatured = false,
-                    canLoadMore = false,
-                    isAppending = false,
-                    appendFailed = false,
-                    offlineSinceEpochSec = null,
-                    nowEpochSec = PreviewData.NOW,
+                        PreviewData.cards[1],
+                        siteCard("NASA", "nasa.gov", "A feed entry without an author", "", 4, Topic.SPACE),
+                    ),
                 ),
         )
+
+    /** Mockup 2: Latest with Hacker News removed. */
+    val latestSitesOnly =
+        FeedUiState(
+            tab = FeedTab.LATEST,
+            sites = sites.drop(1),
+            ranked = false,
+            content =
+                listOfCards(
+                    listOf(
+                        siteCard("LWN", "lwn.net", "Security updates for Friday", "jzb", 1, Topic.SECURITY),
+                        siteCard(
+                            "The Verge",
+                            "theverge.com",
+                            "Jensen Huang and the dark side of the founder myth",
+                            "Elizabeth Lopatto",
+                            2,
+                        ),
+                        siteCard("NASA", "nasa.gov", "A feed entry without an author", "", 10, Topic.SPACE),
+                    ),
+                ),
+        )
+
+    val noSource = FeedUiState(noSource = true, ranked = true, content = listOfCards(emptyList()))
+
+    val noStoriesYet =
+        FeedUiState(
+            sites = sites.drop(1),
+            sourceId = "nasa",
+            noStoriesYet = true,
+            ranked = false,
+            content = listOfCards(emptyList()),
+        )
+
+    val siteFilter = sites
 
     val feed =
         FeedUiState(

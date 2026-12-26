@@ -29,4 +29,21 @@
         <item quantity="one">%1$s story</item>
         <item quantity="other">%1$s stories</item>
     </plurals>
+    <!-- First chip of News from two sources: opens the list of sites that narrows the lists to one -->
+    <string name="feed_sites_chip">Sites</string>
+    <string name="feed_sites_all">All sites</string>
+    <!-- Accessibility: what the chip with the arrow does -->
+    <string name="feed_sites_open">Choose a site</string>
+    <!-- The button of the two empty states below; opens Settings, Sources -->
+    <string name="feed_open_sources">Sources</string>
+    <!-- Every source is switched off or removed -->
+    <string name="feed_no_source_title">No sites to show</string>
+    <string name="feed_no_source_subtitle">Add or switch on a site in Sources to fill Top, Latest and This week.</string>
+    <!-- The sites listed have no story stored yet. %1$s is the site's name -->
+    <string name="feed_no_stories_title">No stories yet</string>
+    <string name="feed_no_stories_site_title">No stories from %1$s yet</string>
+    <string name="feed_no_stories_subtitle">Pull down to check again, or choose other sites in Sources.</string>
+    <string name="feed_all_read_site_subtitle">Pull down to check for new stories, or pick another site.</string>
+    <string name="feed_sites_error_title">Couldn\'t reach your sites</string>
+    <string name="feed_sites_error_subtitle">None of them answered. Check your connection and try again.</string>
 </resources>

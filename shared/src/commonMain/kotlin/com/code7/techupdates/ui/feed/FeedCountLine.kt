@@ -23,17 +23,16 @@ import org.jetbrains.compose.resources.stringResource
 /** Says what the active search or topic shows; nothing without one or while loading. */
 @Composable
 internal fun FeedCountLine(state: FeedUiState) {
-    // "My sites" has no topics.
-    val topicId = if (state.tab == FeedTab.MY_SITES) "" else state.topicId
-    val query = FeedQuery(state.tab.type, topicId, state.query)
+    val query = FeedQuery(state.tab.type, state.topicId, state.query)
     val content = state.content as? FeedContent.Stories
-    if (content == null || query.combinedQuery.isEmpty()) return
+    // With no source there is nothing to count.
+    if (content == null || state.noSource || query.combinedQuery.isEmpty()) return
 
     val count = content.cards.size
     val number = if (content.canLoadMore) stringResource(Res.string.feed_count_more, count) else count.toString()
     val plural = if (content.hiddenCount > 0) Res.plurals.feed_count_unread_results else Res.plurals.feed_count_results
     val results = pluralStringResource(plural, count, number)
-    val parts = listOf(results) + countLineDetails(query, content).map { stringResource(it) }
+    val parts = listOf(results) + countLineDetails(query, content, state.ranked).map { stringResource(it) }
     val text = parts.joinToString(stringResource(Res.string.feed_count_separator))
     val strong = SpanStyle(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
     CountLine(
@@ -49,18 +48,21 @@ internal fun FeedCountLine(state: FeedUiState) {
 internal fun countLineDetails(
     query: FeedQuery,
     content: FeedContent.Stories,
+    /** Only Hacker News is listed. A site's stories have no points, and its old ones are in Top. */
+    ranked: Boolean = true,
 ): List<StringResource> =
     buildList {
         // Saved stories shown offline may be older than the window they were fetched for.
         val isLive = content.offlineSinceEpochSec == null
-        if (query.feed != FeedType.LATEST && isLive) add(Res.string.feed_count_last_7_days)
+        val lastWeekOnly = query.feed == FeedType.WEEK || (query.feed == FeedType.TOP && ranked)
+        if (lastWeekOnly && isLive) add(Res.string.feed_count_last_7_days)
         when {
             query.feed == FeedType.LATEST -> {
                 add(Res.string.feed_count_newest_first)
             }
 
             // Each page is sorted on its own, so a second page usually breaks the order.
-            query.sortsByPoints && content.isInPointsOrder -> {
+            ranked && query.sortsByPoints && content.isInPointsOrder -> {
                 add(Res.string.feed_count_sorted_by_points)
             }
         }

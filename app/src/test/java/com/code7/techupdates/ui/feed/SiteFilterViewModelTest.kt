@@ -18,12 +18,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-class MySitesViewModelTest {
+private const val NOW = 2_000L
+
+/** The "Sites" filter of Top, Latest and This week, and what they say without stories. */
+class SiteFilterViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val verge = StarterSources.all.first()
     private val other = StarterSources.all[1]
-    private val hn = story("1")
     private val vergeStory =
         Story("f:${verge.id}:a", "Verge news", "https://v.example/a", "Ann", 0, 0, 900L, null, verge.id)
     private val otherStory =
@@ -32,10 +34,8 @@ class MySitesViewModelTest {
     private val source = FakeFeedSource()
     private val library = FakeLibrary()
     private val learner = FakeLearner()
-
-    // A user who has switched Hacker News on; it starts off.
-    private val sources = FakeSourceSettings(listOf(Source.HackerNews.copy(enabled = true)) + StarterSources.all)
-    private val feeds = FakeFeedStories(listOf(hn, vergeStory, otherStory))
+    private val sources = FakeSourceSettings(listOf(Source.HackerNews) + StarterSources.all)
+    private val feeds = FakeFeedStories(listOf(vergeStory, otherStory))
 
     private fun enable(vararg on: Source) {
         sources.sources.value =
@@ -44,15 +44,21 @@ class MySitesViewModelTest {
             }
     }
 
-    private fun viewModel(tab: String = "sites") =
+    private fun hackerNewsOff() {
+        sources.sources.value =
+            sources.sources.value.map { if (it.id == Source.HN_ID) it.copy(enabled = false) else it }
+    }
+
+    private fun viewModel(settings: FakeSettings = FakeSettings(feed = "new")) =
         FeedViewModel(
             source,
             library,
             learner,
-            FakeSettings(feed = tab),
-            nowEpochSec = { 2_000L },
+            settings,
+            nowEpochSec = { NOW },
             feedStories = feeds,
             sourceSettings = sources,
+            computeDispatcher = main.dispatcher,
         )
 
     private suspend fun ReceiveTurbine<FeedUiState>.awaitUntil(predicate: (FeedUiState) -> Boolean): FeedUiState {
@@ -65,75 +71,85 @@ class MySitesViewModelTest {
     private val FeedUiState.stories get() = content as FeedContent.Stories
     private val FeedUiState.ids get() = stories.cards.map { it.story.id }
 
-    private fun FeedUiState.isList() = tab == FeedTab.MY_SITES && content is FeedContent.Stories
+    private fun FeedUiState.isList() = content is FeedContent.Stories
 
     @Test
-    fun theTab_isThereOnlyWithASecondSourceOn() =
-        runTest {
-            val vm = viewModel(tab = "top")
-            vm.uiState.test {
-                assertFalse(awaitUntil { it.content is FeedContent.Stories }.showMySites)
-                enable(verge)
-                val shown = awaitUntil { it.showMySites }
-                assertEquals(listOf("Hacker News", verge.name), shown.sourceChips.map { it.name })
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun withHackerNewsOff_aSiteAloneShowsTheTab_withoutAHackerNewsChip() =
-        runTest {
-            sources.sources.value = listOf(Source.HackerNews.copy(enabled = false)) + StarterSources.all
-            enable(verge)
-            viewModel(tab = "top").uiState.test {
-                assertEquals(listOf(verge.name), awaitUntil { it.showMySites }.sourceChips.map { it.name })
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun switchingTheLastSourceOff_whileSelected_fallsBackToTop() =
+    fun aSavedMySitesTab_opensTop() =
         runTest {
             enable(verge)
-            val settings = FakeSettings(feed = "sites")
-            val vm = FeedViewModel(source, library, learner, settings, { 2_000L }, feeds, sources)
-            vm.uiState.test {
-                awaitUntil { it.isList() }
-                sources.setEnabled(verge.id, false)
-                val top = awaitUntil { it.tab == FeedTab.TOP && it.content is FeedContent.Stories }
-                assertFalse(top.showMySites)
-                assertEquals("top", settings.selectedFeed.value)
+            viewModel(FakeSettings(feed = "sites")).uiState.test {
+                assertEquals(FeedTab.TOP, awaitUntil { it.isList() }.tab)
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun aSavedMySitesTab_withoutSources_opensTop() =
+    fun theFilter_isOfferedFromTwoSources() =
         runTest {
             viewModel().uiState.test {
-                awaitUntil { it.tab == FeedTab.TOP && it.content is FeedContent.Stories }
+                assertFalse(awaitUntil { it.isList() }.showSiteFilter)
+                enable(verge)
+                val shown = awaitUntil { it.showSiteFilter }
+                assertEquals(listOf("Hacker News", verge.name), shown.sites.map { it.name })
+                assertEquals("theverge.com", shown.sites[1].domain)
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun feedRows_carryTheSourcesName_andAChipFilters() =
+    fun onlyHackerNewsAlone_keepsRanks() =
+        runTest {
+            val vm = viewModel()
+            vm.uiState.test {
+                assertTrue(awaitUntil { it.isList() }.ranked)
+                enable(verge)
+                assertFalse(awaitUntil { it.showSiteFilter && it.isList() }.ranked)
+                vm.selectSource(Source.HN_ID)
+                assertTrue(awaitUntil { it.sourceId == Source.HN_ID }.ranked)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun thePick_followsToTheOtherTabs_andIsForgottenWithItsSource() =
         runTest {
             enable(verge, other)
             val vm = viewModel()
             vm.uiState.test {
-                val all = awaitUntil { it.isList() && it.showMySites }
-                assertEquals(listOf("1", vergeStory.id, otherStory.id), all.ids)
-                assertNull(all.stories.cards[0].sourceName)
-                assertEquals(verge.name, all.stories.cards[1].sourceName)
-                assertEquals("theverge.com", all.stories.cards[1].domain)
+                val all = awaitUntil { it.isList() }
+                assertEquals(
+                    verge.name,
+                    all.stories.cards
+                        .first { it.story.id == vergeStory.id }
+                        .sourceName,
+                )
 
                 vm.selectSource(verge.id)
                 assertEquals(listOf(vergeStory.id), awaitUntil { it.sourceId == verge.id }.ids)
+                vm.selectTab(FeedTab.TOP)
+                assertEquals(verge.id, awaitUntil { it.tab == FeedTab.TOP && it.isList() }.sourceId)
 
-                // Its source switched off: back to "All".
+                // Switched off: back to all sites, and still so when it is switched on again.
                 sources.setEnabled(verge.id, false)
-                assertEquals("", awaitUntil { it.sourceChips.size == 2 }.sourceId)
+                assertEquals("", awaitUntil { it.sites.size == 2 }.sourceId)
+                sources.setEnabled(verge.id, true)
+                assertEquals("", awaitUntil { it.sites.size == 3 }.sourceId)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun thePick_endsWhenOnlyItsSourceIsLeft() =
+        runTest {
+            enable(verge)
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitUntil { it.isList() }
+                vm.selectSource(verge.id)
+                awaitUntil { it.sourceId == verge.id }
+                sources.setEnabled(Source.HN_ID, false)
+                val alone = awaitUntil { !it.showSiteFilter }
+                assertEquals("", alone.sourceId)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -144,25 +160,57 @@ class MySitesViewModelTest {
             enable(verge)
             library.read.value = setOf(vergeStory.id)
             viewModel().uiState.test {
-                val list = awaitUntil { it.isList() && it.showMySites }.stories
-                assertEquals(listOf("1", otherStory.id), list.cards.map { it.story.id })
+                val list = awaitUntil { it.isList() }.stories
+                assertFalse(vergeStory.id in list.cards.map { it.story.id })
                 assertEquals(1, list.hiddenCount)
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun beforeTheFirstRefresh_anEmptyListIsLoading_andOnShownRefreshes() =
+    fun aSiteWithoutStoriesYet_saysSo_alsoWhenPicked() =
+        runTest {
+            enable(verge, other)
+            hackerNewsOff()
+            feeds.stories.value = listOf(otherStory)
+            val vm = viewModel()
+            vm.uiState.test {
+                assertFalse(awaitUntil { it.isList() && !it.stories.isEmpty }.noStoriesYet)
+                vm.selectSource(verge.id)
+                val empty = awaitUntil { it.sourceId == verge.id && it.isList() }
+                assertTrue(empty.stories.isEmpty)
+                assertTrue(empty.noStoriesYet)
+                assertFalse(empty.noSource)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun aSearchWithNoHit_isNotASiteWithoutStories() =
         runTest {
             enable(verge)
-            feeds.stories.value = emptyList()
+            hackerNewsOff()
             val vm = viewModel()
-            vm.onMySitesShown()
             vm.uiState.test {
-                val empty = awaitUntil { it.isList() && it.showMySites }
-                assertTrue(empty.stories.isEmpty)
-                assertNull(empty.stories.offlineSinceEpochSec)
-                assertTrue(feeds.refreshes.isNotEmpty() && feeds.refreshes.none { it })
+                awaitUntil { it.isList() }
+                vm.onSearchTextChange("nothing like this")
+                val none = awaitUntil { it.query.isNotEmpty() && it.isList() && it.stories.isEmpty }
+                assertFalse(none.noStoriesYet)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun beingShown_refreshesWhatIsDue() =
+        runTest {
+            enable(verge)
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitUntil { it.isList() }
+                val before = feeds.refreshes.size
+                vm.onShown()
+                assertEquals(before + 1, feeds.refreshes.size)
+                assertFalse(feeds.refreshes.last())
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -171,11 +219,12 @@ class MySitesViewModelTest {
     fun offlineWithNothingStored_isAnError_andRetryForces() =
         runTest {
             enable(verge)
+            hackerNewsOff()
             feeds.stories.value = emptyList()
             feeds.refreshResult = Result.failure(IllegalStateException("offline"))
             val vm = viewModel()
             vm.uiState.test {
-                awaitUntil { it.tab == FeedTab.MY_SITES && it.content == FeedContent.Error }
+                awaitUntil { it.content == FeedContent.Error }
                 feeds.refreshResult = Result.success(Unit)
                 feeds.stories.value = listOf(vergeStory)
                 vm.retry()
@@ -189,31 +238,19 @@ class MySitesViewModelTest {
     fun offlineWithStoredStories_keepsThem_withTheTimeTheyAreFrom() =
         runTest {
             enable(verge)
+            hackerNewsOff()
             sources.statuses.value = mapOf(verge.id to SourceStatus(1_500L, failing = true))
             feeds.refreshResult = Result.failure(IllegalStateException("offline"))
             val vm = viewModel()
             vm.uiState.test {
                 val list = awaitUntil { it.isList() && it.stories.offlineSinceEpochSec != null }.stories
                 assertEquals(1_500L, list.offlineSinceEpochSec)
-                assertEquals(3, list.cards.size)
+                assertEquals(1, list.cards.size)
 
-                // Opening the tab again tries at once, whatever the sources' age.
+                // Coming back tries at once, whatever the sources' age.
                 feeds.refreshResult = Result.success(Unit)
-                vm.onMySitesShown()
+                vm.onShown()
                 assertTrue(feeds.refreshes.last())
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun search_filtersTheTitles() =
-        runTest {
-            enable(verge, other)
-            val vm = viewModel()
-            vm.uiState.test {
-                awaitUntil { it.isList() }
-                vm.onSearchTextChange("verge")
-                assertEquals(listOf(vergeStory.id), awaitUntil { it.query == "verge" && it.isList() }.ids)
                 cancelAndIgnoreRemainingEvents()
             }
         }
