@@ -43,15 +43,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.domain.Source
-import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
-import com.code7.techupdates.domain.showsMySites
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.sources_add
-import com.code7.techupdates.resources.sources_note
 import com.code7.techupdates.resources.sources_section_hidden
-import com.code7.techupdates.resources.sources_section_main
-import com.code7.techupdates.resources.sources_section_more
+import com.code7.techupdates.resources.sources_section_suggested
 import com.code7.techupdates.resources.sources_section_yours
 import com.code7.techupdates.resources.sources_show
 import com.code7.techupdates.resources.sources_show_description
@@ -80,6 +76,8 @@ fun SourcesRoute(
                 onBack = onBack,
                 onToggle = viewModel::setEnabled,
                 onAddWebsite = onAddWebsite,
+                onAdd = viewModel::add,
+                onCheckAgain = if (viewModel.canCheck) viewModel::checkAgain else null,
                 onRequestRename = viewModel::requestRename,
                 onRename = viewModel::rename,
                 onRequestRemove = viewModel::requestRemove,
@@ -124,37 +122,26 @@ private fun SourcesContent(
     state: SourcesUiState,
     actions: SourcesActions,
 ) {
-    val hasMySites = state.items.map { it.source }.showsMySites()
-    val byKind = state.items.groupBy { it.source.kind }
-    SourceGroup(Res.string.sources_section_main, 0, byKind[SourceKind.HN], state.nowEpochSec, actions, hasMySites)
-    SourceGroup(Res.string.sources_section_more, 1, byKind[SourceKind.STARTER], state.nowEpochSec, actions)
-    SourceGroup(Res.string.sources_section_yours, 2, byKind[SourceKind.CUSTOM], state.nowEpochSec, actions)
+    SiteGroup(Res.string.sources_section_yours, 0, state.items) { SourceRow(it, state.nowEpochSec, actions) }
     actions.onAddWebsite?.let { AddWebsiteButton(it) }
-    Text(
-        stringResource(Res.string.sources_note),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp),
-    )
+    SiteGroup(Res.string.sources_section_suggested, 1, state.suggested) { SuggestedRow(it, actions.onAdd) }
     if (state.hidden.isNotEmpty()) HiddenGroup(state.hidden, actions.onShowSite)
 }
 
-/** A titled card of sources; nothing at all without [items]. */
+/** A titled card of sites; nothing at all without [items]. */
 @Composable
-private fun SourceGroup(
+private fun <T> SiteGroup(
     title: StringResource,
     index: Int,
-    items: List<SourceItem>?,
-    nowEpochSec: Long,
-    actions: SourcesActions,
-    hasMySites: Boolean = false,
+    items: List<T>,
+    row: @Composable (T) -> Unit,
 ) {
-    if (items.isNullOrEmpty()) return
+    if (items.isEmpty()) return
     SectionLabel(stringResource(title))
     SettingsCard(index) {
         items.forEachIndexed { position, item ->
             if (position > 0) CardDivider()
-            SourceRow(item, nowEpochSec, actions, hasMySites)
+            row(item)
         }
     }
 }
@@ -165,7 +152,7 @@ private fun HiddenGroup(
     onShow: (String) -> Unit,
 ) {
     SectionLabel(stringResource(Res.string.sources_section_hidden))
-    SettingsCard(index = 3) {
+    SettingsCard(index = 2) {
         domains.forEachIndexed { position, domain ->
             if (position > 0) CardDivider()
             HiddenRow(domain, onShow)
@@ -245,7 +232,11 @@ private fun AddWebsiteButton(onClick: () -> Unit) {
 }
 
 private val PreviewState =
-    SourcesUiState(isLoading = false, items = (listOf(Source.HackerNews) + StarterSources.all).map { SourceItem(it) })
+    SourcesUiState(
+        isLoading = false,
+        items = listOf(SourceItem(Source.HackerNews)) + StarterSources.makers.map { SourceItem(it) },
+        suggested = StarterSources.all,
+    )
 
 @Preview(name = "Light", showBackground = true)
 @Preview(name = "Dark", showBackground = true, uiMode = PreviewUiMode.NIGHT)

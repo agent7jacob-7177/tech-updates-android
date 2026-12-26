@@ -1,5 +1,6 @@
 package com.code7.techupdates.uitest
 
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -18,6 +19,7 @@ import com.code7.techupdates.ui.sources.AddSourceScreen
 import com.code7.techupdates.ui.sources.AddSourceUiState
 import com.code7.techupdates.ui.sources.CheckState
 import com.code7.techupdates.ui.sources.Lookup
+import com.code7.techupdates.ui.sources.RowCheck
 import com.code7.techupdates.ui.sources.SourceItem
 import com.code7.techupdates.ui.sources.SourcesActions
 import com.code7.techupdates.ui.sources.SourcesScreen
@@ -46,36 +48,48 @@ private val Added =
         enabled = true,
     )
 
-private fun items(
-    on: Set<String>,
-    added: List<Source> = emptyList(),
-) = (listOf(Source.HackerNews) + StarterSources.all).map { SourceItem(it.copy(enabled = it.id in on)) } +
-    added.map { SourceItem(it) }
+private val Verge = StarterSources.all.first()
 
-/** Mockup 2 (`?only=1`): how everyone starts. */
-private val FirstVisit = SourcesUiState(isLoading = false, items = items(on = emptySet()), nowEpochSec = Clock.NOW)
+private fun starter(
+    id: String,
+    enabled: Boolean = true,
+) = StarterSources.all.first { it.id == id }.copy(enabled = enabled)
 
-/** Mockup 5 (`?only=4`): in use. */
-private val InUse =
+private fun suggested(vararg ids: String) = ids.map { starter(it, enabled = false) }
+
+/** How everyone starts: Hacker News and the maker's blogs, the starters suggested. */
+private val FirstVisit =
     SourcesUiState(
         isLoading = false,
-        items = items(on = setOf("hn", "verge", "lwn", "nasa"), added = listOf(Added)),
-        hidden = listOf("twitter.com"),
+        items = (listOf(Source.HackerNews) + StarterSources.makers).map { SourceItem(it) },
+        suggested = StarterSources.all,
         nowEpochSec = Clock.NOW,
     )
 
-/** Hacker News off, and two sources that stopped updating. */
+/** Mockup 4 (`?only=3`). */
+private val InUse =
+    SourcesUiState(
+        isLoading = false,
+        items =
+            listOf(Source.HackerNews, starter("lwn"), starter("nasa"), Added, Verge.copy(enabled = false))
+                .map { SourceItem(it) },
+        suggested = suggested("lobsters", "eff", "conversation"),
+        nowEpochSec = Clock.NOW,
+    )
+
+/** Everything off, two sources that stopped updating, a check that runs and a hidden site. */
 private val Trouble =
     SourcesUiState(
         isLoading = false,
         items =
-            items(on = setOf("verge", "lwn")).map {
-                when (it.source.id) {
-                    "verge" -> it.copy(status = SourceStatus(Clock.NOW - Clock.THREE_HOURS, failing = true))
-                    "lwn" -> it.copy(status = SourceStatus(null, failing = true))
-                    else -> it
-                }
-            },
+            listOf(
+                SourceItem(Source.HackerNews.copy(enabled = false)),
+                SourceItem(starter("lwn"), SourceStatus(Clock.NOW - Clock.THREE_HOURS, failing = true)),
+                SourceItem(starter("nasa"), SourceStatus(null, failing = true)),
+                SourceItem(Added.copy(enabled = false), check = RowCheck.CHECKING),
+            ),
+        suggested = suggested("verge", "eff"),
+        hidden = listOf("twitter.com"),
         nowEpochSec = Clock.NOW,
     )
 
@@ -125,7 +139,8 @@ abstract class SourcesScreenshotBase(
         compose.waitForIdle()
         if (scrolledTo != null) compose.onNodeWithTag(scrolledTo).performScrollTo()
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage(
+        val root = if (state.removing != null) compose.onNode(isDialog()) else compose.onRoot()
+        root.captureRoboImage(
             filePath = "src/test/screenshots/${prefix}sources${name}_${theme.id}.png",
             roborazziOptions = OPTIONS,
         )
@@ -204,7 +219,7 @@ class AddSourceScreenshotTest {
 @Config(sdk = [UiTestDevice.SDK], qualifiers = UiTestDevice.PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SourcesScreenshotTest : SourcesScreenshotBase("") {
-    private fun inUse(theme: ThemeMode) = capture("_in_use", theme, InUse, scrolledTo = "sources-show-twitter.com")
+    private fun inUse(theme: ThemeMode) = capture("_in_use", theme, InUse)
 
     @Test fun firstVisit_light() = capture("", ThemeMode.LIGHT, FirstVisit)
 
@@ -217,6 +232,13 @@ class SourcesScreenshotTest : SourcesScreenshotBase("") {
     @Test fun trouble_light() = capture("_failing", ThemeMode.LIGHT, Trouble)
 
     @Test fun trouble_dark() = capture("_failing", ThemeMode.DARK, Trouble)
+
+    /** Mockup 5 (`?only=4`): "Remove Hacker News?" over mockup 4. */
+    private fun remove(theme: ThemeMode) = capture("_remove", theme, InUse.copy(removing = InUse.items.first()))
+
+    @Test fun remove_light() = remove(ThemeMode.LIGHT)
+
+    @Test fun remove_dark() = remove(ThemeMode.DARK)
 }
 
 /** An 11" tablet or iPad held upright: one centred column. */

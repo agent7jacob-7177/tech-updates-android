@@ -3,7 +3,6 @@ package com.code7.techupdates.uitest
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -226,7 +225,7 @@ class NavigationTest {
         compose.onNodeWithTag("settings-sources").performClick()
         compose.awaitText("The Verge")
         compose.awaitNoText(string(Res.string.nav_library))
-        compose.onNodeWithTag("source-lwn").assertIsOff().performClick()
+        compose.onNodeWithTag("source-add-lwn").performScrollTo().performClick()
         compose.awaitNode(hasTestTag("source-lwn") and isOn())
 
         compose.onNodeWithTag("sources-add").performScrollTo().performClick()
