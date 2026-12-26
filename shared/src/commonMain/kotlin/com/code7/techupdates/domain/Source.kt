@@ -73,12 +73,6 @@ fun Story.opensInReader(source: Source?): Boolean =
     !isFeedStory ||
         (sourceId != Source.VERGE_ID && !isOnTheVerge(url) && source?.storiesOpenInReader != false)
 
-/**
- * What the screens do until task V3 (2616) puts [opensInReader] in its place: every feed story opens on its
- * publisher's site. V3 deletes this.
- */
-val Story.opensOnSiteUntilV3: Boolean get() = isFeedStory
-
 private fun isOnTheVerge(url: String?): Boolean {
     val domain = domainOf(url)
     return domain == "theverge.com" || domain.endsWith(".theverge.com")

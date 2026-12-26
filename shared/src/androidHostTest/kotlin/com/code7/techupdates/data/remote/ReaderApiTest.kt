@@ -126,9 +126,18 @@ class ReaderApiTest {
         }
 
     @Test
+    fun article_403DomainBlocked_isBlocked() =
+        runTest {
+            respondWith(HttpStatusCode.Forbidden)
+            val e = api().failure()
+            assertEquals(ReaderFailure.BLOCKED, e.failure)
+            assertEquals(403, e.status)
+        }
+
+    @Test
     fun article_5xxAndOtherErrors_areServerFailures() =
         runTest {
-            for (status in listOf(500, 502, 503, 404, 403)) {
+            for (status in listOf(500, 502, 503, 404)) {
                 respondWith(HttpStatusCode.fromValue(status))
                 val e = api().failure()
                 assertEquals(ReaderFailure.SERVER, e.failure)

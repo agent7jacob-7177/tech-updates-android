@@ -26,6 +26,7 @@ import com.code7.techupdates.data.StoryRepository
 import com.code7.techupdates.data.imagesAllowedFlow
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.SettingsStore
+import com.code7.techupdates.data.readableBySite
 import com.code7.techupdates.data.remote.FeedApi
 import com.code7.techupdates.data.remote.FeedFetcher
 import com.code7.techupdates.data.remote.HnApi
@@ -123,6 +124,7 @@ class AppContainer(
             },
             refreshSources = { feedStories.refresh() },
             hiddenSites = { hiddenSites.hidden.first() },
+            siteStories = { readableBySite(sourceSettings.sources.first(), feedStories.siteStories.first()) },
         )
     }
     val networkStatus: NetworkStatus by lazy(createNetworkStatus)

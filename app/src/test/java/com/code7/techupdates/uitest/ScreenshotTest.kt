@@ -360,6 +360,16 @@ class ScreenshotTest {
 
     @Test fun libraryList_dark() = libraryList(ThemeMode.DARK)
 
+    /** Mockup 3 of sources v2: a followed site's story, with no points and no comment button. */
+    private fun readerSite(theme: ThemeMode) =
+        capture("reader_site", theme, readyText = "announcement") {
+            ReaderScreen(UiFixtures.siteArticle, ReaderActions())
+        }
+
+    @Test fun readerSite_light() = readerSite(ThemeMode.LIGHT)
+
+    @Test fun readerSite_dark() = readerSite(ThemeMode.DARK)
+
     @Test fun readerArticle_light() = reader(ThemeMode.LIGHT)
 
     @Test fun readerArticle_dark() = reader(ThemeMode.DARK)

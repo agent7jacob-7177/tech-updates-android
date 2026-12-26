@@ -436,7 +436,7 @@ class FeedViewModelTest {
     fun onOpen_recordsOpenSignal_andRemembersStory() =
         runTest {
             val vm = viewModel()
-            vm.onOpen(story("7"))
+            vm.onOpen(story("7"), true)
             assertEquals(listOf(SignalKind.OPEN to "7"), learner.recorded)
             assertEquals(story("7"), source.story("7"))
 

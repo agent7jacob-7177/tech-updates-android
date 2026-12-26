@@ -15,7 +15,7 @@ import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
-import com.code7.techupdates.domain.opensOnSiteUntilV3
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.ui.feed.FeedEvent
 import com.code7.techupdates.ui.feed.FeedViewModel
 import kotlinx.coroutines.FlowPreview
@@ -47,6 +47,8 @@ class ForYouBrowseViewModel(
     private val learner: LearnerStore,
     private val savedState: SavedStateHandle = SavedStateHandle(),
     private val hiddenSites: HiddenSites? = null,
+    /** Keeps a site's story for the reader: the candidate source only has the Hacker News ones. */
+    private val remember: (Story) -> Unit = {},
 ) : ViewModel() {
     private val searchText = savedState.getStateFlow(KEY_SEARCH, "")
     private val topicId = savedState.getStateFlow(KEY_TOPIC, "")
@@ -93,14 +95,15 @@ class ForYouBrowseViewModel(
         viewModelScope.launch { learner.recordImpression(story) }
     }
 
-    /**
-     * A card was tapped; the candidate source already keeps its story for the reader. A feed story goes to its
-     * site, which marks it read (as [FeedViewModel.onOpen]).
-     */
-    fun onOpen(story: Story) {
+    /** A card was tapped: as [FeedViewModel.onOpen]. */
+    fun onOpen(
+        story: Story,
+        opensInReader: Boolean,
+    ) {
+        if (opensInReader && story.isFeedStory) remember(story)
         viewModelScope.launch {
             learner.record(SignalKind.OPEN, story)
-            if (story.opensOnSiteUntilV3) {
+            if (!opensInReader) {
                 library.markRead(story, ReadHow.CONTINUE)?.let { events.send(FeedEvent.MarkedRead(it)) }
             }
         }
@@ -146,6 +149,7 @@ class ForYouBrowseViewModel(
                         learner = container.learnerStore,
                         savedState = createSavedStateHandle(),
                         hiddenSites = container.hiddenSites,
+                        remember = container.storyRepository::remember,
                     )
                 }
             }

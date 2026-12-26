@@ -1,10 +1,14 @@
 package com.code7.techupdates.ui.reader
 
 import com.code7.techupdates.data.ReadReceipt
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.domainOf
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.domain.isHackerNews
+import com.code7.techupdates.domain.opensInReader
 import com.code7.techupdates.domain.safeUrl
+import com.code7.techupdates.domain.sourceIdOfStory
 import com.code7.techupdates.domain.urlEncode
 import com.code7.techupdates.ui.feed.StoryCardUi
 
@@ -16,7 +20,7 @@ enum class ReaderNote {
     /** The reader service is throttling (HTTP 429). */
     RATE_LIMITED,
 
-    /** The site refuses reader copies (HTTP 451). */
+    /** The site refuses reader copies (HTTP 451 or 403), or its stories open on the site. */
     BLOCKED,
 
     /** Any other failure: 5xx, timeout, offline, empty answer. */
@@ -47,12 +51,30 @@ sealed interface ReaderBody {
 val ReaderBody.canBeFinished: Boolean
     get() = this is ReaderBody.Ready && (note == null || note == ReaderNote.SHORT_PREVIEW)
 
-/** Header data for a resolved story (JS `renderShell`). */
+/**
+ * Header data for a resolved story (JS `renderShell`). [source] is the site of a feed story; null for Hacker News and
+ * for a saved story of a removed site.
+ */
 data class ReaderStory(
     val story: Story,
+    val source: Source? = null,
 ) {
+    /** The article's domain: where "Continue on" goes. */
     val domain: String = domainOf(story.url).ifEmpty { StoryCardUi.FALLBACK_DOMAIN }
-    val faviconUrl: String = "https://icons.duckduckgo.com/ip3/$domain.ico"
+
+    /** What the top bar calls the story's origin: the followed site by name, else the article's domain. */
+    val siteName: String = source?.takeIf { story.isFeedStory }?.name ?: domain
+    private val siteDomain: String =
+        source
+            ?.takeIf { story.isFeedStory }
+            ?.let { domainOf(it.siteUrl) }
+            .orEmpty()
+            .ifEmpty { domain }
+    val faviconDomain: String get() = siteDomain
+    val faviconUrl: String = "https://icons.duckduckgo.com/ip3/$siteDomain.ico"
+
+    /** False for a story whose site does not allow reader copies: it is never asked for one. */
+    val opensInReader: Boolean = story.opensInReader(source)
     val isHot: Boolean = story.points >= StoryCardUi.HOT_POINTS
 
     /** The article URL if it is http(s), else null (self posts). */
@@ -78,7 +100,10 @@ data class ReaderUiState(
 ) {
     val isLoadingStory: Boolean get() = story == null && !storyFailed
 
-    /** "Open in browser" target, available in every state so the reader is never a dead end. */
+    /** True for a story of a followed site, which has no Hacker News page to fall back to. */
+    val isSiteStory: Boolean get() = sourceIdOfStory(storyId).let { it != null && it != Source.HN_ID }
+
+    /** "Open in browser" target; "" only for a site's story that is not (yet) known. */
     val browserUrl: String get() = story?.browserUrl ?: hnLink(storyId)
 }
 

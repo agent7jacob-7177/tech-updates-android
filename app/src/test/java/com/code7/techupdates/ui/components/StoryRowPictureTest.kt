@@ -44,6 +44,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.size.Dimension
 import com.code7.techupdates.data.HeroImageLookup
 import com.code7.techupdates.domain.Density
+import com.code7.techupdates.domain.opensInReader
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.card_comments
 import com.code7.techupdates.resources.card_read_later
@@ -162,10 +163,19 @@ class StoryRowPictureTest {
     fun feedStory_hasNoPictureLookup() {
         HeroPictures.install(HeroPictures.URL to HeroPictures.picture())
         val site = base.story.copy(id = "f:verge:1", sourceId = "verge")
-        show(content = row(base.copy(story = site)))
+        show(content = row(base.copy(story = site, opensInReader = site.opensInReader(null))))
         compose.waitForIdle()
         imageCount().assertCountEquals(0)
         assertTrue(heroes.finds.isEmpty())
+    }
+
+    @Test
+    fun readableFeedStory_hasItsPicture() {
+        HeroPictures.install(HeroPictures.URL to HeroPictures.picture())
+        val site = base.story.copy(id = "f:lobsters:1", sourceId = "lobsters")
+        show(content = row(base.copy(story = site, opensInReader = site.opensInReader(null))))
+        awaitPicture()
+        assertEquals(listOf(site.url), heroes.finds)
     }
 
     @Test

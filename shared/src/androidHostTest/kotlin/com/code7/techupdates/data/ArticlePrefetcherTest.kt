@@ -4,6 +4,9 @@ import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedType
+import com.code7.techupdates.domain.Source
+import com.code7.techupdates.domain.SourceKind
+import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.feedStoryId
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
@@ -11,6 +14,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+private const val NOW = 2_000_000_000L
 
 class ArticlePrefetcherTest {
     private val feeds = PrefetchFeeds(Result.success(prefetchPage((1..40).map { prefetchStory("$it") })))
@@ -137,6 +142,86 @@ class ArticlePrefetcherTest {
             assertEquals(listOf(url(1)), articles.fetched)
             assertEquals(PrefetchOutcome.Done(fetched = 1, skipped = 0, failed = 0), outcome)
         }
+
+    private fun siteStory(
+        source: String,
+        n: Int,
+        url: String = "https://$source.test/$n",
+    ) = prefetchStory(feedStoryId(source, "$n"), url).copy(sourceId = source, createdAtEpochSec = NOW - n)
+
+    private fun TestScope.withSites(
+        articles: FakeArticlePrefetch,
+        hidden: List<String> = emptyList(),
+        sites: List<List<Story>>,
+    ) = ArticlePrefetcher(
+        feeds = feeds,
+        articles = articles,
+        readIds = { readIds },
+        cleanup = { cleanups++ },
+        hiddenSites = { hidden },
+        siteStories = { sites },
+        nowEpochSec = { NOW },
+    )
+
+    @Test
+    fun run_sharesTheThirtyBetweenHackerNewsAndTheSites_oneEachInTurn() =
+        runTest {
+            val articles = articles()
+            val sites = listOf("one", "two").map { name -> (1..40).map { siteStory(name, it) } }
+
+            val outcome = withSites(articles, sites = sites).run()
+
+            val expected = (1..10).flatMap { listOf(url(it), "https://one.test/$it", "https://two.test/$it") }
+            assertEquals(expected, articles.fetched)
+            assertEquals(PrefetchOutcome.Done(fetched = PrefetchPolicy.TOP_STORIES, skipped = 0, failed = 0), outcome)
+        }
+
+    @Test
+    fun run_leavesOutSiteStoriesOnHiddenSites_andTakesAnArticleOnce() =
+        runTest {
+            feeds.top = Result.success(prefetchPage(listOf(prefetchStory("1"))))
+            val articles = articles()
+            val site =
+                listOf(
+                    siteStory("one", 1, "https://hidden.test/a"),
+                    siteStory("one", 2, url(1)),
+                    siteStory("one", 3),
+                )
+
+            withSites(articles, hidden = listOf("hidden.test"), sites = listOf(site)).run()
+
+            assertEquals(listOf(url(1), "https://one.test/3"), articles.fetched)
+        }
+
+    @Test
+    fun run_withoutHackerNews_stillDownloadsTheSitesStories() =
+        runTest {
+            feeds.top = Result.failure(IllegalStateException("offline"))
+            val articles = articles()
+
+            val outcome = withSites(articles, sites = listOf(listOf(siteStory("one", 1)))).run()
+
+            assertEquals(listOf("https://one.test/1"), articles.fetched)
+            assertEquals(PrefetchOutcome.Done(fetched = 1, skipped = 0, failed = 0), outcome)
+        }
+
+    @Test
+    fun readableBySite_keepsOnlyStoriesThatOpenInTheReader_ofSourcesThatAreOn() {
+        fun source(
+            id: String,
+            enabled: Boolean = true,
+            readsInApp: Boolean? = null,
+        ) = Source(id, id, "https://$id.test", "https://$id.test/feed", SourceKind.CUSTOM, enabled, readsInApp)
+        val sources =
+            listOf(source("open"), source("off", enabled = false), source("refused", readsInApp = false))
+        val stories =
+            listOf("open", "off", "refused").map { siteStory(it, 1) } +
+                siteStory("open", 2, "https://www.theverge.com/a")
+
+        val readable = readableBySite(sources, stories)
+
+        assertEquals(listOf(listOf("https://open.test/1"), emptyList<String>()), readable.map { it.map(Story::url) })
+    }
 
     @Test
     fun run_skipsStoriesOnHiddenSites_andStillTakesTheTopThirtyShown() =

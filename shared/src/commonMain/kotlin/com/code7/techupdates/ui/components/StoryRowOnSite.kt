@@ -10,12 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.code7.techupdates.domain.opensOnSiteUntilV3
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_open_external
 import com.code7.techupdates.resources.mysites_opens_on_site
 import com.code7.techupdates.resources.mysites_row_description
 import com.code7.techupdates.resources.story_row_description
+import com.code7.techupdates.resources.story_row_site_description
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.theme.meta
 import org.jetbrains.compose.resources.painterResource
@@ -25,8 +26,11 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun rowDescription(card: StoryCardUi): String {
     val story = card.story
-    return if (story.opensOnSiteUntilV3) {
-        stringResource(Res.string.mysites_row_description, story.title, card.sourceName ?: card.domain)
+    val site = card.sourceName ?: card.domain
+    return if (!card.opensInReader) {
+        stringResource(Res.string.mysites_row_description, story.title, site)
+    } else if (story.isFeedStory) {
+        stringResource(Res.string.story_row_site_description, story.title, site)
     } else {
         stringResource(
             Res.string.story_row_description,
@@ -38,7 +42,7 @@ internal fun rowDescription(card: StoryCardUi): String {
     }
 }
 
-/** On the meta line of a feed story, where a Hacker News story has its points and comments. */
+/** On the meta line of a story that opens on its site, where a Hacker News story has its points and comments. */
 @Composable
 internal fun OpensOnSite() {
     val color = MaterialTheme.colorScheme.onSurfaceVariant

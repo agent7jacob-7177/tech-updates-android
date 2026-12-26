@@ -53,6 +53,7 @@ import com.code7.techupdates.resources.reader_removed_later
 import com.code7.techupdates.resources.reader_retry
 import com.code7.techupdates.resources.reader_saved_later
 import com.code7.techupdates.resources.reader_share_chooser
+import com.code7.techupdates.resources.reader_site_story_gone
 import com.code7.techupdates.resources.reader_story_error_subtitle
 import com.code7.techupdates.resources.reader_story_error_title
 import com.code7.techupdates.resources.reader_undo
@@ -281,7 +282,7 @@ private fun ArticleScrollColumn(
     ) {
         when {
             state.storyFailed -> {
-                StoryError(actions)
+                StoryError(state.isSiteStory, actions)
             }
 
             state.story == null -> {
@@ -305,13 +306,19 @@ private fun ArticleScrollColumn(
 }
 
 @Composable
-private fun StoryError(actions: ReaderActions) {
+private fun StoryError(
+    isSiteStory: Boolean,
+    actions: ReaderActions,
+) {
+    val message = if (isSiteStory) Res.string.reader_site_story_gone else Res.string.reader_story_error_subtitle
     MessageState(
         title = stringResource(Res.string.reader_story_error_title),
-        message = stringResource(Res.string.reader_story_error_subtitle),
+        message = stringResource(message),
         actionLabel = stringResource(Res.string.reader_retry),
         onAction = actions.onRetry,
     )
+    // A site's story that is gone has no address left to open.
+    if (isSiteStory) return
     OutlinedButton(onClick = actions.onOpenInBrowser, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(Res.string.reader_open_on_hn))
     }

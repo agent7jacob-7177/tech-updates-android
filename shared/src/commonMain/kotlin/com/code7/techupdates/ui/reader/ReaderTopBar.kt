@@ -121,9 +121,9 @@ internal fun ReaderTopBar(
 @Composable
 private fun Source(story: ReaderStory) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Favicon(url = story.faviconUrl, domain = story.domain)
+        Favicon(url = story.faviconUrl, domain = story.faviconDomain)
         Text(
-            text = story.domain,
+            text = story.siteName,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_bookmark
 import com.code7.techupdates.resources.ic_bookmark_filled
@@ -125,10 +126,16 @@ internal fun ReaderDock(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (story != null) {
                         SaveItem(state.isSaved, actions.onToggleLater)
-                        if (story.originalUrl != null) CommentsItem(story.story.numComments, actions.onOpenComments)
+                        // A feed story has no discussion.
+                        if (story.originalUrl != null && !story.story.isFeedStory) {
+                            CommentsItem(story.story.numComments, actions.onOpenComments)
+                        }
                     }
                 }
-                PrimaryItem(story, actions, Modifier.weight(1f, fill = false))
+                // Nothing to open while a site's story is not known: it has no Hacker News page.
+                if (story != null || !state.isSiteStory) {
+                    PrimaryItem(story, actions, Modifier.weight(1f, fill = false))
+                }
             }
         }
     }

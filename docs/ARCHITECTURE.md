@@ -86,13 +86,15 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 ## Background fetch
 - `work/PrefetchWorker` runs `data/ArticlePrefetcher` as one unique periodic WorkManager job
   (`article-prefetch`, every 3 h; Android may run it later in Doze). Each run refreshes the Top, Latest
-  and This week feeds (also refreshing their saved copies), then downloads the reader copy of the top 30
-  Top stories (`PrefetchPolicy.TOP_STORIES`, counted without hidden sites) into the article cache, skipping self
+  and This week feeds (also refreshing their saved copies), then downloads the reader copy of the first
+  30 stories of Top (`PrefetchPolicy.TOP_STORIES`, counted without hidden sites) into the article cache, skipping self
   posts, stories already read and articles already cached. It ends with `ArticleCache.cleanup()`.
-- Sources (task 2491): the same run calls `FeedStories.refresh()` (not forced, so the 30 minute age and
-  `Retry-After` count) while the Hacker News work goes on, so neither waits for the other; a feed failure never
-  fails the run. It does nothing while no website is on. A feed's articles are never downloaded: the prefetcher
-  takes only `isHackerNews` stories.
+- Sources (tasks 2491, 2616): the same run calls `FeedStories.refresh()` (not forced, so the 30 minute age and
+  `Retry-After` count) while the feeds above load, and waits for it before choosing; a feed failure never fails the
+  run. It does nothing while no website is on. The 30 are the start of Top (`FeedMix`, without the learned order):
+  one story per source in turn, Hacker News first, and site stories older than 7 days only if places are left. Only
+  site stories that open in the reader take part (`readableBySite`); hidden sites are left out of both. If Hacker
+  News cannot be reached the stored site stories are still downloaded. Wi-Fi and battery rules are the job's.
 - Pacing for the free, keyless Jina reader: one request at a time with 1.5 s between requests
   (`PrefetchPolicy.PAUSE_MILLIS`). An HTTP 429 stops the run at once: the worker returns `Result.retry()`
   (exponential backoff from 15 min, at most 3 retries) when the next backoff is at least the response's
@@ -128,11 +130,11 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_V2_PLAN.md`, and `docs/SOURCES_PLAN.md` where v2 says nothing else
 (their rules win over this section). Lands on the `sources` branch only. v2 tasks V1 (data and rules, task 2614),
-V2 (mixed lists, task 2615, "v2: mixed lists" below), V4 (the check while adding a website, task 2617) and V5 (News
-screens, task 2618, "v2: News screens" below) are done; the other screens still look as v1 built them. What V3 to V7
-build on is under "v2: interfaces and file ownership" below. v1: S1 (types, catalogue, interfaces), S2 (download and
-parser), S3 (database) and S4 (repository, refresh, merge), S5 (Settings row and Sources screen), S6 (My sites,
-removed again by V5), S7 (add a website) and S9 (For you, Library, background)
+V2 (mixed lists, task 2615, "v2: mixed lists" below), V3 (reader, pictures and offline, task 2616), V4 (the check
+while adding a website, task 2617), V5 (News screens, task 2618, "v2: News screens" below) and V7 (For you, task 2620)
+are done. What they build on is under "v2: interfaces and file ownership" below. v1: S1 (types, catalogue,
+interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh, merge), S5 (Settings row and Sources
+screen), S6 (My sites, removed again by V5), S7 (add a website) and S9 (For you, Library, background)
 are done; hiding a site (S8) is described below as planned.
 
 ### Types and rules
@@ -159,20 +161,27 @@ are done; hiding a site (S8) is described below as planned.
 - **Opens in the reader** (v2), one rule: `Story.opensInReader(source)`; `Source.storiesOpenInReader` is the same for
   a source's row. Hacker News yes; The Verge no (also a feed the user added that links to theverge.com); a source
   with `readsInApp == false` no; else yes. `source` is null for a saved story of a removed site.
-  `Story.isFeedStory` says only where a story is from. **Until V3** the call sites use `Story.opensOnSiteUntilV3`
-  (= `isFeedStory`), so the next three bullets still describe the app.
+  `Story.isFeedStory` says only where a story is from. Rows and taps read `StoryCardUi.opensInReader`.
 - `Story.sourceId` defaults to `hn`. A feed story has `points = 0`, `numComments = 0`, `storyText = null`,
   `url` = the entry's https link, `author` possibly "", and `createdAtEpochSec` = the entry's date, else the time it
   was first seen (kept on later refreshes).
-- **Check before Hacker News**: `fetchStory`, `discussion`, the reader, the discussion panel and sheet, share links,
-  `DeepLink.storyUrl` and `hnLink` are only for `isHackerNews(id)`. A feed story opens `url` in the in-app browser,
-  with no screen in between.
-- A feed story is never passed to `ArticleSource`, `HeroImageSource` / `rememberHeroImage` (pass null) or the
-  prefetcher.
-- **Read** (task 2491): opening a Hacker News story only records `OPEN`; it becomes read when the reader reaches the
-  end, on "Continue on <site>" or with "Mark read". A feed story has no reader, so opening it is that "Continue":
-  `OPEN` plus `markRead(story, ReadHow.CONTINUE)`, with the usual Undo. It so leaves News, For you and Read later
-  for Read. In the panel layouts the tap also clears the panel (`DiscussionPanelHandle.onClear`).
+- **Check before Hacker News**: `fetchStory`, `discussion`, the discussion panel and sheet, `DeepLink.storyUrl` and
+  `hnLink` are only for `isHackerNews(id)`. A feed story has no points, comment button or discussion anywhere.
+- **Reader for a feed story** (task 2616): found by id in the in-memory stories, then `FeedStories.story(id)`, then
+  the library, so it also opens after process death; a story that is in none of them (dropped by its feed, never
+  saved or read) says so, with no Hacker News button. The top bar has the source's name and icon, the byline no
+  points, the dock no comments; "Continue on" and share use the article's address (for an aggregator such as
+  Lobsters the linked article, which is the entry's link). Article text, cache and preview picture are as for
+  Hacker News. With `opensInReader` false (the rule changed, or a link by id) the reader asks for no copy and no
+  picture and shows the BLOCKED note with the button to the site.
+- A refused copy (HTTP 451, or 403 "domain blocked") shows that same note, also for Hacker News stories.
+- In the panel and sheet layouts a tap on a feed story that opens in the reader clears the panel and opens the
+  reader full screen, since there is no discussion to show.
+- A feed story that does not open in the reader opens `url` in the in-app browser, with no screen in between, and is
+  never passed to `ArticleSource`, `HeroImageSource` / `rememberHeroImage` (pass null) or the prefetcher.
+- **Read**: opening a story in the reader only records `OPEN`; it becomes read when the reader reaches the end, on
+  "Continue on <site>" or with "Mark read". Opening a story on its site is that "Continue": `OPEN` plus
+  `markRead(story, ReadHow.CONTINUE)`, with the usual Undo, and the panel is cleared.
 - **Names** (task 2491): News, For you and Library show the source's name, also while it is off. A saved story of
   a removed site shows the article's domain (no name is kept with it).
 - **For you** (tasks 2491, 2620): the stored stories of the websites that are on (`FeedStories.siteStories`) are
@@ -401,11 +410,7 @@ checked). `MigrationTest` covers 4 to 6 and 5 to 6. `main` must use neither 5 no
 - `FeedStories.stories` (newest first, repeated addresses dropped) and `refresh(force)` are unchanged for V3 and V7.
   The News lists use `siteStories` and `refreshSites`.
 
-**V3, reader.** Replaces `opensOnSiteUntilV3` by `StoryCardUi.opensInReader` (rows, taps) or
-`story.opensInReader(source)`, then deletes it; `onOpen` may take the answer as a second argument. A feed story in
-the reader comes from `FeedStories.story(id)`, then the library; never from `fetchStory`, and it has no discussion.
-Its source (name, rule) comes from `SourceSettings.sources`. Background download of site stories:
-`FeedStories.stories` filtered by the rule; Hacker News only while `hackerNewsOn`.
+**V3, reader** (task 2616, done): see "Reader for a feed story" above.
 
 **V4, check.** Implements `SiteCheck` in `data/SiteCheck.kt`, exposes `AppContainer.siteCheck`, and adds
 `Found.source.copy(readsInApp = ...)` (`add` keeps it; UNKNOWN is null). An address that matches a `suggested` source
@@ -436,8 +441,8 @@ not listed, or a change in another task's file, waits for that task to merge.
 | V9 #2622 | `.maestro/*`, `docs/REGRESSION.md` |
 
 Known overlaps:
-- V3's swap of `opensOnSiteUntilV3` also touches `FeedViewModel.kt` (V2), `FeedScreen.kt` (V5), `ForYouScreen.kt`
-  and `ForYouBrowseViewModel.kt` (V7): a few lines each. V3 makes them after those merge, or whoever is second rebases.
+- V3 changed a few lines of `FeedViewModel.kt` (V2), `FeedScreen.kt` (V5), `ForYouScreen.kt` and
+  `ForYouBrowseViewModel.kt` (V7): `onOpen` now takes the card's `opensInReader`. Whoever is second rebases.
 - V3 and V4 both add to `AppContainer.kt`; the second to merge rebases.
 - A task that changes a screen also updates that screen's goldens in `app/src/test/screenshots`.
 

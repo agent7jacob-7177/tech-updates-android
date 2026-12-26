@@ -1,5 +1,6 @@
 package com.code7.techupdates.uitest
 
+import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.ui.feed.FeedContent
@@ -11,6 +12,8 @@ import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.foryou.ForYouContent
 import com.code7.techupdates.ui.foryou.ForYouUiState
 import com.code7.techupdates.ui.foryou.Insights
+import com.code7.techupdates.ui.reader.ReaderPreviewData
+import com.code7.techupdates.ui.reader.ReaderStory
 
 /** Prebuilt UI states with a fixed clock ([PreviewData.NOW]), shared by UI and screenshot tests. */
 object UiFixtures {
@@ -40,6 +43,29 @@ object UiFixtures {
         isSaved = false,
         sourceName = source,
     )
+
+    /** A followed site's story in the reader; the text is a placeholder. */
+    val siteArticle =
+        ReaderPreviewData.article.copy(
+            storyId = "f:eff:1",
+            story =
+                ReaderStory(
+                    Story(
+                        "f:eff:1",
+                        "A story of a followed website",
+                        "https://www.eff.org/story",
+                        "Ann Author",
+                        points = 0,
+                        numComments = 0,
+                        createdAtEpochSec = PreviewData.NOW - HOUR,
+                        storyText = null,
+                        sourceId = "eff",
+                    ),
+                    StarterSources.all.single { it.id == "eff" },
+                ),
+            isSaved = false,
+            nowEpochSec = PreviewData.NOW,
+        )
 
     private val sites =
         listOf(

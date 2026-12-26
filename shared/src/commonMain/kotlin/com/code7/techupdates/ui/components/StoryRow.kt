@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.code7.techupdates.domain.Density
-import com.code7.techupdates.domain.opensOnSiteUntilV3
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.card_comments
@@ -112,7 +112,7 @@ fun StoryRow(
     val story = card.story
     val description = rowDescription(card)
     val openLabel =
-        stringResource(if (story.opensOnSiteUntilV3) Res.string.mysites_row_open else Res.string.story_row_open)
+        stringResource(if (card.opensInReader) Res.string.story_row_open else Res.string.mysites_row_open)
     val colors = MaterialTheme.colorScheme
     val menu = menuSemantics(onLongPress)
     val rowActions = LocalRowActions.current + listOfNotNull(menu?.action)
@@ -186,10 +186,10 @@ private fun StoryBody(
     val compact = LocalDensityMode.current == Density.COMPACT
     val verticalPadding = if (compact) 7.dp else 11.dp
     // Comfortable only; a large font needs the room for the text. No lookup is made otherwise.
-    // Nor for a feed story: nothing of it is looked up or downloaded.
+    // Nor for a story that opens on its site: nothing of it is looked up or downloaded.
     val picture =
         rememberRowPicture(
-            card.story.url.takeUnless { card.story.opensOnSiteUntilV3 },
+            card.story.url.takeIf { card.opensInReader },
             enabled = !compact && LocalDensity.current.fontScale < RowPictureSpec.MAX_FONT_SCALE,
         )
     Column(
@@ -329,10 +329,9 @@ private fun MetaLine(
 ) {
     val colors = MaterialTheme.colorScheme
     val story = card.story
-    val onSite = story.opensOnSiteUntilV3
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // A feed has no points or comments.
-        if (!onSite) {
+        if (!story.isFeedStory) {
             val pointsLabel = pluralStringResource(Res.plurals.card_points, story.points, story.points)
             Text(
                 text = stringResource(Res.string.story_row_points, story.points.toString()),
@@ -349,7 +348,7 @@ private fun MetaLine(
             color = colors.onSurfaceVariant,
             maxLines = 1,
         )
-        if (onSite) OpensOnSite()
+        if (!card.opensInReader) OpensOnSite()
         // Empty for a feed without authors; it still pushes the bookmark to the end.
         Text(
             text = story.author,

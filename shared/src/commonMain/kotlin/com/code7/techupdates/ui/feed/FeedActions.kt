@@ -88,7 +88,8 @@ data class FeedActions(
     val onRetry: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onCardShown: (Story) -> Unit = {},
-    val onOpen: (Story) -> Unit = {},
+    /** [Boolean]: the card's [StoryCardUi.opensInReader]. */
+    val onOpen: (Story, Boolean) -> Unit = { _, _ -> },
     val onOpenComments: (Story) -> Unit = {},
     val onToggleLater: (Story) -> Unit = {},
     val onMarkRead: (Story) -> Unit = {},

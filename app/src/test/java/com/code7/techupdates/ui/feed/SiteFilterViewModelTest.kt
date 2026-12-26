@@ -260,9 +260,21 @@ class SiteFilterViewModelTest {
         runTest {
             enable(verge)
             val vm = viewModel()
-            vm.onOpen(vergeStory)
+            vm.onOpen(vergeStory, false)
             assertEquals(listOf(SignalKind.OPEN to vergeStory.id), learner.recorded)
             assertEquals(listOf(vergeStory.id to ReadHow.CONTINUE), library.readHows)
             assertNull(source.story(vergeStory.id))
+        }
+
+    @Test
+    fun openingAReadableFeedStory_keepsItForTheReader_andLeavesItUnread() =
+        runTest {
+            enable(verge)
+            val vm = viewModel()
+            val site = vergeStory.copy(id = "f:lobsters:1", sourceId = "lobsters")
+            vm.onOpen(site, true)
+            assertEquals(listOf(SignalKind.OPEN to site.id), learner.recorded)
+            assertTrue(library.readHows.isEmpty())
+            assertEquals(site, source.story(site.id))
         }
 }
