@@ -37,6 +37,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.code7.techupdates.MainActivity
 import com.code7.techupdates.TechUpdatesApp
 import com.code7.techupdates.androidAppContainer
+import com.code7.techupdates.data.FakeFeedFetcher
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.remote.Fixtures
@@ -125,6 +126,7 @@ class NavigationTest {
                 createDatabase = { database },
                 createSettingsDataStore = { InMemoryPreferences() },
                 createPageSnapshots = { PageSnapshots.None },
+                createFeedApi = { FakeFeedFetcher() },
                 createPrefetchScheduler = { PrefetchScheduler {} },
             )
     }
@@ -218,8 +220,8 @@ class NavigationTest {
         launch()
         compose.awaitText(FIRST_STORY)
         navItem(Res.string.nav_settings).performClick()
-        // A fresh install: Hacker News is on.
-        compose.awaitText("Hacker News")
+        // A fresh install: Hacker News and the maker's blogs are on.
+        compose.awaitText("Hacker News, Jacob Benny John, Agent 7")
 
         compose.onNodeWithTag("settings-sources").performClick()
         compose.awaitText("The Verge")
@@ -235,7 +237,7 @@ class NavigationTest {
         compose.awaitCondition { compose.onAllNodesWithTag("add-source-address").fetchSemanticsNodes().isEmpty() }
 
         compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
-        compose.awaitText("Hacker News, LWN")
+        compose.awaitText("Hacker News, Jacob Benny John, Agent 7, LWN")
         navItem(Res.string.nav_settings).assertIsSelected()
     }
 

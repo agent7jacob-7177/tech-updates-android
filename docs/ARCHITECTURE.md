@@ -127,10 +127,10 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_V2_PLAN.md`, and `docs/SOURCES_PLAN.md` where v2 says nothing else
-(their rules win over this section). Lands on the `sources` branch only. v2 task V1 (data and rules, task 2614) is
-done, and V4 (the check while adding a website, task 2617); otherwise the screens still behave as v1 built them,
-except that Hacker News starts on. What V2 to V7 build on is under
-"v2: interfaces and file ownership" below. v1: S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
+(their rules win over this section). Lands on the `sources` branch only. v2 tasks V1 (data and rules, task 2614),
+V2 (mixed lists, task 2615, "v2: mixed lists" below) and V4 (the check while adding a website, task 2617) are done;
+the other screens still look as v1 built them. What V3 to V7 build on is under "v2: interfaces and file ownership"
+below. v1: S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
 merge), S5 (Settings row and Sources screen), S6 (My sites), S7 (add a website) and S9 (For you, Library, background)
 are done; hiding a site (S8) is described below as planned.
 
@@ -141,12 +141,18 @@ are done; hiding a site (S8) is described below as planned.
   `isHackerNews(storyId)` (digits only), `feedStoryId(sourceId, guidOrLink)` = `f:<sourceId>:<16 hex>`,
   `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
   so it never changes.
-- `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off.
+- `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off; `StarterSources.makers`: the maker's blogs
+  (`jacobbennyjohn`, `agent7`; kind STARTER), on.
+- **The maker's blogs** (task 2624): without a row they are followed and on, so a fresh install and an update both
+  show them once, with no migration; `remove` leaves a row with `removed`, which keeps them away. `FeedStoryRepository`
+  stores the row of a bundled source before its first fetch. A CUSTOM row with the same feed address (`addressKey`)
+  stands in for the bundled one while that has no row, and removing it stores the bundled one as removed. So a fresh
+  install has My sites, and refreshes these two feeds there and in the background run.
 - **Hacker News starts on** (v2, replacing task 2564), the starters off. A `sources` row overrides the default, so a
   stored choice is kept. With none on, the Settings row says "Choose sites to follow". The Hacker News row in Sources
   says whether its front page is mixed into My sites, waits for another site, or is off.
-- **Followed and suggested** (v2): bundled means Hacker News and the starters. A bundled source without a row is
-  followed if it is Hacker News and suggested if it is a starter. So a starter the user switched on, or on and off
+- **Followed and suggested** (v2): bundled means Hacker News, the maker's blogs and the starters. A bundled source
+  without a row is followed if it is on by default (Hacker News, the maker's blogs) and suggested otherwise. So a starter the user switched on, or on and off
   again, stays followed. `remove` works for every source (a bundled one keeps its row with `removed`), `restore`
   brings a bundled one back, switched on. Added sites are always followed.
 - **Opens in the reader** (v2), one rule: `Story.opensInReader(source)`; `Source.storiesOpenInReader` is the same for
@@ -175,8 +181,34 @@ are done; hiding a site (S8) is described below as planned.
 - **Hide a site** (task 2490): a press and hold on a row in Top, Latest, This week or For you opens a menu (Read
   later, Share, "Hide stories from <site>"; no hide item for feed stories and posts without a link). The stories leave
   those lists and their search results at once. Read later and Read keep them. Settings, Sources shows the site again.
-- Hacker News switched off or removed only leaves My sites; Top, Latest, This week, search, For you and the
-  background download do not change until V2, V7 and V3.
+- Hacker News switched off or removed: see "v2: mixed lists" below.
+
+### v2: mixed lists (task 2615)
+- `domain/FeedMix.kt` is pure: `mix(MixInput, address, affinity)` builds Top, Latest and This week from the loaded
+  Hacker News pages and one list of stored headlines per site; `matches` is the sites' search and topic filter.
+  With no site story it returns the pages as they came (repeated ids dropped), so Hacker News alone is as before
+  (`HackerNewsOnlyGoldenTest` compares requests and order with the repository driven without sources).
+  - Top: one story per source per round, Hacker News first, then the sites in source order. Site stories older than
+    7 days (`RESERVED_MAX_AGE_SEC`) take no turn: they follow the whole mix, newest first. A source that runs out
+    drops out.
+  - This week: the same rounds; Hacker News in the API's order (points), site stories of the last 7 days only.
+  - Latest: newest first.
+  - Learned interest (3 or more engaged stories, `Ranking.MIN_SIGNALS`): each source's stories are reordered by
+    affinity within windows of 10 (`LEARNED_WINDOW`), in Top (all sources) and This week (sites only). Whose turn
+    it is does not change. Not with Hacker News alone, and not in Latest.
+  - One entry per address (`addressKey`); the Hacker News entry wins. One found on a later page takes the place the
+    site story already had. Two Hacker News posts of one link stay two.
+  - Paging only adds at the end: the rounds (and Latest) stop where the next Hacker News story is needed and its
+    page is not loaded.
+- `FeedViewModel` takes the site headlines and the learned model when a list loads and keeps them while paging.
+  `FeedStories.refreshSites` (never asks Hacker News) runs beside the Hacker News request; what it brings is taken
+  only while the list is on its first page. A change of which sources are on builds the list again. The pick of
+  `selectSource` narrows the lists to one source; hidden sites are taken out of the Hacker News pages only.
+- A failed Hacker News request with stored site headlines shows those, without its own error. The "Offline" banner
+  is the saved page's, or, without a Hacker News page, the sites' last success when every one of them fails.
+- **Hacker News off or removed**: `StoryRepository.feed` and `candidates` answer empty without a request (the lists,
+  For you and the background run all go through them). `fetchStory` and `discussion` still load, so saved and read
+  stories keep their discussions.
 
 ### Interfaces
 Fetch and parse, `data/remote/Feeds.kt`:
@@ -223,7 +255,7 @@ and dates, but:
 Repository side, `data/Sources.kt`:
 ```kotlin
 interface SourceSettings {
-    val sources: Flow<List<Source>>                 // every one: HN, starters in catalogue order, added oldest first
+    val sources: Flow<List<Source>>                 // every one: HN, maker's blogs, starters in catalogue order, added oldest first
     val followed: Flow<List<Source>>                // on or off; same order
     val suggested: Flow<List<Source>>               // bundled and not followed; fresh install: the six starters
     val statuses: Flow<Map<String, SourceStatus>>   // SourceStatus(lastSuccessAtEpochSec: Long?, failing: Boolean)
@@ -241,6 +273,8 @@ interface SiteCheck {                               // ReaderSiteCheck; see "The
 interface FeedStories {
     val stories: Flow<List<Story>>                  // My sites: merged, newest first
     suspend fun refresh(force: Boolean = false): Result<Unit>
+    val siteStories: Flow<List<Story>>              // websites that are on, newest first, repeats kept
+    suspend fun refreshSites(force: Boolean = false): Result<Unit>   // websites only
     suspend fun story(id: String): Story?           // feed stories only
 }
 interface SourceDiscovery { suspend fun discover(input: String): Discovery }
@@ -306,7 +340,7 @@ sources is off it, and a build of `main` (version 4) does not open a version 5 d
 | `feed_items` | `FeedItemEntity` | `story_id`, `source_id` (indexed), `title`, `url`, `author`, `published_at` |
 | `hidden_sites` | `HiddenSiteEntity` | `domain`, `hidden_at` |
 
-Times are epoch seconds. A starter has a row only once it was switched, removed or checked; its name and URLs come from the
+Times are epoch seconds. A starter has a row only once it was switched, removed or checked (a maker's blog also once fetched); its name and URLs come from the
 catalogue. Hacker News may have a row for `enabled`.
 
 ```kotlin
@@ -338,14 +372,13 @@ checked). `MigrationTest` covers 4 to 6 and 5 to 6. `main` must use neither 5 no
 ### v2: interfaces and file ownership
 **V2, mixed lists, for V5, News screens.** V5 reads only `FeedUiState` and calls `FeedViewModel`:
 - `sourceChips`: the sources that are on. The "Sites" filter shows from two. `sourceId` is the picked one ("" = all)
-  and `selectSource(id)` picks; all three exist today, for My sites.
-- `noSource` (declared, always false): V2 sets it when nothing is on; V5 draws the message with the way to Sources.
-- `content` stays `FeedContent`. V2 builds every card with `toCard(saved, source)`, which sets `sourceName` and
-  `opensInReader`.
-- V2 keeps `FeedStories.stories` (the sources that are on, newest first) and `refresh(force)` as they are for V3 and
-  V7; mixing for the News lists goes in `domain/FeedMix.kt`. It asks Hacker News only while `hackerNewsOn`.
-- `FeedTab.MY_SITES`, `showMySites` and `MySites` are compiled against by the screens, so V2 leaves the names and V5,
-  merged after V2, deletes them, in V2's files too.
+  and `selectSource(id)` picks. Leaving the My sites tab clears the pick while that tab is there.
+- `noSource`: nothing is on; V5 draws the message with the way to Sources.
+- `content` stays `FeedContent`, every card built with `toCard(saved, source)` (`sourceName`, `opensInReader`).
+- `FeedStories.stories` (newest first, repeated addresses dropped) and `refresh(force)` are unchanged for V3 and V7.
+  The News lists use `siteStories` and `refreshSites`.
+- `FeedTab.MY_SITES`, `showMySites` and `MySites` are compiled against by the screens, so the names are still there;
+  V5 deletes them, in V2's files too.
 
 **V3, reader.** Replaces `opensOnSiteUntilV3` by `StoryCardUi.opensInReader` (rows, taps) or
 `story.opensInReader(source)`, then deletes it; `onOpen` may take the answer as a second argument. A feed story in

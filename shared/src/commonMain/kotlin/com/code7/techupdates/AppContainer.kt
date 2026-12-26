@@ -32,6 +32,7 @@ import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.PageImageApi
 import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.data.remote.feedUserAgent
+import com.code7.techupdates.domain.hackerNewsOn
 import com.code7.techupdates.work.PrefetchScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +61,11 @@ class AppContainer(
     val hnApi: HnApi by lazy(createHnApi)
     val readerApi: ReaderApi by lazy(createReaderApi)
     val storyRepository: StoryRepository by lazy {
-        StoryRepository(hnApi, snapshots = createPageSnapshots())
+        StoryRepository(
+            hnApi,
+            snapshots = createPageSnapshots(),
+            hackerNewsOn = { sourceSettings.sources.first().hackerNewsOn },
+        )
     }
     val database: AppDatabase by lazy(createDatabase)
     private val feedFetcher: FeedFetcher by lazy {

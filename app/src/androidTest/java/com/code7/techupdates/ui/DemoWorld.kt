@@ -315,6 +315,7 @@ class DemoWorld(
                 createDatabase = { database },
                 createSettingsDataStore = { FakeAppRule.InMemoryPreferences() },
                 createPageSnapshots = { PageSnapshots.None },
+                createFeedApi = { NoFeeds },
                 createPrefetchScheduler = { PrefetchScheduler {} },
                 createNetworkStatus = { network },
             )

@@ -5,6 +5,7 @@ import com.code7.techupdates.data.remote.FeedApi
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
+import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.customSourceId
 import io.ktor.client.engine.HttpClientEngine
@@ -65,6 +66,7 @@ suspend fun assertSecondRefreshKeepsStories(
         )
     // Only the test feed: there is no front page here.
     repository.setEnabled(Source.HN_ID, false)
+    StarterSources.makers.forEach { repository.setEnabled(it.id, false) }
     repository.add(source)
 
     assertTrue(repository.refresh(force = true).isSuccess)

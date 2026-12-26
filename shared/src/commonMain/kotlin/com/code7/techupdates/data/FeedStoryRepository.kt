@@ -59,6 +59,12 @@ private fun isStale(
         now - triedAt >= FeedStories.REFRESH_AFTER_SEC ||
         triedAt - now > FeedStories.REFRESH_AFTER_SEC
 
+private fun SourceEntity.succeeded(at: Long) = copy(lastAttemptAt = at, lastSuccessAt = at, retryAfterUntil = null)
+
+/** `failing` is told apart by the two times differing, also when both fall in one second. */
+private fun SourceEntity.failed(at: Long) =
+    copy(lastAttemptAt = if (at == lastSuccessAt) at + 1 else at, retryAfterUntil = null)
+
 /**
  * The sources, their stories and the hidden sites (docs/SOURCES_PLAN.md).
  *
@@ -126,13 +132,28 @@ class FeedStoryRepository private constructor(
         }.distinctUntilChanged()
             .flowOn(dispatcher)
 
-    override suspend fun refresh(force: Boolean): Result<Unit> =
+    override val siteStories: Flow<List<Story>> =
+        combine(settings.sources, itemDao.observeAll()) { sources, items ->
+            val on = sources.filter { it.enabled && it.id != Source.HN_ID }.mapTo(HashSet()) { it.id }
+            items.filter { it.sourceId in on }.map { it.toStory() }
+        }.distinctUntilChanged()
+            .flowOn(dispatcher)
+
+    override suspend fun refresh(force: Boolean): Result<Unit> = refresh(force, frontPageToo = true)
+
+    override suspend fun refreshSites(force: Boolean): Result<Unit> = refresh(force, frontPageToo = false)
+
+    private suspend fun refresh(
+        force: Boolean,
+        frontPageToo: Boolean,
+    ): Result<Unit> =
         withContext(dispatcher) {
             val on = settings.sources.first().filter { it.enabled }
             if (!on.showsMySites()) return@withContext Result.success(Unit)
             val outcomes =
                 coroutineScope {
                     on
+                        .filter { frontPageToo || it.id != Source.HN_ID }
                         .map { source ->
                             async {
                                 if (source.id == Source.HN_ID) {
@@ -183,7 +204,7 @@ class FeedStoryRepository private constructor(
         source: Source,
         force: Boolean,
     ): Boolean? {
-        val row = sourceDao.get(source.id)
+        val row = settings.storedRow(source.id)
         val started = nowEpochSec()
         if (row == null || !row.enabled || !row.isDue(started, force)) return null
         // Without stored stories a 304 would leave the source empty.
@@ -283,12 +304,6 @@ class FeedStoryRepository private constructor(
             sourceDao.upsert(updated)
             answer is Answer.Feed || answer == Answer.Unchanged
         }
-
-    private fun SourceEntity.succeeded(at: Long) = copy(lastAttemptAt = at, lastSuccessAt = at, retryAfterUntil = null)
-
-    /** `failing` is told apart by the two times differing, also when both fall in one second. */
-    private fun SourceEntity.failed(at: Long) =
-        copy(lastAttemptAt = if (at == lastSuccessAt) at + 1 else at, retryAfterUntil = null)
 
     private companion object {
         const val MILLIS_PER_SECOND = 1000L

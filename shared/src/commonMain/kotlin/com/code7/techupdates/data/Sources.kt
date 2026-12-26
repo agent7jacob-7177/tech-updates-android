@@ -3,7 +3,9 @@ package com.code7.techupdates.data
 import com.code7.techupdates.data.remote.FeedFailure
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
+import com.code7.techupdates.domain.isFeedStory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 // Contracts of the sources feature (tasks 2486-2491); see "Sources" in docs/ARCHITECTURE.md.
 
@@ -18,19 +20,20 @@ data class SourceStatus(
 enum class AddSourceResult { ADDED, ALREADY_ADDED, LIMIT_REACHED }
 
 /**
- * Which sources exist, which the user follows and which are on. Bundled sources are Hacker News and the
- * starter set.
+ * Which sources exist, which the user follows and which are on. Bundled sources are Hacker News, the maker's
+ * blogs ([com.code7.techupdates.domain.StarterSources.makers]) and the starter set.
  */
 interface SourceSettings {
     /**
-     * Every source there is: Hacker News, then the starter set in catalogue order, then added sites, oldest
-     * first. A removed bundled source is in it, off. For names and for what is on.
+     * Every source there is: Hacker News, the maker's blogs, then the starter set in catalogue order, then added
+     * sites, oldest first. A removed bundled source is in it, off; a maker's blog that the user had added as
+     * their own site is listed only as theirs. For names and for what is on.
      */
     val sources: Flow<List<Source>>
 
     /**
-     * The sources the user follows, on or off, in the order of [sources]: Hacker News until removed, starters
-     * the user has switched or restored and not removed, and every added site.
+     * The sources the user follows, on or off, in the order of [sources]: Hacker News and the maker's blogs until
+     * removed, starters the user has switched or restored and not removed, and every added site.
      */
     val followed: Flow<List<Source>>
 
@@ -88,6 +91,15 @@ interface FeedStories {
      * [force] ignores that age, but not a `Retry-After`. Fails only when every source tried failed.
      */
     suspend fun refresh(force: Boolean = false): Result<Unit>
+
+    /**
+     * The stored stories of the websites that are on, newest first, without Hacker News and without removing
+     * repeated addresses: what Top, Latest and This week mix with the Hacker News pages.
+     */
+    val siteStories: Flow<List<Story>> get() = stories.map { list -> list.filter { it.isFeedStory } }
+
+    /** [refresh] for the websites alone: Hacker News is not asked. */
+    suspend fun refreshSites(force: Boolean = false): Result<Unit> = refresh(force)
 
     /** A stored feed story, or null (also for every Hacker News id). */
     suspend fun story(id: String): Story?

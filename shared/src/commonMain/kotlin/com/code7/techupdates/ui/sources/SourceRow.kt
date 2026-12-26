@@ -36,6 +36,8 @@ import com.code7.techupdates.resources.sources_about_conversation
 import com.code7.techupdates.resources.sources_about_eff
 import com.code7.techupdates.resources.sources_about_lobsters
 import com.code7.techupdates.resources.sources_about_lwn
+import com.code7.techupdates.resources.sources_about_maker_news
+import com.code7.techupdates.resources.sources_about_maker_notes
 import com.code7.techupdates.resources.sources_about_nasa
 import com.code7.techupdates.resources.sources_about_verge
 import com.code7.techupdates.resources.sources_failing_never
@@ -55,6 +57,8 @@ private val IconSize = 26.dp
 /** What the starter sites are about, by source id. */
 private val StarterDescriptions =
     mapOf(
+        "jacobbennyjohn" to Res.string.sources_about_maker_notes,
+        "agent7" to Res.string.sources_about_maker_news,
         "verge" to Res.string.sources_about_verge,
         "lobsters" to Res.string.sources_about_lobsters,
         "lwn" to Res.string.sources_about_lwn,

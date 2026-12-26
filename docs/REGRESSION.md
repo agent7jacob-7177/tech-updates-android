@@ -501,14 +501,15 @@ switch has no effect.
 
 ## Sources (S1 to S5)
 
-docs/SOURCES_PLAN.md. All are tagged `full`; `tablet-sources` is tagged `tablet`.
+docs/SOURCES_PLAN.md. S1 to S3 and `tablet-sources` switch the maker's blogs off (`subflows/own-sites-off.yaml`) before
+adding the test feed. All are tagged `full`; `tablet-sources` is tagged `tablet`.
 
 | Flow | What it checks |
 |---|---|
-| `s1-switch-sites` | No My sites tab on a fresh install (Hacker News is on by default); a site off and on; Hacker News off, on and off in My sites (live) |
+| `s1-switch-sites` | My sites tab on a fresh install (the maker's blogs are on by default), which the flow then switches off; a site off and on; Hacker News off, on and off in My sites (live) |
 | `s2-open-on-site` | A feed story opens its own page in the in-app browser, and is then under Library > Read |
 | `s3-add-rename-remove` | Add a website, rename it (chip and rows), remove it |
-| `s4-no-feed` | "No feed found" for `agent7jacob.com`, with nothing to add |
+| `s4-no-feed` | "No feed found" for `example.com`, with nothing to add |
 | `s5-hide-site` | Press and hold, hide a site (live), Show it again in Sources |
 | `tablet-sources` | The same menu and hiding in the wide window; a feed story clears the discussion panel |
 
