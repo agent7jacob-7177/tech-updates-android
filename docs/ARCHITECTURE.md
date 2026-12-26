@@ -136,7 +136,7 @@ are done; hiding a site (S8) is described below as planned.
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
   `readsInApp: Boolean?`, `Source.HackerNews`, `Source.HN_ID = "hn"`, `Source.VERGE_ID`; `List<Source>.showsMySites()`,
-  `List<Source>.hackerNewsOn`; `Source.FEED_NEUTRAL_POINTS = 30`;
+  `List<Source>.hackerNewsOn`;
   `isHackerNews(storyId)` (digits only), `feedStoryId(sourceId, guidOrLink)` = `f:<sourceId>:<16 hex>`,
   `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
   so it never changes.
@@ -173,10 +173,19 @@ are done; hiding a site (S8) is described below as planned.
   for Read. In the panel layouts the tap also clears the panel (`DiscussionPanelHandle.onClear`).
 - **Names** (task 2491): My sites, For you and Library show the source's name, also while it is off. A saved story of
   a removed site shows the article's domain (no name is kept with it).
-- **For you** (task 2491): the stored stories of the sources that are on join the Hacker News pool, each ranked as
-  `FEED_NEUTRAL_POINTS`; one at the address of a pool story is left out. Loading For you fetches no feed. Hidden
-  sites are left out of the Hacker News pool.
-  Feed stories older than 14 days are not candidates: they have no points to weigh against their age.
+- **For you** (tasks 2491, 2620): the stored stories of the websites that are on (`FeedStories.siteStories`) are
+  candidates beside the Hacker News pool; one at the address of a pool story, or of another site's, is left out.
+  Loading For you fetches no feed. Hidden sites are left out of the Hacker News pool. Feed stories older than 14 days
+  are not candidates, so a site that posts less often can have none. Without a site candidate the pool is ranked by
+  `Ranking.rank` with the Hacker News points, as the web app does.
+- **For you over several sources** (task 2620, `ui/foryou/ForYouMix.kt`, pure): popularity is a story's place inside
+  its own source (Hacker News by points, a site newest first), from 1 down to nearly 0. `Ranking.rank` scores each
+  source on its own; the `recommender` package is unchanged. While too little is learned the sources take turns, one
+  pick each per round, Hacker News first, then the sites in source order. With a model every other pick is the best
+  score of any source and the picks between go to the sources in turn, so a source the user reads gets more places
+  and each of N sources keeps at least one place in 2N while it has stories. Reasons ("you read about") come from the
+  model and apply to site stories as to Hacker News ones. Resetting the learning clears the events and impressions of
+  every source. The interest searches go through `candidates`, which asks Hacker News only while it is on.
 - **Hide a site** (task 2490): a press and hold on a row in Top, Latest, This week or For you opens a menu (Read
   later, Share, "Hide stories from <site>"; no hide item for feed stories and posts without a link). The stories leave
   those lists and their search results at once. Read later and Read keep them. Settings, Sources shows the site again.
