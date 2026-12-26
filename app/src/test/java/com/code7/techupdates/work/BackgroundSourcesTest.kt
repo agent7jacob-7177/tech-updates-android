@@ -12,6 +12,7 @@ import com.code7.techupdates.data.remote.FeedResponse
 import com.code7.techupdates.data.remote.FeedValidators
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.data.remote.ReaderApi
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.StarterSources
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -45,35 +46,39 @@ class BackgroundSourcesTest {
             ),
         )
     private val articleRequests = mutableListOf<String>()
+    private val hackerNewsRequests = mutableListOf<String>()
 
     @After
     fun close() = database.close()
 
+    private fun container() =
+        androidAppContainer(
+            context = app,
+            createHnApi = {
+                HnApi(
+                    MockEngine {
+                        hackerNewsRequests += it.url.toString()
+                        respond(PAGE, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+                    },
+                )
+            },
+            createReaderApi = {
+                ReaderApi(
+                    MockEngine {
+                        articleRequests += it.url.toString()
+                        respond("")
+                    },
+                )
+            },
+            createDatabase = { database },
+            createPageSnapshots = { PageSnapshots.None },
+            createFeedApi = { feeds },
+        )
+
     @Test
     fun oneRun_refreshesTheEnabledFeeds_andDownloadsNoArticleOfTheirs() =
         runBlocking {
-            val container =
-                androidAppContainer(
-                    context = app,
-                    createHnApi = {
-                        HnApi(
-                            MockEngine {
-                                respond(PAGE, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
-                            },
-                        )
-                    },
-                    createReaderApi = {
-                        ReaderApi(
-                            MockEngine {
-                                articleRequests += it.url.toString()
-                                respond("")
-                            },
-                        )
-                    },
-                    createDatabase = { database },
-                    createPageSnapshots = { PageSnapshots.None },
-                    createFeedApi = { feeds },
-                )
+            val container = container()
             // The maker's blogs are on by default; only the one feed this test serves stays on.
             StarterSources.makers.forEach { container.sourceSettings.setEnabled(it.id, false) }
             container.sourceSettings.setEnabled(verge.id, true)
@@ -84,5 +89,20 @@ class BackgroundSourcesTest {
             val stored = container.feedStories.stories.first()
             assertEquals(listOf(ARTICLE), stored.map { it.url })
             assertEquals(emptyList<String>(), articleRequests)
+        }
+
+    @Test
+    fun withHackerNewsRemoved_aRunNeverAsksIt() =
+        runBlocking {
+            val container = container()
+            // The maker's blogs are on by default; only the one feed this test serves stays on.
+            StarterSources.makers.forEach { container.sourceSettings.setEnabled(it.id, false) }
+            container.sourceSettings.setEnabled(verge.id, true)
+            container.sourceSettings.remove(Source.HN_ID)
+
+            container.articlePrefetcher.run()
+
+            assertEquals(emptyList<String>(), hackerNewsRequests)
+            assertEquals(listOf(verge.feedUrl), feeds.requests.map { it.first })
         }
 }

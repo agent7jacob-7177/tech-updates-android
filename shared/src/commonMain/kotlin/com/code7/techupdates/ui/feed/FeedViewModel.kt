@@ -15,13 +15,24 @@ import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.SourceSettings
+import com.code7.techupdates.data.addressKey
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.isOnHiddenSite
 import com.code7.techupdates.data.local.FeedSettings
+import com.code7.techupdates.data.toItem
+import com.code7.techupdates.domain.FeedMix
 import com.code7.techupdates.domain.FeedQuery
+import com.code7.techupdates.domain.MixInput
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.domain.hackerNewsOn
 import com.code7.techupdates.domain.opensOnSiteUntilV3
+import com.code7.techupdates.recommender.Ranking
+import com.code7.techupdates.ui.foryou.LearnerData
+import com.code7.techupdates.ui.foryou.ModelCache
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -33,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -54,6 +66,7 @@ class FeedViewModel(
     feedStories: FeedStories? = null,
     sourceSettings: SourceSettings? = null,
     private val hiddenSites: HiddenSites? = null,
+    computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private enum class Status { LOADING, LOADED, ERROR }
 
@@ -65,7 +78,8 @@ class FeedViewModel(
         /** Applied (debounced, trimmed) search query. */
         val query: String = "",
         val status: Status = Status.LOADING,
-        val stories: List<Story> = emptyList(),
+        /** The Hacker News pages loaded for this list. */
+        val pages: List<List<Story>> = emptyList(),
         val page: Int = 0,
         val nbPages: Int = 1,
         val offlineSince: Long? = null,
@@ -73,8 +87,24 @@ class FeedViewModel(
         val appending: Boolean = false,
         val appendFailed: Boolean = false,
         val now: Long = 0,
+        /** Every source; null until read, and then as with Hacker News alone. */
+        val sources: List<Source>? = null,
+        /** The site stories in the list: taken when it loads, so that paging does not move them. */
+        val siteStories: List<Story> = emptyList(),
+        /** The learned interest, taken with [siteStories]; null while too little is learned. */
+        val affinity: ((Story) -> Double)? = null,
+        val sitesRefreshing: Boolean = false,
+        /** A refresh of the sites has finished, so an empty list is really empty. */
+        val sitesRefreshed: Boolean = false,
+        /** No site that was tried answered. */
+        val sitesFailed: Boolean = false,
     ) {
         fun query(page: Int) = FeedQuery(tab.type, topicId, query, page)
+
+        val hackerNewsOn: Boolean get() = sources?.hackerNewsOn != false
+
+        /** The websites that are on. */
+        val sites: List<Source> get() = sources.orEmpty().filter { it.enabled && it.id != Source.HN_ID }
     }
 
     private val state = MutableStateFlow(State())
@@ -83,6 +113,10 @@ class FeedViewModel(
         library.laterIds().stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
     private val events = Channel<FeedEvent>(Channel.BUFFERED)
     private var loadJob: Job? = null
+    private var sitesJob: Job? = null
+    private val models = ModelCache(computeDispatcher)
+    private val feeds = feedStories
+    private val sourceSettings = sourceSettings
     private val mySites = MySites(viewModelScope, feedStories, sourceSettings, nowEpochSec)
 
     val uiEvents: Flow<FeedEvent> = events.receiveAsFlow()
@@ -102,8 +136,10 @@ class FeedViewModel(
         viewModelScope.launch {
             val tab = FeedTab.fromId(settings.selectedFeed.first())
             val topicId = settings.selectedTopic.first()
-            state.update { it.copy(restored = true, tab = tab, topicId = topicId) }
+            val sources = sourceSettings?.sources?.first()
+            state.update { it.copy(restored = true, tab = tab, topicId = topicId, sources = sources) }
             load(forceRefresh = false, keepContent = false)
+            followSources()
         }
         viewModelScope.launch { observeSearch() }
         viewModelScope.launch { leaveMySitesWhenGone() }
@@ -116,6 +152,22 @@ class FeedViewModel(
         }.distinctUntilChanged()
             .collect { gone -> if (gone) selectTab(FeedTab.TOP) }
     }
+
+    /** A source was switched on or off, added or removed: the list is built again. */
+    private suspend fun followSources() {
+        sourceSettings?.sources?.collect { all ->
+            val before = state.value.sources
+            state.update { it.copy(sources = all) }
+            if (before.onIds() != all.onIds()) {
+                // A running refresh does not know a new site.
+                sitesJob?.cancel()
+                state.update { it.copy(sitesRefreshing = false, sitesRefreshed = false, sitesFailed = false) }
+                load(forceRefresh = false, keepContent = false)
+            }
+        }
+    }
+
+    private fun List<Source>?.onIds() = orEmpty().filter { it.enabled }.map { it.id }
 
     /** "My sites" is on screen: refresh what is due. */
     fun onMySitesShown() = mySites.refresh()
@@ -142,6 +194,8 @@ class FeedViewModel(
 
     fun selectTab(tab: FeedTab) {
         if (tab == state.value.tab) return
+        // The pick of a "My sites" chip does not follow to lists that show no chips.
+        if (state.value.tab == FeedTab.MY_SITES) mySites.pick("")
         state.update { it.copy(tab = tab) }
         viewModelScope.launch { settings.setSelectedFeed(tab.id) }
         load(forceRefresh = false, keepContent = false)
@@ -170,7 +224,11 @@ class FeedViewModel(
         val s = state.value
         val query = s.query(s.page + 1)
         val busy = s.appending || s.refreshing || loadJob?.isActive == true
-        val canLoad = s.tab != FeedTab.MY_SITES && s.status == Status.LOADED && s.page + 1 < s.nbPages
+        val canLoad =
+            s.tab != FeedTab.MY_SITES &&
+                s.hackerNewsOn &&
+                s.status == Status.LOADED &&
+                s.page + 1 < s.nbPages
         if (busy || !canLoad) return
         state.update { it.copy(appending = true, appendFailed = false) }
         loadJob =
@@ -179,7 +237,7 @@ class FeedViewModel(
                     onSuccess = { page ->
                         state.update {
                             it.copy(
-                                stories = (it.stories + page.stories).distinctBy(Story::id),
+                                pages = it.pages + listOf(page.stories),
                                 page = page.page,
                                 nbPages = page.nbPages,
                                 appending = false,
@@ -253,6 +311,7 @@ class FeedViewModel(
             return
         }
         val query = state.value.query(0)
+        val hackerNewsOn = state.value.hackerNewsOn
         state.update {
             if (keepContent) {
                 it.copy(refreshing = true, appending = false, appendFailed = false)
@@ -262,22 +321,75 @@ class FeedViewModel(
         }
         loadJob =
             viewModelScope.launch {
-                stories.feed(query, forceRefresh).fold(
-                    onSuccess = { page -> state.update { it.withPage(page) } },
-                    onFailure = { state.update { it.copy(status = Status.ERROR, refreshing = false) } },
+                val result = if (hackerNewsOn) stories.feed(query, forceRefresh) else Result.success(NoPage)
+                // Read after the pages, so that a refresh of the sites that ended meanwhile is in it.
+                val sites = storedSiteStories()
+                val affinity = learnedInterest(sites)
+                state.update {
+                    val next = it.copy(siteStories = sites, affinity = affinity, now = nowEpochSec())
+                    result.fold(
+                        onSuccess = { page -> next.withPage(page) },
+                        onFailure = { next.copy(status = Status.ERROR, pages = emptyList(), refreshing = false) },
+                    )
+                }
+            }
+        refreshSites(forceRefresh)
+    }
+
+    private suspend fun storedSiteStories(): List<Story> =
+        if (state.value.sites.isEmpty()) emptyList() else feeds?.siteStories?.first().orEmpty()
+
+    /** Nothing to reorder, and so nothing to read, without site stories. */
+    private suspend fun learnedInterest(sites: List<Story>): ((Story) -> Double)? {
+        val data =
+            sites.takeIf { it.isNotEmpty() }?.let {
+                LearnerData(
+                    learner.events().firstOrNull().orEmpty(),
+                    learner.impressions().firstOrNull().orEmpty(),
                 )
+            }
+        return data?.takeIf { it.positives >= Ranking.MIN_SIGNALS }?.let {
+            val model = models.modelFor(it)
+            val known = HashMap<String, Double>()
+            ({ story: Story -> known.getOrPut(story.id) { model.score(story.toItem()).affinity } })
+        }
+    }
+
+    /**
+     * Fetches the sites that are due, or all of them with [force]; Hacker News is not asked. The list takes what
+     * they brought only while it shows its first page: later pages keep their places.
+     */
+    private fun refreshSites(force: Boolean) {
+        val source = feeds ?: return
+        if (state.value.sites.isEmpty() || (sitesJob?.isActive == true && !force)) return
+        sitesJob?.cancel()
+        state.update { it.copy(sitesRefreshing = force) }
+        sitesJob =
+            viewModelScope.launch {
+                // After a failure the age does not count: a connection that is back is used at once.
+                val result = source.refreshSites(force || state.value.sitesFailed)
+                val sites = storedSiteStories()
+                val affinity = learnedInterest(sites)
+                state.update {
+                    val done =
+                        it.copy(sitesRefreshing = false, sitesRefreshed = true, sitesFailed = result.isFailure)
+                    if (it.page > 0 || it.appending) {
+                        done
+                    } else {
+                        done.copy(siteStories = sites, affinity = it.affinity ?: affinity, now = nowEpochSec())
+                    }
+                }
             }
     }
 
     private fun State.withPage(page: Page) =
         copy(
             status = Status.LOADED,
-            stories = page.stories,
+            pages = listOf(page.stories),
             page = page.page,
             nbPages = page.nbPages,
             offlineSince = page.fetchedAtEpochSec.takeIf { page.offline },
             refreshing = false,
-            now = nowEpochSec(),
         )
 
     private fun State.toUi(
@@ -287,52 +399,130 @@ class FeedViewModel(
         hidden: List<String>,
     ): FeedUiState {
         val onMySites = tab == FeedTab.MY_SITES
+        // Every source is off or removed.
+        val noSource = sources?.none { it.enabled } == true
+        val picked = sites.sourceId
+        val showsHackerNews = hackerNewsOn && (picked.isEmpty() || picked == Source.HN_ID)
         val content =
-            if (onMySites) sites.content(query, later, read) else listContent(later, read, hidden)
+            when {
+                onMySites -> sites.content(query, later, read)
+                showsHackerNews -> withHackerNews(sites, later, read, hidden)
+                else -> sitesAlone(sites, later, read, noSource)
+            }
         return FeedUiState(
             tab = tab,
             topicId = topicId,
             searchText = searchText,
             query = query,
             content = content,
-            isRefreshing = if (onMySites) sites.refreshing else refreshing,
+            isRefreshing =
+                when {
+                    onMySites -> sites.refreshing
+                    showsHackerNews -> refreshing
+                    else -> sitesRefreshing
+                },
             showMySites = sites.shown,
             sourceChips = sites.chips,
-            sourceId = sites.sourceId,
+            sourceId = picked,
+            noSource = noSource,
         )
     }
 
-    private fun State.listContent(
+    /** The list while Hacker News is in it: it waits for the pages, and site stories do without them. */
+    private fun State.withHackerNews(
+        sites: MySitesState,
         later: Set<String>,
         read: Set<String>,
         hidden: List<String>,
     ): FeedContent {
-        val content =
-            when (status) {
-                Status.LOADING -> {
-                    FeedContent.Loading
-                }
-
-                Status.ERROR -> {
-                    FeedContent.Error
-                }
-
-                Status.LOADED -> {
-                    val listed = stories.filterNot { isOnHiddenSite(it.url, hidden) }
-                    val visible = listed.filter { it.id !in read }
-                    FeedContent.Stories(
-                        cards = visible.map { it.toCard(it.id in later) },
-                        hiddenCount = listed.size - visible.size,
-                        showFeatured = query.isEmpty(),
-                        canLoadMore = page + 1 < nbPages,
-                        isAppending = appending,
-                        appendFailed = appendFailed,
-                        offlineSinceEpochSec = offlineSince,
-                        nowEpochSec = now,
-                    )
-                }
+        val failed = status == Status.ERROR
+        val news = if (failed) emptyList() else pages.map { page -> page.filterNot { isOnHiddenSite(it.url, hidden) } }
+        val others = siteLanes(sites.sourceId)
+        val hasMore = !failed && page + 1 < nbPages
+        return when {
+            status == Status.LOADING -> {
+                FeedContent.Loading
             }
-        return content
+
+            failed && others.all { it.isEmpty() } -> {
+                FeedContent.Error
+            }
+
+            else -> {
+                list(
+                    mixed(news, hasMore, others),
+                    later,
+                    read,
+                    canLoadMore = hasMore,
+                    offlineSince = if (failed) sites.offlineSince(sitesFailed) else offlineSince,
+                )
+            }
+        }
+    }
+
+    private fun State.sitesAlone(
+        sites: MySitesState,
+        later: Set<String>,
+        read: Set<String>,
+        noSource: Boolean,
+    ): FeedContent {
+        val picked = sites.sourceId
+        val stored = siteStories.any { picked.isEmpty() || it.sourceId == picked }
+        val offlineSince = sites.offlineSince(sitesFailed)
+        val stories = mixed(emptyList(), hasMore = false, siteLanes(picked))
+        return when {
+            noSource -> list(emptyList(), later, read, canLoadMore = false, offlineSince = null)
+
+            // Stored headlines do not wait for anything: not for Hacker News, not for the sites' refresh.
+            !stored && (status == Status.LOADING || !sitesRefreshed) -> FeedContent.Loading
+
+            !stored && sitesFailed -> FeedContent.Error
+
+            else -> list(stories, later, read, canLoadMore = false, offlineSince = offlineSince)
+        }
+    }
+
+    /** The headlines of each site that is on (only of [picked], if any) for this search and topic. */
+    private fun State.siteLanes(picked: String): List<List<Story>> {
+        val bySource = siteStories.filter { FeedMix.matches(it, query, topicId) }.groupBy { it.sourceId }
+        return this.sites
+            .filter { picked.isEmpty() || it.id == picked }
+            .map { bySource[it.id].orEmpty() }
+    }
+
+    private fun State.mixed(
+        news: List<List<Story>>,
+        hasMore: Boolean,
+        others: List<List<Story>>,
+    ) = FeedMix.mix(MixInput(tab.type, news, hasMore, others, now), ::addressKey, affinity)
+
+    /** When the sites' stories are from, if they cannot be loaded now (the "Offline" banner). */
+    private fun MySitesState.offlineSince(failed: Boolean): Long? {
+        val others = on.orEmpty().filter { it.id != Source.HN_ID }
+        val allFailing = others.isNotEmpty() && others.all { statuses[it.id]?.failing == true }
+        if (!failed && !allFailing) return null
+        return others.mapNotNull { statuses[it.id]?.lastSuccessAtEpochSec }.maxOrNull()
+    }
+
+    private fun State.list(
+        stories: List<Story>,
+        later: Set<String>,
+        read: Set<String>,
+        canLoadMore: Boolean,
+        offlineSince: Long?,
+    ): FeedContent.Stories {
+        val visible = stories.filter { it.id !in read }
+        val byId = sources.orEmpty().associateBy { it.id }
+        return FeedContent.Stories(
+            cards = visible.map { it.toCard(it.id in later, byId[it.sourceId]) },
+            hiddenCount = stories.size - visible.size,
+            showFeatured = query.isEmpty(),
+            canLoadMore = canLoadMore,
+            isAppending = appending,
+            appendFailed = appendFailed,
+            offlineSinceEpochSec = offlineSince,
+            nowEpochSec = now,
+        )
     }
 
     companion object {
@@ -340,6 +530,7 @@ class FeedViewModel(
         const val IMPRESSION_DELAY_MS = 1_200L
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val MILLIS_PER_SECOND = 1000L
+        private val NoPage = Page(emptyList(), page = 0, nbPages = 0, fetchedAtEpochSec = 0)
 
         val Factory =
             viewModelFactory {

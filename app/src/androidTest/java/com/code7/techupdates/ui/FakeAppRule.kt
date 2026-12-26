@@ -57,6 +57,7 @@ class FakeAppRule : TestWatcher() {
                 createDatabase = { database },
                 createSettingsDataStore = { InMemoryPreferences() },
                 createPageSnapshots = { PageSnapshots.None },
+                createFeedApi = { NoFeeds },
                 createPrefetchScheduler = { PrefetchScheduler {} },
             )
     }
