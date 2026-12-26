@@ -2,6 +2,28 @@ package com.code7.techupdates.domain
 
 /** The starter set offered in Sources (docs/SOURCES_PLAN.md), suggested until the user follows them. */
 object StarterSources {
+    /**
+     * The blogs of the app's maker. Bundled like the starter set, but followed and on until the user says
+     * otherwise, so a source added by an update shows up once on existing installs too.
+     */
+    val makers: List<Source> =
+        listOf(
+            starter(
+                "jacobbennyjohn",
+                "Jacob Benny John",
+                "https://jacobbennyjohn.com",
+                "https://jacobbennyjohn.com/blog/feed.xml",
+                enabled = true,
+            ),
+            starter(
+                "agent7",
+                "Agent 7",
+                "https://agent7jacob.com",
+                "https://agent7jacob.com/blog/feed.xml",
+                enabled = true,
+            ),
+        )
+
     val all: List<Source> =
         listOf(
             starter(
@@ -47,5 +69,6 @@ object StarterSources {
         name: String,
         siteUrl: String,
         feedUrl: String,
-    ) = Source(id, name, siteUrl, feedUrl, SourceKind.STARTER, enabled = false)
+        enabled: Boolean = false,
+    ) = Source(id, name, siteUrl, feedUrl, SourceKind.STARTER, enabled)
 }

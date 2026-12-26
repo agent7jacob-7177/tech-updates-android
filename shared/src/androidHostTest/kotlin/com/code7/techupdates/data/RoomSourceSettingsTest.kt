@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.FeedItemEntity
+import com.code7.techupdates.data.local.SourceEntity
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
@@ -26,6 +27,7 @@ class RoomSourceSettingsTest {
             .build()
     private val settings = RoomSourceSettings(database) { 100 }
     private val starters = StarterSources.all.map { it.id }
+    private val makers = StarterSources.makers.map { it.id }
     private val custom =
         Source("c-1", "Mine", "https://example.com", "https://example.com/feed", SourceKind.CUSTOM, true)
 
@@ -40,9 +42,57 @@ class RoomSourceSettingsTest {
     @Test
     fun freshInstall_followsHackerNewsOnAndSuggestsTheStarters() =
         runTest {
-            assertEquals(listOf("hn"), followed())
+            assertEquals(listOf("hn") + makers, followed())
             assertEquals(starters, suggested())
             assertEquals(true, source("hn").enabled)
+        }
+
+    @Test
+    fun freshInstall_followsTheMakersBlogsSwitchedOn() =
+        runTest {
+            val followed = settings.followed.first()
+
+            assertEquals(listOf("hn", "jacobbennyjohn", "agent7"), followed.map { it.id })
+            assertEquals(listOf(true, true, true), followed.map { it.enabled })
+            assertEquals("https://jacobbennyjohn.com/blog/feed.xml", followed[1].feedUrl)
+            assertEquals("https://agent7jacob.com/blog/feed.xml", followed[2].feedUrl)
+        }
+
+    @Test
+    fun removedMakersBlog_staysRemoved_afterARestart_andCanBeRestored() =
+        runTest {
+            settings.remove("agent7")
+
+            // What an update starts with: the same database, a new object.
+            val updated = RoomSourceSettings(database) { 200 }
+            assertEquals(listOf("hn", "jacobbennyjohn"), updated.followed.first().map { it.id })
+            assertEquals(
+                "agent7",
+                updated.suggested
+                    .first()
+                    .first()
+                    .id,
+            )
+
+            updated.restore("agent7")
+            assertEquals(listOf("hn") + makers, followed())
+            assertEquals(true, source("agent7").enabled)
+        }
+
+    @Test
+    fun aBlogTheUserAddedThemselves_isNotListedTwice_andRemovingItRemovesTheBundledOneToo() =
+        runTest {
+            val mine = custom.copy(feedUrl = "https://www.agent7jacob.com/blog/feed.xml")
+            database.sourceDao().upsert(
+                SourceEntity("c-1", "Mine", mine.siteUrl, mine.feedUrl, "CUSTOM", enabled = false, addedAt = 1),
+            )
+            assertEquals(listOf("hn", "jacobbennyjohn", "c-1"), followed())
+            assertEquals(false, source("c-1").enabled)
+
+            settings.remove("c-1")
+
+            assertEquals(listOf("hn", "jacobbennyjohn"), followed())
+            assertEquals("agent7", suggested().first())
         }
 
     @Test
@@ -51,18 +101,18 @@ class RoomSourceSettingsTest {
             settings.setEnabled("hn", false)
 
             assertEquals(false, source("hn").enabled)
-            assertEquals(listOf("hn"), followed())
+            assertEquals(listOf("hn") + makers, followed())
         }
 
     @Test
     fun starterSwitchedOnAndOff_staysFollowed() =
         runTest {
             settings.setEnabled("lwn", true)
-            assertEquals(listOf("hn", "lwn"), followed())
+            assertEquals(listOf("hn") + makers + "lwn", followed())
 
             settings.setEnabled("lwn", false)
 
-            assertEquals(listOf("hn", "lwn"), followed())
+            assertEquals(listOf("hn") + makers + "lwn", followed())
             assertEquals(false, source("lwn").enabled)
         }
 
@@ -71,7 +121,7 @@ class RoomSourceSettingsTest {
         runTest {
             settings.setEnabled("lwn", false)
 
-            assertEquals(listOf("hn"), followed())
+            assertEquals(listOf("hn") + makers, followed())
         }
 
     @Test
@@ -79,7 +129,7 @@ class RoomSourceSettingsTest {
         runTest {
             settings.add(custom)
             settings.setEnabled("lwn", true)
-            val all = listOf("hn", "lwn", "c-1")
+            val all = listOf("hn", "lwn", "c-1") + makers
             all.forEach {
                 database.feedItemDao().replaceForSource(it, listOf(FeedItemEntity("f:$it:1", it, "T", "u", "", 1)))
             }
@@ -87,7 +137,7 @@ class RoomSourceSettingsTest {
             all.forEach { settings.remove(it) }
 
             assertEquals(emptyList<String>(), followed())
-            assertEquals(listOf("hn") + starters, suggested())
+            assertEquals(listOf("hn") + makers + starters, suggested())
             assertEquals(emptyList<Source>(), settings.sources.first().filter { it.enabled })
             assertEquals(emptyList<FeedItemEntity>(), database.feedItemDao().observeAll().first())
             assertNull(database.sourceDao().get("c-1"))
@@ -98,7 +148,7 @@ class RoomSourceSettingsTest {
         runTest {
             settings.remove("nasa")
 
-            assertEquals(listOf("hn"), followed())
+            assertEquals(listOf("hn") + makers, followed())
             assertEquals(starters, suggested())
         }
 
@@ -110,8 +160,8 @@ class RoomSourceSettingsTest {
             settings.restore("hn")
             settings.restore("eff")
 
-            assertEquals(listOf("hn", "eff"), followed())
-            assertEquals(listOf(true, true), settings.followed.first().map { it.enabled })
+            assertEquals(listOf("hn", "eff"), followed() - makers.toSet())
+            assertEquals(List(4) { true }, settings.followed.first().map { it.enabled })
         }
 
     @Test
@@ -123,7 +173,7 @@ class RoomSourceSettingsTest {
             settings.restore("c-gone")
 
             assertEquals(false, source("hn").enabled)
-            assertEquals(listOf("hn"), followed())
+            assertEquals(listOf("hn") + makers, followed())
         }
 
     @Test
@@ -136,7 +186,7 @@ class RoomSourceSettingsTest {
 
             assertEquals(false, source("c-1").readsInApp)
             assertEquals(true, source("nasa").readsInApp)
-            assertEquals(listOf("hn", "c-1"), followed())
+            assertEquals(listOf("hn") + makers + "c-1", followed())
 
             settings.setReadsInApp("c-1", null)
             assertNull(source("c-1").readsInApp)

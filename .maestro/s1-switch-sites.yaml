@@ -4,11 +4,12 @@ tags:
   - full
 ---
 - runFlow: subflows/fresh-start.yaml
-# Nothing but Hacker News: no My sites tab.
-- assertNotVisible:
+# The maker's blogs are on by default: the My sites tab is there.
+- assertVisible:
     id: "news-tab-my-sites"
 
 - runFlow: subflows/open-sources.yaml
+- runFlow: subflows/own-sites-off.yaml
 - runFlow: subflows/add-feed.yaml
 # Hacker News starts on; off, so that its live front page does not push the test feed out of sight.
 - tapOn:

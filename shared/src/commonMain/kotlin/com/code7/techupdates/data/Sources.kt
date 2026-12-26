@@ -18,19 +18,20 @@ data class SourceStatus(
 enum class AddSourceResult { ADDED, ALREADY_ADDED, LIMIT_REACHED }
 
 /**
- * Which sources exist, which the user follows and which are on. Bundled sources are Hacker News and the
- * starter set.
+ * Which sources exist, which the user follows and which are on. Bundled sources are Hacker News, the maker's
+ * blogs ([com.code7.techupdates.domain.StarterSources.makers]) and the starter set.
  */
 interface SourceSettings {
     /**
-     * Every source there is: Hacker News, then the starter set in catalogue order, then added sites, oldest
-     * first. A removed bundled source is in it, off. For names and for what is on.
+     * Every source there is: Hacker News, the maker's blogs, then the starter set in catalogue order, then added
+     * sites, oldest first. A removed bundled source is in it, off; a maker's blog that the user had added as
+     * their own site is listed only as theirs. For names and for what is on.
      */
     val sources: Flow<List<Source>>
 
     /**
-     * The sources the user follows, on or off, in the order of [sources]: Hacker News until removed, starters
-     * the user has switched or restored and not removed, and every added site.
+     * The sources the user follows, on or off, in the order of [sources]: Hacker News and the maker's blogs until
+     * removed, starters the user has switched or restored and not removed, and every added site.
      */
     val followed: Flow<List<Source>>
 
