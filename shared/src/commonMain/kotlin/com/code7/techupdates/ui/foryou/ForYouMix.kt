@@ -1,6 +1,7 @@
 package com.code7.techupdates.ui.foryou
 
 import com.code7.techupdates.data.toItem
+import com.code7.techupdates.domain.MakerSpacing
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.recommender.Model
 import com.code7.techupdates.recommender.Ranked
@@ -21,27 +22,39 @@ internal object ForYouMix {
      * At most [Ranking.LIMIT] picks. Each list of [sources] holds one source's candidates, the most popular first;
      * their order is the order the sources take turns in. Without a [model] the picks are one per source per round.
      * With one, every other pick is the best score of any source and the picks between go to the sources in turn,
-     * so learned interest can give a source more places, but none loses its turn.
+     * so learned interest can give a source more places, but none loses its turn. The exception are the maker's blogs:
+     * while they have to wait ([MakerSpacing]) they get neither kind of pick.
      */
     fun mix(
         sources: List<List<Story>>,
         model: Model?,
     ): List<Ranked<Story>> {
-        val lanes = sources.filter { it.isNotEmpty() }.map { ArrayDeque(rankWithin(it, model)) }
+        val lanes = MakerSpacing.joined(sources).filter { it.isNotEmpty() }.map { ArrayDeque(rankWithin(it, model)) }
         val picks = mutableListOf<Ranked<Story>>()
         var turn = 0
         while (picks.size < Ranking.LIMIT && lanes.any { it.isNotEmpty() }) {
+            val open = openLanes(lanes, picks)
             val best = model != null && picks.size % 2 == 0
             val lane =
                 if (best) {
-                    lanes.filter { it.isNotEmpty() }.maxBy { it.first().score }
+                    open.maxBy { it.first().score }
                 } else {
-                    while (lanes[turn % lanes.size].isEmpty()) turn++
+                    while (lanes[turn % lanes.size] !in open) turn++
                     lanes[turn++ % lanes.size]
                 }
             picks += lane.removeFirst()
         }
         return picks
+    }
+
+    /** The lanes that may give the next pick: those with a story, without the maker's blogs while these wait. */
+    private fun openLanes(
+        lanes: List<ArrayDeque<Ranked<Story>>>,
+        picks: List<Ranked<Story>>,
+    ): List<ArrayDeque<Ranked<Story>>> {
+        val filled = lanes.filter { it.isNotEmpty() }
+        if (!MakerSpacing.holds(picks.size, picks.count { MakerSpacing.isMaker(it.value.sourceId) })) return filled
+        return filled.filterNot { MakerSpacing.isMaker(it.first().value.sourceId) }.ifEmpty { filled }
     }
 
     /** One source on its own: the first story has popularity 1, the last one nearly 0. */

@@ -198,7 +198,8 @@ and S8 (hiding a site) are done. The store and privacy texts for all of this are
   pick each per round, Hacker News first, then the sites in source order. With a model every other pick is the best
   score of any source and the picks between go to the sources in turn, so a source the user reads gets more places
   and each of N sources keeps at least one place in 2N while it has stories. Reasons ("you read about") come from the
-  model and apply to site stories as to Hacker News ones. Resetting the learning clears the events and impressions of
+  model and apply to site stories as to Hacker News ones. The maker's blogs get neither kind of pick while they have
+  to wait (`MakerSpacing`, "v2: mixed lists" below), so the guarantee of one place in 2N is not theirs. Resetting the learning clears the events and impressions of
   every source. The interest searches go through `candidates`, which asks Hacker News only while it is on.
 - **Hide a site** (task 2490): a press and hold on a row in Top, Latest, This week or For you opens a menu (Read
   later, Share, "Hide stories from <site>"; no hide item for feed stories and posts without a link). The stories leave
@@ -215,6 +216,15 @@ and S8 (hiding a site) are done. The store and privacy texts for all of this are
     drops out.
   - This week: the same rounds; Hacker News in the API's order (points), site stories of the last 7 days only.
   - Latest: newest first.
+  - **The maker's blogs stand lower** (task 2655, `domain/MakerSpacing.kt`, shared with For you): the k-th story of
+    `StarterSources.makers`, both counted together, stands at place 5k or later (5, 10, 15 ...) in Top, This week
+    and For you while another source has a story to list. The newest post of either blog is next. A waiting blog misses its turn, the other lanes keep their
+    order; once the others have run out, its stories follow. While Hacker News has a page to load, the list stops
+    there rather than fill up with them. In Top "run out" is about the rounds: the older site stories after the mix
+    come after these too, and an older maker story among them keeps its place there. Latest, a list narrowed to one
+    site and one with only these blogs on hold nothing back. By source id, whatever was learned: a CUSTOM entry of
+    the same blog is an ordinary source. A maker post shown as its Hacker News entry still counts as theirs in Top
+    and This week, so a later page moves no place.
   - Learned interest (3 or more engaged stories, `Ranking.MIN_SIGNALS`): each source's stories are reordered by
     affinity within windows of 10 (`LEARNED_WINDOW`), in Top (all sources) and This week (sites only). Whose turn
     it is does not change. Not with Hacker News alone, and not in Latest.
