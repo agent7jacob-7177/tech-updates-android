@@ -1,6 +1,8 @@
 package com.code7.techupdates.ui.foryou
 
 import com.code7.techupdates.data.toItem
+import com.code7.techupdates.domain.MakerSpacing
+import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.recommender.Event
 import com.code7.techupdates.recommender.Model
@@ -96,5 +98,57 @@ class ForYouMixTest {
         val picks = ForYouMix.mix(listOf(hackerNews.take(3), short, emptyList()), null)
 
         assertEquals(listOf("1000", "f:kitelog:0", "1001", "1002"), picks.map { it.value.id })
+    }
+
+    private val blogs = StarterSources.makers.map { blog -> List(8) { story(blog.id, it) } }
+
+    private fun makerPlaces(picks: List<Story>) =
+        picks.indices.filter { MakerSpacing.isMaker(picks[it].sourceId) }.map { it + 1 }
+
+    /** Trained on the maker's blogs, so their stories score best. */
+    private fun likesMakers(): Model =
+        Recommender.train(
+            List(10) { Event(Signal.READ, story(blogs[it % 2][0].sourceId, 100 + it).toItem(), it.toLong()) },
+            List(10) { Seen(story("hn", 200 + it).toItem(), 1, it.toLong()) },
+        )
+
+    private fun picks(
+        sources: List<List<Story>>,
+        model: Model?,
+    ) = ForYouMix.mix(sources, model).map { it.value }
+
+    @Test
+    fun freshInstall_theKthMakerStoryIsPick5kOrLater() {
+        listOf(null, likesMakers()).forEach { model ->
+            val places = makerPlaces(picks(listOf(hackerNews) + blogs, model))
+
+            assertEquals(5, places.first())
+            places.forEachIndexed { k, place -> assertTrue(place >= 5 * (k + 1), "$places") }
+            assertEquals(8, places.size)
+        }
+        assertEquals((1..8).map { it * 5 }, makerPlaces(picks(listOf(hackerNews) + blogs, null)))
+        // The model does favour them: every one stands at the first place it may.
+        assertEquals((1..8).map { it * 5 }, makerPlaces(picks(listOf(hackerNews) + blogs, likesMakers())))
+    }
+
+    @Test
+    fun manySites_andNoHackerNews_holdThemBackToo() {
+        listOf(null, likesMakers()).forEach { model ->
+            listOf(listOf(hackerNews) + sites + blogs, sites + blogs).forEach { sources ->
+                val places = makerPlaces(picks(sources, model))
+
+                assertTrue(places.isNotEmpty())
+                places.forEachIndexed { k, place -> assertTrue(place >= 5 * (k + 1), "$places") }
+            }
+        }
+    }
+
+    @Test
+    fun onlyTheMakersBlogs_areNotHeldBack_andFollowWhenTheOthersRunOut() {
+        listOf(null, likesMakers()).forEach { model ->
+            assertEquals((1..16).toList(), makerPlaces(picks(blogs, model)))
+            val short = picks(listOf(hackerNews.take(6)) + blogs, model)
+            assertEquals(listOf(5) + (8..22), makerPlaces(short))
+        }
     }
 }

@@ -20,6 +20,10 @@ on `main`, until he names the release. Where this page and `docs/SOURCES_PLAN.md
   them as their own website keeps only theirs, and removing it does not bring up the bundled one.
 - Their descriptions in Sources say whose they are: "Notes from the maker of this app" and "News from the maker of
   this app".
+- They stand lower, so that a new install does not look like self-promotion (Jacob, 2026-12-25): in Top, This week and
+  For you the k-th of their stories, both blogs counted together, is at place 5k or later (5, 10, 15 ...) while
+  another source has a story to list; then theirs follow. It holds for every user, whatever was learned. Latest, a
+  list narrowed to one site and one with only these blogs on are not affected.
 
 ## Rules
 - **Hacker News is one source among the others.** On for a fresh install, so the app is never empty at first. It can be

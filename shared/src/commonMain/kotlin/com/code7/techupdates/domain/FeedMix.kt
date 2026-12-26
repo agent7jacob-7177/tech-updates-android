@@ -13,7 +13,8 @@ data class MixInput(
 )
 
 /**
- * Top, Latest and This week over all followed sources (docs/SOURCES_V2_PLAN.md).
+ * Top, Latest and This week over all followed sources (docs/SOURCES_V2_PLAN.md). In the rounds of Top and This week
+ * the maker's blogs wait for their places ([MakerSpacing]).
  *
  * The result only grows at its end when a Hacker News page is added: what [mix] returned for pages 1..n is the
  * start of what it returns for pages 1..n+1, so nothing repeats or jumps while paging. For that it stops where
@@ -107,7 +108,10 @@ object FeedMix {
         takeTurns(Lane(input.hackerNews.flatten()), input.hasMore, sites, out)
     }
 
-    /** One story per source per round, Hacker News first. A source that has no more drops out: nothing repeats. */
+    /**
+     * One story per source per round, Hacker News first. A source that has no more drops out: nothing repeats. A
+     * maker's blog that has to wait ([MakerSpacing]) misses its turn.
+     */
     private fun takeTurns(
         news: Lane,
         hasMore: Boolean,
@@ -115,14 +119,20 @@ object FeedMix {
         out: Listing,
     ) {
         val lanes = listOf(news) + sites
+
+        fun othersHaveMore() = hasMore || lanes.any { !it.isMaker && out.peek(it) != null }
+
+        fun waits(lane: Lane) =
+            lane.isMaker && MakerSpacing.holds(out.stories.size, out.makersListed) && othersHaveMore()
+
         do {
             var took = false
             for (lane in lanes) {
-                if (out.peek(lane) != null) {
+                val more = out.peek(lane) != null
+                if (!more && lane === news && hasMore) return
+                if (more && !waits(lane)) {
                     out.take(lane)
                     took = true
-                } else if (lane === news && hasMore) {
-                    return
                 }
             }
         } while (took)
@@ -145,6 +155,9 @@ object FeedMix {
         val stories: List<Story>,
     ) {
         var next = 0
+
+        /** Whether this is the lane of one of the maker's blogs. */
+        val isMaker = stories.firstOrNull()?.let { MakerSpacing.isMaker(it.sourceId) } == true
     }
 
     /** The list being built: one entry per article, and the Hacker News one where there is one. */
@@ -153,6 +166,10 @@ object FeedMix {
         private val address: (String) -> String,
     ) {
         val stories = mutableListOf<Story>()
+
+        /** Counted by lane, also for one shown as the Hacker News entry: a later page must not move places. */
+        var makersListed = 0
+            private set
         private val ids = HashSet<String>()
 
         /** Article to the source whose entry is listed. */
@@ -168,6 +185,7 @@ object FeedMix {
         /** Lists what [peek] returned. */
         fun take(lane: Lane) {
             val story = lane.stories[lane.next++]
+            if (lane.isMaker) makersListed++
             val key = article(story)
             val shown = if (story.isFeedStory) news[key] ?: story else story
             stories += shown
