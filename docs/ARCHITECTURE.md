@@ -135,7 +135,8 @@ while adding a website, task 2617), V5 (News screens, task 2618, "v2: News scree
 are done. What they build on is under "v2: interfaces and file ownership" below. v1: S1 (types, catalogue,
 interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh, merge), S5 (Settings row and Sources
 screen), S6 (My sites, removed again by V5), S7 (add a website) and S9 (For you, Library, background)
-are done; hiding a site (S8) is described below as planned.
+and S8 (hiding a site) are done. The store and privacy texts for all of this are drafted in
+`docs/play/SOURCES_STORE_CHANGES.md` (task 2621); they describe what is sent to whom, so change them with the code.
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
@@ -153,7 +154,7 @@ are done; hiding a site (S8) is described below as planned.
   install has the "Sites" filter, and refreshes these two feeds with News and in the background run.
 - **Hacker News starts on** (v2, replacing task 2564), the starters off. A `sources` row overrides the default, so a
   stored choice is kept. With none on, the Settings row says "Choose sites to follow". The Hacker News row in Sources
-  says whether its front page is mixed into My sites, waits for another site, or is off.
+  reads "Stories with points and comments".
 - **Followed and suggested** (v2): bundled means Hacker News, the maker's blogs and the starters. A bundled source
   without a row is followed if it is on by default (Hacker News, the maker's blogs) and suggested otherwise. So a starter the user switched on, or on and off
   again, stays followed. `remove` works for every source (a bundled one keeps its row with `removed`), `restore`
