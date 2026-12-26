@@ -1,0 +1,100 @@
+# S2. A website's story opens in the reader, without points or a discussion; it is read again offline (Android)
+# and "Continue on" marks it read (docs/SOURCES_V2_PLAN.md).
+appId: com.code7.techupdates
+tags:
+  - full
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - setAirplaneMode: disabled
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/only-test-feed.yaml
+
+- tapOn:
+    text: ".*Paper lighthouse learns to blink twice · .*"
+- extendedWaitUntil:
+    visible: ".*made and published by.*"
+    timeout: 90000
+- assertVisible: "Maestro Test Feed"
+- assertNotVisible:
+    id: "reader-comments"
+- takeScreenshot: s2-reader
+- tapOn:
+    id: "reader-save"
+- tapOn:
+    id: "reader-back"
+# Opening it does not make it read.
+- extendedWaitUntil:
+    visible: ".*Paper lighthouse learns to blink twice · .*"
+    timeout: 20000
+
+# Offline, after a cold restart: from the list, and from the Library.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+      - stopApp
+      - launchApp
+      - runFlow: subflows/wait-test-feed.yaml
+      - tapOn:
+          text: ".*Paper lighthouse learns to blink twice · .*"
+      - extendedWaitUntil:
+          visible: ".*made and published by.*"
+          timeout: 60000
+      - takeScreenshot: s2-offline
+      - tapOn:
+          id: "reader-back"
+      - tapOn:
+          id: "nav-library"
+      - tapOn:
+          text: ".*Paper lighthouse learns to blink twice.*"
+      - extendedWaitUntil:
+          visible: ".*made and published by.*"
+          timeout: 60000
+      - tapOn:
+          id: "reader-back"
+      - setAirplaneMode: disabled
+      - tapOn:
+          id: "nav-news"
+
+# "Continue on" the site, from the dock: the story is then read.
+- tapOn:
+    text: ".*Paper lighthouse learns to blink twice · .*"
+- extendedWaitUntil:
+    visible:
+      id: "reader-primary"
+    timeout: 20000
+- tapOn:
+    id: "reader-primary"
+- extendedWaitUntil:
+    visible: "Contact us.*"
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The browser's own close button: Back may stay inside the browser.
+      - tapOn:
+          id: "com.android.chrome:id/close_button"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Done|Close"
+- runFlow:
+    when:
+      visible:
+        id: "reader-back"
+    commands:
+      - tapOn:
+          id: "reader-back"
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-read"
+- assertVisible: ".*Paper lighthouse learns to blink twice.*"
+- takeScreenshot: s2-library-read

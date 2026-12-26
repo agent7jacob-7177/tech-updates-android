@@ -5,6 +5,7 @@ tags:
   - full
 ---
 - runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/hn-only.yaml
 - copyTextFrom:
     text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
     index: 0

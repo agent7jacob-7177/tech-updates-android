@@ -1,0 +1,13 @@
+# For journeys that count Hacker News rows by their place in Top: switches off the maker's blogs, on by default,
+# whose posts take their turns in that list. With Hacker News alone, Top is as before sources. Ends on News.
+appId: com.code7.techupdates
+---
+- runFlow: open-sources.yaml
+- runFlow: own-sites-off.yaml
+- runFlow: sources-to-news.yaml
+# Hacker News alone: the "Sites" filter goes.
+- extendedWaitUntil:
+    notVisible:
+      id: "news-sites"
+    timeout: 20000
+- runFlow: wait-feed.yaml

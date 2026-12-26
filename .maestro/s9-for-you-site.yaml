@@ -1,0 +1,53 @@
+# S9. For you with a website: its stories are picks beside Hacker News', and reading them teaches it.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/open-sources.yaml
+- tapOn:
+    id: "source-jacobbennyjohn"
+- tapOn:
+    id: "source-agent7"
+- runFlow: subflows/add-feed.yaml
+- runFlow: subflows/sources-to-news.yaml
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+# Nothing learned: the sources take turns, so the site is among the first picks.
+- assertVisible: ".*Paper lighthouse learns to blink twice.*"
+- assertVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- takeScreenshot: s9-cold
+
+# Three of its stories opened: ranking is on, and the site keeps its place.
+- tapOn:
+    text: ".*Paper lighthouse learns to blink twice · .*"
+- tapOn:
+    id: "reader-back"
+- tapOn:
+    text: ".*Teapot compiler reaches version nine · .*"
+- tapOn:
+    id: "reader-back"
+- scrollUntilVisible:
+    element:
+      text: ".*Village clock adopts an open schedule · .*"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    text: ".*Village clock adopts an open schedule · .*"
+- tapOn:
+    id: "reader-back"
+- tapOn:
+    id: "nav-news"
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible: "Ranking is on"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: ".*(Paper lighthouse|Teapot compiler|Village clock).*"
+- takeScreenshot: s9-learned

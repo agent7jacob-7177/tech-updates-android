@@ -4,13 +4,9 @@ tags:
   - full
 ---
 - runFlow: subflows/fresh-start.yaml
-- runFlow: subflows/open-sources.yaml
-# Hacker News starts on; off, so that its live front page does not push the test feed out of sight.
-- tapOn:
-    id: "source-hn"
-- runFlow: subflows/own-sites-off.yaml
-- runFlow: subflows/add-feed.yaml
+- runFlow: subflows/only-test-feed.yaml
 
+- runFlow: subflows/open-sources.yaml
 - tapOn:
     id: "source-menu-c-.*"
 - tapOn: "Rename"
@@ -25,11 +21,11 @@ tags:
     visible: "My own site.*"
     timeout: 10000
 - assertNotVisible: "Maestro Test Feed.*"
-# The new name is on the chip and the rows.
+# The new name is on the rows.
 - runFlow: subflows/sources-to-news.yaml
-- runFlow: subflows/open-my-sites.yaml
-- assertVisible: "My own site"
-- assertVisible: ".*Village clock adopts an open schedule · My own site · .*"
+- extendedWaitUntil:
+    visible: ".*Village clock adopts an open schedule · My own site.*"
+    timeout: 20000
 - takeScreenshot: s3-renamed
 
 - runFlow: subflows/open-sources.yaml
@@ -44,5 +40,6 @@ tags:
     timeout: 10000
 - assertNotVisible: "My own site.*"
 - runFlow: subflows/sources-to-news.yaml
-- assertNotVisible:
-    id: "news-tab-my-sites"
+- extendedWaitUntil:
+    visible: "No sites to show"
+    timeout: 20000

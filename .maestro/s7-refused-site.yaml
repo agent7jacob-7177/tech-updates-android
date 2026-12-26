@@ -1,0 +1,116 @@
+# S7. Sites that do not let the app load their stories (docs/SOURCES_V2_PLAN.md): a feed of ours whose pages have no
+# text, which the check while adding counts as refused, and The Verge, which by rule always opens on its own site.
+appId: com.code7.techupdates
+tags:
+  - full
+env:
+  REFUSED_URL: ${REFUSED_URL || "https://raw.githubusercontent.com/agent7jacob-7177/tech-updates-android/ff68d6a9f17a75f3580f3ee8a67a4061ceeac665/.maestro/feed/refused.xml"}
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/open-sources.yaml
+- tapOn:
+    id: "source-hn"
+- runFlow: subflows/own-sites-off.yaml
+- scrollUntilVisible:
+    element:
+      id: "sources-add"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "sources-add"
+- tapOn:
+    id: "add-source-address"
+- inputText: ${REFUSED_URL}
+- tapOn:
+    id: "add-source-find"
+- extendedWaitUntil:
+    visible: "Stories can.t be read in the app"
+    timeout: 90000
+- assertVisible: "Add anyway"
+- takeScreenshot: s7-refused
+- tapOn:
+    id: "add-source-confirm"
+- extendedWaitUntil:
+    visible:
+      id: "source-menu-c-.*"
+    timeout: 20000
+- assertVisible: ".*Opens on its own site.*"
+
+# The Verge is suggested and says so before it is added.
+- scrollUntilVisible:
+    element:
+      id: "source-add-verge"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: ".*Opens on its own site.*"
+- runFlow: subflows/sources-to-news.yaml
+
+# A refused site's story: its own page in the in-app browser, no reader in between, and then read.
+- extendedWaitUntil:
+    visible: ".*Locked bakery keeps its recipe indoors · .*"
+    timeout: 60000
+- tapOn:
+    text: ".*Locked bakery keeps its recipe indoors · .*"
+- extendedWaitUntil:
+    visible: ".*Nothing to read here.*"
+    timeout: 60000
+- assertNotVisible:
+    id: "reader-share"
+- takeScreenshot: s7-on-site
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The browser's own close button: Back may stay inside the browser.
+      - tapOn:
+          id: "com.android.chrome:id/close_button"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Done|Close"
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-read"
+- assertVisible: ".*Locked bakery keeps its recipe indoors.*"
+
+- runFlow: subflows/open-sources.yaml
+- scrollUntilVisible:
+    element:
+      id: "source-add-verge"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "source-add-verge"
+- runFlow: subflows/sources-to-news.yaml
+- runFlow:
+    file: subflows/pick-site.yaml
+    env:
+      NAME: "The Verge"
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- tapOn:
+    id: "news-item-0"
+    point: "30%, 40%"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "com.android.chrome:id/url_bar"
+            text: ".*theverge\\.com.*"
+          timeout: 60000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: ".*theverge\\.com.*"
+          timeout: 60000
+- assertNotVisible:
+    id: "reader-share"
+- takeScreenshot: s7-verge

@@ -1,0 +1,53 @@
+# S8. The "Sites" filter narrows Top, Latest and This week to one source (docs/SOURCES_V2_PLAN.md).
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/open-sources.yaml
+- tapOn:
+    id: "source-jacobbennyjohn"
+- tapOn:
+    id: "source-agent7"
+- runFlow: subflows/add-feed.yaml
+- runFlow: subflows/sources-to-news.yaml
+- extendedWaitUntil:
+    visible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    timeout: 60000
+
+- runFlow:
+    file: subflows/pick-site.yaml
+    env:
+      NAME: "Maestro Test Feed"
+- runFlow: subflows/wait-test-feed.yaml
+- assertNotVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- takeScreenshot: s8-one-site
+# The pick holds across the tabs.
+- tapOn:
+    id: "news-tab-latest"
+- runFlow: subflows/wait-test-feed.yaml
+- assertNotVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- tapOn:
+    id: "news-tab-week"
+- runFlow: subflows/wait-test-feed.yaml
+- assertNotVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+
+- runFlow:
+    file: subflows/pick-site.yaml
+    env:
+      NAME: "Hacker News"
+- extendedWaitUntil:
+    visible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    timeout: 60000
+- assertNotVisible: ".*Village clock adopts an open schedule.*"
+
+- runFlow:
+    file: subflows/pick-site.yaml
+    env:
+      NAME: "All sites"
+- tapOn:
+    id: "news-tab-top"
+- extendedWaitUntil:
+    visible: ".*Paper lighthouse learns to blink twice · .*"
+    timeout: 60000
+- assertVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"

@@ -43,10 +43,8 @@
     <string name="add_source_wait_title">The site asked to wait</string>
     <string name="add_source_wait">It is getting too many requests. Try again later.</string>
     <string name="add_source_already_title">Already in Sources</string>
-    <string name="add_source_already_hn">Hacker News is your main source.</string>
     <!-- %1$s is the site -->
-    <string name="add_source_already_starter">%1$s is in the list under More sites. Switch it on there.</string>
-    <string name="add_source_already_yours">%1$s is already under Your websites.</string>
+    <string name="add_source_already_yours">%1$s is already under Your sites.</string>
     <!-- %1$d is the limit -->
     <string name="add_source_limit_title">%1$d websites added</string>
     <string name="add_source_limit">That is the most there can be. Remove one to add another.</string>

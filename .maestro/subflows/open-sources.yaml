@@ -7,9 +7,11 @@ appId: com.code7.techupdates
     element:
       id: "settings-sources"
     direction: UP
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "settings-sources"
 - extendedWaitUntil:
     visible:
-      id: "source-hn"
+      id: "sources-back"
     timeout: 20000

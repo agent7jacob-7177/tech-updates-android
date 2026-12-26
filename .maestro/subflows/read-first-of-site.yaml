@@ -1,0 +1,34 @@
+# On News, Latest: narrows to the site NAME, opens its newest story and reads to the end of the reader's copy.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "news-tab-latest"
+- runFlow:
+    file: pick-site.yaml
+    env:
+      NAME: ${NAME}
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- tapOn:
+    id: "news-item-0"
+    point: "30%, 40%"
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+- assertNotVisible:
+    id: "reader-comments"
+- takeScreenshot: blog-${NAME}
+# The line that ends a reader copy: there only when the article's text loaded.
+- scrollUntilVisible:
+    element:
+      text: "This is a reader copy of the article.*"
+    speed: 90
+    timeout: 120000
+- assertNotVisible: "Only a short preview.*|Couldn't fetch the article text.*|This site doesn't allow reader copies.*"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "reader-back"

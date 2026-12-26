@@ -3,11 +3,14 @@
 # works on any branch; give -e FEED_URL=... to read another one (a change to the file needs a new address here).
 appId: com.code7.techupdates
 env:
-  FEED_URL: ${FEED_URL || "https://raw.githubusercontent.com/agent7jacob-7177/tech-updates-android/51d0a236a7b5e24d24a4170985ed9a2102460f66/.maestro/feed/feed.xml"}
+  FEED_URL: ${FEED_URL || "https://raw.githubusercontent.com/agent7jacob-7177/tech-updates-android/ff68d6a9f17a75f3580f3ee8a67a4061ceeac665/.maestro/feed/feed.xml"}
 ---
 - scrollUntilVisible:
     element:
       id: "sources-add"
+# iOS drops a tap made while the page is still moving.
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "sources-add"
 - tapOn:

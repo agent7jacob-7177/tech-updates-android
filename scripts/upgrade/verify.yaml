@@ -37,5 +37,13 @@ appId: com.code7.techupdates
     id: "settings-sources"
 - extendedWaitUntil:
     visible:
-      id: "source-hn"
+      id: "sources-back"
     timeout: 20000
+# The maker's blogs are followed, after the update too: only a followed site has a menu.
+- scrollUntilVisible:
+    element:
+      id: "source-menu-jacobbennyjohn"
+- scrollUntilVisible:
+    element:
+      id: "source-menu-agent7"
+- takeScreenshot: upgrade-sources

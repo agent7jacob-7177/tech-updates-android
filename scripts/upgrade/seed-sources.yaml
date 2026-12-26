@@ -1,0 +1,23 @@
+# Run by seed.yaml on an old build that already has Sources (database 5): stores a choice of each kind, so that the
+# upgrade check can compare them afterwards. Hacker News ends switched off (on and off again: its default there was
+# off without a stored row), LWN on, the test feed added, and one site hidden on Hacker News.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "nav-news"
+- tapOn:
+    id: "news-tab-top"
+- copyTextFrom:
+    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runScript: ../../.maestro/scripts/remember-site.js
+- longPressOn:
+    text: ${output.hiddenTitle}
+- tapOn: "Hide stories from ${output.sitePattern}.*"
+- runFlow: ../../.maestro/subflows/open-sources.yaml
+- tapOn:
+    id: "source-hn"
+- tapOn:
+    id: "source-hn"
+- tapOn:
+    id: "source-lwn"
+- runFlow: ../../.maestro/subflows/add-feed.yaml
