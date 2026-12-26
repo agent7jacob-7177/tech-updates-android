@@ -233,4 +233,19 @@ class AddSourceViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    @Test
+    fun aConversationEditionIsNotChecked() =
+        runTest {
+            discovery.result = found(custom(1, "https://theconversation.com/uk"))
+            settings.sources.value = listOf(Source.HackerNews)
+            val model = viewModel()
+            model.uiState.test {
+                model.find("short.example/x")
+                awaitLookup { it is Lookup.Answer }
+                assertNull(model.uiState.value.check)
+                assertTrue(check.checks.isEmpty())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }

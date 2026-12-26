@@ -4,11 +4,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -162,8 +164,10 @@ class SourcesScreenTest {
     fun aSiteThatOpensOutside_saysSo_followedOrSuggested() {
         launch()
         compose.onNodeWithTag("source-outside-verge", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("source-outside-conversation", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("source-add-verge").performScrollTo().performClick()
-        text(Res.string.sources_opens_outside).assertExists()
+        compose.onNodeWithTag("source-add-conversation").performScrollTo().performClick()
+        compose.onAllNodesWithText(string(Res.string.sources_opens_outside)).assertCountEquals(2)
         compose.onNodeWithTag("source-outside-hn", useUnmergedTree = true).assertDoesNotExist()
     }
 

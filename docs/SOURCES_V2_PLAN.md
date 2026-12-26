@@ -36,7 +36,11 @@ on `main`, until he names the release. Where this page and `docs/SOURCES_PLAN.md
 - **Reader**: a site's story opens in the reader, with preview picture and offline copy, under the same settings as
   Hacker News stories. No points, no comment button, no discussion panel or sheet for it.
 - **Read**: a site's story becomes read as a Hacker News one does (end reached, Mark read, or Continue on the site).
-- **Opens on its own site instead**: The Verge (its feed terms require the direct link) and any site whose check failed.
+- **Opens on its own site instead**: The Verge (its feed terms require the direct link), The Conversation
+  (theconversation.com and subdomains: CC BY-ND, no systematic republishing of all articles, their page counter is
+  required online, images need their own licence; read 2026-12-25,
+  https://theconversation.com/us/republishing-guidelines) and any site whose check failed. LWN stays in the reader:
+  its free articles are CC BY-SA 4.0 (https://lwn.net/op/FAQ.lwn).
   The row says "opens on site". A story the reader service refuses shows the existing note with the button to the site.
 - **No source left**: the lists say so and offer Sources.
 

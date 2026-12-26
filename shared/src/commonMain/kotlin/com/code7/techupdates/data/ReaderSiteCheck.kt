@@ -3,7 +3,7 @@ package com.code7.techupdates.data
 import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
 import com.code7.techupdates.domain.Source
-import com.code7.techupdates.domain.domainOf
+import com.code7.techupdates.domain.isOnOwnSiteOnlyDomain
 import com.code7.techupdates.domain.storiesOpenInReader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.channelFlow
@@ -27,14 +27,14 @@ class ReaderSiteCheck(
     private var waitUntilMillis = 0L
 
     override suspend fun check(storyUrls: List<String>): SiteCheckResult {
-        val urls = storyUrls.filterNot(::isTheVerge).distinct().take(STORIES)
+        val urls = storyUrls.filterNot(::isOnOwnSiteOnlyDomain).distinct().take(STORIES)
         if (urls.isEmpty() || nowMillis() < waitUntilMillis) return SiteCheckResult.UNKNOWN
         return withTimeoutOrNull(TIMEOUT_MILLIS) { ask(urls) } ?: SiteCheckResult.UNKNOWN
     }
 
     override suspend fun recheck(sourceId: String): SiteCheckResult {
         val source = settings.sources.first().firstOrNull { it.id == sourceId }
-        // What was stored must not stop the question; only the rule for The Verge does.
+        // What was stored must not stop the question; only the rule for sites that open on their own does.
         val asks = source != null && source.id != Source.HN_ID && source.copy(readsInApp = null).storiesOpenInReader
         val result = if (asks) check(storedUrls(sourceId)) else SiteCheckResult.UNKNOWN
         if (result != SiteCheckResult.UNKNOWN) {
@@ -78,11 +78,6 @@ class ReaderSiteCheck(
         // The service answers 403 for a site it may not fetch ("domain blocked"), 451 for a legal block.
         val refused = e.failure == ReaderFailure.BLOCKED || e.status == HTTP_FORBIDDEN
         return if (refused) PageAnswer.NO_TEXT else PageAnswer.NO_ANSWER
-    }
-
-    private fun isTheVerge(url: String): Boolean {
-        val domain = domainOf(url)
-        return domain == "theverge.com" || domain.endsWith(".theverge.com")
     }
 
     companion object {
