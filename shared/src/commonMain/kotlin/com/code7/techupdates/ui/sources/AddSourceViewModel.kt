@@ -113,7 +113,7 @@ class AddSourceViewModel(
 
     /** The two newest stories are asked for while the preview is already on screen. */
     private fun startCheck(found: Discovery.Found) {
-        // The Verge opens on its own site whatever the reader would say.
+        // The Verge and The Conversation open on their own site whatever the reader would say.
         if (!found.source.storiesOpenInReader) return
         check.value = CheckState.Running
         val urls = found.latest.mapNotNull { it.url }

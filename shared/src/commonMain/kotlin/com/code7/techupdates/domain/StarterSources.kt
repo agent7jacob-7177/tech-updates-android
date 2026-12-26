@@ -51,7 +51,7 @@ object StarterSources {
                 "https://www.eff.org/rss/updates.xml",
             ),
             starter(
-                "conversation",
+                Source.CONVERSATION_ID,
                 "The Conversation",
                 "https://theconversation.com/us/technology",
                 "https://theconversation.com/us/technology/articles.atom",

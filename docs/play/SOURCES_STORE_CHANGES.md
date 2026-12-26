@@ -1,6 +1,7 @@
 # Sources v2: changes to the store texts (tasks 2492, 2621)
 
 Status: **draft for Jacob. Nothing has been sent, entered or published, and no live file is changed.**
+Jacob approved it on 2026-12-25. Later the same day The Conversation was added beside The Verge (task 2657).
 Written 2026-12-25 against the `sources` branch (up to task 2616). Rules: `docs/SOURCES_V2_PLAN.md`.
 "Current" is copied from the files in this repo, which may differ from what is in the two consoles now.
 
@@ -10,7 +11,7 @@ The approved version is taken to be this file at commit `59d6995`.
 
 | Where | Approved | Now |
 |---|---|---|
-| Stories of followed sites | Headlines only, in a "My sites" tab; open on the site; no reader copy, picture or download | In Top, Latest and This week; open in the reader with preview picture and offline copy. The Verge and refusing sites still open on the site |
+| Stories of followed sites | Headlines only, in a "My sites" tab; open on the site; no reader copy, picture or download | In Top, Latest and This week; open in the reader with preview picture and offline copy. The Verge, The Conversation and refusing sites still open on the site |
 | Reader service | "Never used for stories from other sites' feeds" | Gets their article addresses: on opening, in the background (the top 30 are shared), and **when you add a website, two of its articles, also if you then do not add it** |
 | Hacker News | Always there | Can be switched off or removed |
 | Default sources | Hacker News only | Also jacobbennyjohn.com and agent7jacob.com, on new and existing installs |
@@ -34,7 +35,7 @@ Not done, or not confirmed:
 Decisions for you:
 
 1. **Logs of your two websites.** Both answer through Cloudflare (seen in their response headers, 2026-12-25). What logs or statistics you keep or look at there is not in this repo. The texts assume: nothing that identifies a person or works out where users are. If that is wrong, change the privacy policy and both data forms.
-2. **Full articles of starter sites.** `docs/SOURCES_PLAN.md` checked their terms for *headline feeds*. v2 shows full article text of those that allow the reader request. This was not re-checked: The Conversation is CC BY-ND (a reformatted copy may count as a change), LWN has subscriber content, Lobsters entries link to third parties. Apple 5.2.2 asks for permission "specifically permitted" by the terms. The plan records that you accepted this risk; the texts therefore no longer say the suggested sites were chosen after reading their terms.
+2. **Full articles of starter sites.** `docs/SOURCES_PLAN.md` checked their terms for *headline feeds*. v2 shows full article text of those that allow the reader request. This was not re-checked: The Conversation is CC BY-ND (a reformatted copy may count as a change), LWN has subscriber content, Lobsters entries link to third parties. Task 2657: The Conversation now opens on its own site; LWN's free articles are CC BY-SA 4.0 (https://lwn.net/op/FAQ.lwn). Apple 5.2.2 asks for permission "specifically permitted" by the terms. The plan records that you accepted this risk; the texts therefore no longer say the suggested sites were chosen after reading their terms.
 3. **Apple 4.2.2** (aggregators) weighs more now. The defence: offline reader, library, For you, discussions.
 
 Gaps in the plan:
@@ -114,7 +115,7 @@ Proposed:
 | Who | What it receives | When and why |
 |---|---|---|
 | Algolia Hacker News Search API (hn.algolia.com) | The words you type in search, plus the words of the topic you select, the ids of stories whose discussion you open, page and filter parameters; your IP address | To list Hacker News stories and load discussions. If you switch Hacker News off or remove it, the app no longer asks for lists or searches; opening a Hacker News story you saved or read still loads its discussion |
-| Jina Reader (r.jina.ai), the "reader service" | The web address of an article; your IP address | To get a readable text copy: when you open a story in the app (from Hacker News or from a site you follow), and in the background for the top 30 stories of your Top list. When you add a website, up to two addresses of its newest articles, to check whether they can be shown, **also if you then do not add it**. The same when you choose "Check again" for a site. Not used for stories from The Verge's feed or for a site marked "Opens on its own site" |
+| Jina Reader (r.jina.ai), the "reader service" | The web address of an article; your IP address | To get a readable text copy: when you open a story in the app (from Hacker News or from a site you follow), and in the background for the top 30 stories of your Top list. When you add a website, up to two addresses of its newest articles, to check whether they can be shown, **also if you then do not add it**. The same when you choose "Check again" for a site. Not used for stories from The Verge's or The Conversation's feeds or for a site marked "Opens on its own site" |
 | The sites you follow or add (the two blogs above, The Verge, Lobsters, LWN, EFF, The Conversation, NASA, or any other) | A request for the site's public feed (RSS or Atom); your IP address; the app's name and version with a link to our support page (User-Agent); and the version markers the site sent last time, so an unchanged feed is not downloaded again. No cookies are kept. A site may pass the request on to another address, such as a feed hosting service | To list that site's headlines: when News is opened or refreshed, after you add a site, and in the background if "Download articles in the background" is on. A site that is switched off or removed is not asked |
 | A website you are adding | The address you type, and requests for its page and likely feed addresses, with the same details, before you confirm | To find its feed |
 | Our websites, jacobbennyjohn.com and agent7jacob.com | As for any site you follow: the feed requests, and for their stories the preview picture and image requests below. They are served through Cloudflare, which sees these requests as any web host does | Followed from the first start |
@@ -347,7 +348,7 @@ _Nothing: new text._
 Proposed:
 
 ```text
-| Headlines and full article text of followed sites | Their RSS / Atom feeds; article text through Jina Reader | Developer's own blogs: own content. Starter set: feed terms read 2026-12-25 (`docs/SOURCES_PLAN.md`), **not** re-read for full article display. User-added sites: not checked | Site name on each story and in the reader; "Continue on <site>". The Verge and refusing sites open on the site |
+| Headlines and full article text of followed sites | Their RSS / Atom feeds; article text through Jina Reader | Developer's own blogs: own content. Starter set: feed terms read 2026-12-25 (`docs/SOURCES_PLAN.md`), **not** re-read for full article display. User-added sites: not checked | Site name on each story and in the reader; "Continue on <site>". The Verge, The Conversation and refusing sites open on the site |
 ```
 
 Why: New third-party content.
@@ -674,7 +675,7 @@ New: follow the sites you like. Their stories join Top, Latest and This week and
 
 Why: As for Play.
 
-#### App Review notes, draft block (1654 of 4000)
+#### App Review notes, draft block (1672 of 4000)
 
 Current:
 
@@ -702,8 +703,8 @@ NEW IN THIS VERSION: Sources (Settings > Sources). Top, Latest and This week now
 the sites the user follows, through their RSS or Atom feeds; the app never scrapes pages for headlines. Followed from
 the first start: Hacker News and two blogs of ours, jacobbennyjohn.com and agent7jacob.com. Every source can be
 switched off or removed. A site's article opens as a reader copy (text from the Jina Reader service), with the site's
-name and a "Continue on" button to the publisher. The Verge, and sites that refuse the reader, open on the
-publisher's page in Safari View Controller. No point, comment or discussion is shown for these stories.
+name and a "Continue on" button to the publisher. The Verge, The Conversation, and sites that refuse the reader,
+open on the publisher's page in Safari View Controller. No point, comment or discussion is shown for these stories.
 User-generated content controls (guideline 1.2): every comment has a "..." button (or long-press) in the
 discussion screen with "Report comment", "Hide comment" and "Block <user>". Reports go to support@agent7jacob.com
 (pre-filled email) and the comment can also be flagged on Hacker News; reporting hides the comment on the device.
@@ -712,7 +713,7 @@ Blocked users are managed in Settings > Comments > Blocked users, where each can
 
 Why: Guideline 2.3.1(a): new features described specifically, including full articles of followed sites and our own content.
 
-#### Answers for App Review (3245 of 4000)
+#### Answers for App Review (3267 of 4000)
 
 Current:
 
@@ -788,7 +789,7 @@ Images inside an article load from the sites that host them. There is no server 
 The app works the same in every country or region; nothing is region-specific.
 
 6. CONTENT AND RIGHTS
-Hacker News stories and comments are public, shown with their author and a link to the discussion. Stories of followed sites come from their public feeds, with the site's name. Article text is fetched from the publisher's page for reading only, belongs to the publisher and links back to it. The Verge's feed stories and sites that refuse the reader open on the site. The two default blogs are our own. Other sites are suggested or added by the user. The app is not affiliated with Y Combinator or Hacker News.
+Hacker News stories and comments are public, shown with their author and a link to the discussion. Stories of followed sites come from their public feeds, with the site's name. Article text is fetched from the publisher's page for reading only, belongs to the publisher and links back to it. Feed stories of The Verge and The Conversation and sites that refuse the reader open on the site. The two default blogs are our own. Other sites are suggested or added by the user. The app is not affiliated with Y Combinator or Hacker News.
 
 7. USER-GENERATED CONTENT (GUIDELINE 1.2)
 User-generated content is Hacker News comments, shown read-only, and user-submitted links (Hacker News, Lobsters); the app has no posting. Users can report a comment (email or Hacker News flag), hide it, and block its author, and hide a site from Hacker News lists; Hacker News itself is moderated.

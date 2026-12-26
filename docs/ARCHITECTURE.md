@@ -140,7 +140,8 @@ and S8 (hiding a site) are done. The store and privacy texts for all of this are
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
-  `readsInApp: Boolean?`, `Source.HackerNews`, `Source.HN_ID = "hn"`, `Source.VERGE_ID`; `List<Source>.showsMySites()`,
+  `readsInApp: Boolean?`, `Source.HackerNews`, `Source.HN_ID = "hn"`, `Source.VERGE_ID`,
+  `Source.CONVERSATION_ID`; `List<Source>.showsMySites()`,
   `List<Source>.hackerNewsOn`;
   `isHackerNews(storyId)` (digits only), `feedStoryId(sourceId, guidOrLink)` = `f:<sourceId>:<16 hex>`,
   `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
@@ -160,7 +161,8 @@ and S8 (hiding a site) are done. The store and privacy texts for all of this are
   again, stays followed. `remove` works for every source (a bundled one keeps its row with `removed`), `restore`
   brings a bundled one back, switched on. Added sites are always followed.
 - **Opens in the reader** (v2), one rule: `Story.opensInReader(source)`; `Source.storiesOpenInReader` is the same for
-  a source's row. Hacker News yes; The Verge no (also a feed the user added that links to theverge.com); a source
+  a source's row. Hacker News yes; The Verge and The Conversation no
+  (one list of source ids and domains in `domain/Source.kt`; subdomains too, also in feeds the user added); a source
   with `readsInApp == false` no; else yes. `source` is null for a saved story of a removed site.
   `Story.isFeedStory` says only where a story is from. Rows and taps read `StoryCardUi.opensInReader`.
 - `Story.sourceId` defaults to `hn`. A feed story has `points = 0`, `numComments = 0`, `storyText = null`,
@@ -334,7 +336,8 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   - Source names are at most `Source.MAX_NAME_CHARS` (60), from the feed and in Rename.
 - **The site check** (task 2617): `data/ReaderSiteCheck.kt`, exposed as `AppContainer.siteCheck`.
   - It asks the reader for the two newest stories at once, within 20 s in all. It reads `ReaderApi.page` (the whole
-    answer, no memory cache) and writes nothing to the article cache. The Verge's addresses are never asked for.
+    answer, no memory cache) and writes nothing to the article cache. Addresses of The Verge and The Conversation are never
+    asked for.
   - `READABLE`: one of them is an article (the other is not waited for). `REFUSED`: every one asked for is kept
     from the reader. `UNKNOWN`: anything else (offline, timeout, 5xx, 429, a missing page, no story).
   - Kept from the reader (`data/ReaderPage.kt`): HTTP 403 (the service's "domain blocked") or 451; a 2xx answer
@@ -347,7 +350,8 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   - Add a website: the check starts with the preview and runs on `backgroundScope`, so "Add" works at once and the
     answer is stored when it arrives (`UNKNOWN` stores nothing). Another address, or leaving without adding, stops it.
   - "Check again" (V6) is `siteCheck.recheck(sourceId)`: the newest stored stories; it stores `READABLE` or
-    `REFUSED`. It answers `UNKNOWN` without asking for Hacker News, The Verge and a source with no stored story.
+    `REFUSED`. It answers `UNKNOWN` without asking for Hacker News, The Verge, The Conversation and a source with
+    no stored story.
   - The reader itself does not use this rule: there a 403 is still `ReaderFailure.SERVER`.
 - Refresh: a source is due 30 minutes after it was last tried. `refresh()` does nothing while no feed source is on.
   Six downloads run at a time; each gets 20 s for download and parse. Feeds are read through
@@ -418,7 +422,7 @@ checked). `MigrationTest` covers 4 to 6 and 5 to 6. `main` must use neither 5 no
 is `restore`d, not reported as already there.
 
 **V6, Sources screen** (done, task 2619). "Your sites" lists `followed`, each with a switch and a menu: Rename (added
-sites), Remove (every site, asks first) and "Check again" (not for Hacker News or The Verge); "Suggested sites" lists
+sites), Remove (every site, asks first) and "Check again" (not for Hacker News, The Verge or The Conversation); "Suggested sites" lists
 `suggested` with "Add" (`restore`, then `FeedStories.refresh()` on `backgroundScope`). A site with
 `!storiesOpenInReader` says it opens on its own site. "Check again" calls `SiteCheck.recheck(id)`.
 `SourcesViewModel.Factory` passes no `SiteCheck` yet, so the menu item is hidden until it passes
