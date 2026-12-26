@@ -83,6 +83,11 @@ class ReaderPageTest {
     }
 
     @Test
+    fun aShortPostSaysNothing() {
+        assertEquals(PageAnswer.NO_ANSWER, answer("# A short post\n\n$sentence\n\n$sentence"))
+    }
+
+    @Test
     fun menusAndPicturesAreNotText() {
         val menu = "*   [A long entry of the menu that leads somewhere else](https://example.com/section)"
         val picture = "[![Image: a long description of a logo](https://example.com/logo.png)](https://example.com/home)"

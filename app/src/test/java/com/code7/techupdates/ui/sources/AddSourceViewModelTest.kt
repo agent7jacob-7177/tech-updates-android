@@ -16,6 +16,7 @@ import com.code7.techupdates.ui.feed.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -68,14 +69,36 @@ class AddSourceViewModelTest {
         }
 
     @Test
-    fun aSiteOfTheStarterListSaysSoWithoutBeingAskedFor() =
+    fun aFollowedSiteOfTheStarterListSaysSoWithoutBeingAskedFor() =
         runTest {
+            settings.restore("verge")
             val model = viewModel()
             model.uiState.test {
                 model.find("www.theverge.com")
                 val there = awaitLookup { it is Lookup.AlreadyThere } as Lookup.AlreadyThere
                 assertEquals("verge", there.source.id)
                 assertTrue(discovery.inputs.isEmpty())
+            }
+        }
+
+    @Test
+    fun aSuggestedSiteIsFollowedAgainAndNotAddedTwice() =
+        runTest {
+            val lwn = settings.sources.value.first { it.id == "lwn" }
+            discovery.result = found(custom(1).copy(name = "Typed", siteUrl = lwn.siteUrl, feedUrl = lwn.feedUrl))
+            val before = settings.sources.value.size
+            val model = viewModel()
+            model.uiState.test {
+                model.find("lwn.net")
+                val answer = awaitLookup { it is Lookup.Answer } as Lookup.Answer
+                assertEquals(lwn, (answer.discovery as Discovery.Found).source)
+
+                model.add()
+                awaitLookup { it == Lookup.Added }
+                val followed = settings.followed.first()
+                assertTrue(followed.any { it.id == "lwn" && it.enabled })
+                assertEquals(before, settings.sources.value.size)
+                assertEquals(listOf(false), stories.refreshes)
             }
         }
 

@@ -68,9 +68,11 @@ class AddSourceViewModel(
         lookup.value = Lookup.Searching
         search =
             viewModelScope.launch {
-                val sources = settings.sources.first()
-                val typed = websiteAddress(input)?.let { sources.matching(it) }
-                val answered = typed?.let(Lookup::AlreadyThere) ?: answer(discovery.discover(input), sources)
+                val followed = settings.followed.first()
+                val typed = websiteAddress(input)?.let { followed.matching(it) }
+                val answered =
+                    typed?.let(Lookup::AlreadyThere)
+                        ?: answer(discovery.discover(input), followed, settings.suggested.first())
                 // Before the preview shows, so that "Add" always finds the check to hand over.
                 ((answered as? Lookup.Answer)?.discovery as? Discovery.Found)?.let(::startCheck)
                 lookup.value = answered
@@ -89,7 +91,7 @@ class AddSourceViewModel(
         val found = (lookup.value as? Lookup.Answer)?.discovery as? Discovery.Found ?: return
         lookup.value = Lookup.Adding(found)
         viewModelScope.launch {
-            when (settings.add(found.source)) {
+            when (settings.follow(found.source)) {
                 AddSourceResult.ADDED -> {
                     storeCheck(found.source.id)
                     background.launch { feedStories.refresh() }
@@ -150,21 +152,6 @@ class AddSourceViewModel(
         if (lookup.value !is Lookup.Adding) checking?.cancel()
     }
 
-    private fun answer(
-        result: Discovery,
-        sources: List<Source>,
-    ): Lookup {
-        val found = (result as? Discovery.Found)?.source
-        val there = found?.let { sources.matching(it.feedUrl) ?: sources.matching(it.siteUrl) }
-        return there?.let(Lookup::AlreadyThere) ?: Lookup.Answer(result)
-    }
-
-    /** The source whose site or feed is at [url]. */
-    private fun List<Source>.matching(url: String): Source? {
-        val key = addressKey(url)
-        return firstOrNull { addressKey(it.feedUrl) == key || addressKey(it.siteUrl) == key }
-    }
-
     companion object {
         val Factory =
             viewModelFactory {
@@ -180,4 +167,31 @@ class AddSourceViewModel(
                 }
             }
     }
+}
+
+/** Adds a website, or brings back a suggested source whose address was typed. */
+private suspend fun SourceSettings.follow(source: Source): AddSourceResult {
+    if (source.kind == SourceKind.CUSTOM) return add(source)
+    restore(source.id)
+    return AddSourceResult.ADDED
+}
+
+private fun answer(
+    result: Discovery,
+    followed: List<Source>,
+    suggested: List<Source>,
+): Lookup {
+    val found = result as? Discovery.Found ?: return Lookup.Answer(result)
+    val there = followed.matching(found.source)
+    // A suggested source is offered as itself, with its own name and feed, not added a second time.
+    return there?.let(Lookup::AlreadyThere)
+        ?: Lookup.Answer(suggested.matching(found.source)?.let { found.copy(source = it) } ?: found)
+}
+
+private fun List<Source>.matching(source: Source): Source? = matching(source.feedUrl) ?: matching(source.siteUrl)
+
+/** The source whose site or feed is at [url]. */
+private fun List<Source>.matching(url: String): Source? {
+    val key = addressKey(url)
+    return firstOrNull { addressKey(it.feedUrl) == key || addressKey(it.siteUrl) == key }
 }

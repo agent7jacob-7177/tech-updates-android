@@ -10,7 +10,7 @@ internal enum class PageAnswer {
     /** The site keeps the reader out: it refused, or showed a consent wall, a bot check or almost no text. */
     NO_TEXT,
 
-    /** Nothing about the site: the page is gone or the site has trouble. */
+    /** Nothing about the site: the page is gone or very short, or the site has trouble. */
     NO_ANSWER,
 }
 
@@ -21,6 +21,9 @@ internal enum class PageAnswer {
 internal object ReaderPage {
     /** Paragraph text a page needs; a teaser or an error page has less. */
     const val MIN_TEXT_CHARS = 400
+
+    /** Less than this is no text at all. */
+    const val MIN_ANY_TEXT_CHARS = 100
 
     /** A shorter page that speaks of robots or JavaScript is a bot check, not an article about them. */
     const val MAX_BOT_CHECK_CHARS = 2_000
@@ -73,10 +76,17 @@ internal object ReaderPage {
             error in refusals || "requiring captcha" in header -> PageAnswer.NO_TEXT
             isWall(header, text.lowercase()) -> PageAnswer.NO_TEXT
             error != null -> PageAnswer.NO_ANSWER
-            paragraphs(text).sumOf { it.length } < MIN_TEXT_CHARS -> PageAnswer.NO_TEXT
-            else -> PageAnswer.TEXT
+            else -> byLength(paragraphs(text).sumOf { it.length })
         }
     }
+
+    /** A little text may be a teaser or a short post: that does not say that the site refuses. */
+    private fun byLength(chars: Int): PageAnswer =
+        when {
+            chars < MIN_ANY_TEXT_CHARS -> PageAnswer.NO_TEXT
+            chars < MIN_TEXT_CHARS -> PageAnswer.NO_ANSWER
+            else -> PageAnswer.TEXT
+        }
 
     private fun targetError(header: String): Int? {
         val at = header.indexOf(TARGET_ERROR)

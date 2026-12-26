@@ -273,7 +273,8 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   - Kept from the reader (`data/ReaderPage.kt`): HTTP 403 (the service's "domain blocked") or 451; a 2xx answer
     whose header warns of target error 401, 403 or 451 or of a CAPTCHA; a bot check (a known phrase and under
     2,000 characters of text); a consent wall (a known phrase and under 400 characters outside the paragraphs about
-    cookies, consent, partners or privacy); under 400 characters of text. "Text" is the lines of at least 40
+    cookies, consent, partners or privacy); under 100 characters of text. From 100 to 400 characters say nothing
+    (`UNKNOWN`): a short post looks like a teaser. "Text" is the lines of at least 40
     characters that are not mostly links, without pictures. Any other target error says nothing (`UNKNOWN`).
   - After a 429 the service is not asked before its `Retry-After` (1 minute without one, at most 1 hour).
   - Add a website: the check starts with the preview and runs on `backgroundScope`, so "Add" works at once and the
