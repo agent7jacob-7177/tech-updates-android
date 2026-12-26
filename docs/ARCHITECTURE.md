@@ -127,9 +127,10 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_V2_PLAN.md`, and `docs/SOURCES_PLAN.md` where v2 says nothing else
-(their rules win over this section). Lands on the `sources` branch only. v2 task V1 (data and rules, task 2614) is
-done: the screens still behave as v1 built them, except that Hacker News starts on. What V2 to V7 build on is under
-"v2: interfaces and file ownership" below. v1: S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
+(their rules win over this section). Lands on the `sources` branch only. v2 tasks V1 (data and rules, task 2614),
+V2 (mixed lists, task 2615, "v2: mixed lists" below) and V4 (the check while adding a website, task 2617) are done;
+the other screens still look as v1 built them. What V3 to V7 build on is under "v2: interfaces and file ownership"
+below. v1: S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
 merge), S5 (Settings row and Sources screen), S6 (My sites), S7 (add a website) and S9 (For you, Library, background)
 are done; hiding a site (S8) is described below as planned.
 
@@ -180,8 +181,34 @@ are done; hiding a site (S8) is described below as planned.
 - **Hide a site** (task 2490): a press and hold on a row in Top, Latest, This week or For you opens a menu (Read
   later, Share, "Hide stories from <site>"; no hide item for feed stories and posts without a link). The stories leave
   those lists and their search results at once. Read later and Read keep them. Settings, Sources shows the site again.
-- Hacker News switched off or removed only leaves My sites; Top, Latest, This week, search, For you and the
-  background download do not change until V2, V7 and V3.
+- Hacker News switched off or removed: see "v2: mixed lists" below.
+
+### v2: mixed lists (task 2615)
+- `domain/FeedMix.kt` is pure: `mix(MixInput, address, affinity)` builds Top, Latest and This week from the loaded
+  Hacker News pages and one list of stored headlines per site; `matches` is the sites' search and topic filter.
+  With no site story it returns the pages as they came (repeated ids dropped), so Hacker News alone is as before
+  (`HackerNewsOnlyGoldenTest` compares requests and order with the repository driven without sources).
+  - Top: one story per source per round, Hacker News first, then the sites in source order. Site stories older than
+    7 days (`RESERVED_MAX_AGE_SEC`) take no turn: they follow the whole mix, newest first. A source that runs out
+    drops out.
+  - This week: the same rounds; Hacker News in the API's order (points), site stories of the last 7 days only.
+  - Latest: newest first.
+  - Learned interest (3 or more engaged stories, `Ranking.MIN_SIGNALS`): each source's stories are reordered by
+    affinity within windows of 10 (`LEARNED_WINDOW`), in Top (all sources) and This week (sites only). Whose turn
+    it is does not change. Not with Hacker News alone, and not in Latest.
+  - One entry per address (`addressKey`); the Hacker News entry wins. One found on a later page takes the place the
+    site story already had. Two Hacker News posts of one link stay two.
+  - Paging only adds at the end: the rounds (and Latest) stop where the next Hacker News story is needed and its
+    page is not loaded.
+- `FeedViewModel` takes the site headlines and the learned model when a list loads and keeps them while paging.
+  `FeedStories.refreshSites` (never asks Hacker News) runs beside the Hacker News request; what it brings is taken
+  only while the list is on its first page. A change of which sources are on builds the list again. The pick of
+  `selectSource` narrows the lists to one source; hidden sites are taken out of the Hacker News pages only.
+- A failed Hacker News request with stored site headlines shows those, without its own error. The "Offline" banner
+  is the saved page's, or, without a Hacker News page, the sites' last success when every one of them fails.
+- **Hacker News off or removed**: `StoryRepository.feed` and `candidates` answer empty without a request (the lists,
+  For you and the background run all go through them). `fetchStory` and `discussion` still load, so saved and read
+  stories keep their discussions.
 
 ### Interfaces
 Fetch and parse, `data/remote/Feeds.kt`:
@@ -240,12 +267,14 @@ interface SourceSettings {
     suspend fun setReadsInApp(sourceId: String, readsInApp: Boolean?)   // null = not checked
 }
 enum class SiteCheckResult { READABLE, REFUSED, UNKNOWN }
-interface SiteCheck {                               // declared; V4 implements it
+interface SiteCheck {                               // ReaderSiteCheck; see "The site check"
     suspend fun check(storyUrls: List<String>): SiteCheckResult   // newest first, at most two tried; stores nothing
     suspend fun recheck(sourceId: String): SiteCheckResult        // stored stories; UNKNOWN keeps the old value
 interface FeedStories {
     val stories: Flow<List<Story>>                  // My sites: merged, newest first
     suspend fun refresh(force: Boolean = false): Result<Unit>
+    val siteStories: Flow<List<Story>>              // websites that are on, newest first, repeats kept
+    suspend fun refreshSites(force: Boolean = false): Result<Unit>   // websites only
     suspend fun story(id: String): Story?           // feed stories only
 }
 interface SourceDiscovery { suspend fun discover(input: String): Discovery }
@@ -270,6 +299,23 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   - `ui/sources/AddSource*` is the screen (`settings/sources/add`). It says when the site is already a source, and
     after adding starts `FeedStories.refresh()` on `AppContainer.backgroundScope`.
   - Source names are at most `Source.MAX_NAME_CHARS` (60), from the feed and in Rename.
+- **The site check** (task 2617): `data/ReaderSiteCheck.kt`, exposed as `AppContainer.siteCheck`.
+  - It asks the reader for the two newest stories at once, within 20 s in all. It reads `ReaderApi.page` (the whole
+    answer, no memory cache) and writes nothing to the article cache. The Verge's addresses are never asked for.
+  - `READABLE`: one of them is an article (the other is not waited for). `REFUSED`: every one asked for is kept
+    from the reader. `UNKNOWN`: anything else (offline, timeout, 5xx, 429, a missing page, no story).
+  - Kept from the reader (`data/ReaderPage.kt`): HTTP 403 (the service's "domain blocked") or 451; a 2xx answer
+    whose header warns of target error 401, 403 or 451 or of a CAPTCHA; a bot check (a known phrase and under
+    2,000 characters of text); a consent wall (a known phrase and under 400 characters outside the paragraphs about
+    cookies, consent, partners or privacy); under 100 characters of text. From 100 to 400 characters say nothing
+    (`UNKNOWN`): a short post looks like a teaser. "Text" is the lines of at least 40
+    characters that are not mostly links, without pictures. Any other target error says nothing (`UNKNOWN`).
+  - After a 429 the service is not asked before its `Retry-After` (1 minute without one, at most 1 hour).
+  - Add a website: the check starts with the preview and runs on `backgroundScope`, so "Add" works at once and the
+    answer is stored when it arrives (`UNKNOWN` stores nothing). Another address, or leaving without adding, stops it.
+  - "Check again" (V6) is `siteCheck.recheck(sourceId)`: the newest stored stories; it stores `READABLE` or
+    `REFUSED`. It answers `UNKNOWN` without asking for Hacker News, The Verge and a source with no stored story.
+  - The reader itself does not use this rule: there a 403 is still `ReaderFailure.SERVER`.
 - Refresh: a source is due 30 minutes after it was last tried. `refresh()` does nothing while no feed source is on.
   Six downloads run at a time; each gets 20 s for download and parse. Feeds are read through
   `uncachedHttpEngine()` (no NSURLSession cache) with the User-Agent `Code7TechUpdates/<version> (+support page)`.
@@ -282,7 +328,7 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   are filtered; posts without a link never are.
 
 Test fakes (`shared/src/androidHostTest/fixtures`, `SourceFakes.kt`, also visible to `:app` tests):
-`FakeFeedFetcher`, `FakeFeedParser`, `FakeSourceSettings`, `FakeFeedStories`, `FakeSourceDiscovery`, `FakeHiddenSites`.
+`FakeFeedFetcher`, `FakeFeedParser`, `FakeSourceSettings`, `FakeFeedStories`, `FakeSourceDiscovery`, `FakeSiteCheck`, `FakeHiddenSites`.
 
 ### Database 4 -> 5 (S3)
 Additive auto-migration, with a case in `MigrationTest`. `main` must not use version 5 for anything else while
@@ -326,14 +372,13 @@ checked). `MigrationTest` covers 4 to 6 and 5 to 6. `main` must use neither 5 no
 ### v2: interfaces and file ownership
 **V2, mixed lists, for V5, News screens.** V5 reads only `FeedUiState` and calls `FeedViewModel`:
 - `sourceChips`: the sources that are on. The "Sites" filter shows from two. `sourceId` is the picked one ("" = all)
-  and `selectSource(id)` picks; all three exist today, for My sites.
-- `noSource` (declared, always false): V2 sets it when nothing is on; V5 draws the message with the way to Sources.
-- `content` stays `FeedContent`. V2 builds every card with `toCard(saved, source)`, which sets `sourceName` and
-  `opensInReader`.
-- V2 keeps `FeedStories.stories` (the sources that are on, newest first) and `refresh(force)` as they are for V3 and
-  V7; mixing for the News lists goes in `domain/FeedMix.kt`. It asks Hacker News only while `hackerNewsOn`.
-- `FeedTab.MY_SITES`, `showMySites` and `MySites` are compiled against by the screens, so V2 leaves the names and V5,
-  merged after V2, deletes them, in V2's files too.
+  and `selectSource(id)` picks. Leaving the My sites tab clears the pick while that tab is there.
+- `noSource`: nothing is on; V5 draws the message with the way to Sources.
+- `content` stays `FeedContent`, every card built with `toCard(saved, source)` (`sourceName`, `opensInReader`).
+- `FeedStories.stories` (newest first, repeated addresses dropped) and `refresh(force)` are unchanged for V3 and V7.
+  The News lists use `siteStories` and `refreshSites`.
+- `FeedTab.MY_SITES`, `showMySites` and `MySites` are compiled against by the screens, so the names are still there;
+  V5 deletes them, in V2's files too.
 
 **V3, reader.** Replaces `opensOnSiteUntilV3` by `StoryCardUi.opensInReader` (rows, taps) or
 `story.opensInReader(source)`, then deletes it; `onOpen` may take the answer as a second argument. A feed story in

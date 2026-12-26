@@ -77,6 +77,12 @@ class StoryRepository(
     private val api: HnApi,
     private val nowEpochSec: () -> Long = { currentTimeMillis() / MILLIS_PER_SECOND },
     private val snapshots: PageSnapshots = PageSnapshots.None,
+    /**
+     * False while Hacker News is switched off or removed: the lists, "For you" and the background download then
+     * get nothing and no request is made. Items by id ([fetchStory], [discussion]) still load, so saved and read
+     * stories keep their discussions.
+     */
+    private val hackerNewsOn: suspend () -> Boolean = { true },
 ) : FeedSource,
     StoryLookup,
     DiscussionSource,
@@ -101,9 +107,16 @@ class StoryRepository(
         query: FeedQuery,
         forceRefresh: Boolean,
     ): Result<Page> {
+        val on = hackerNewsOn()
         val cached = mutex.withLock { cache[query] }
-        if (cached != null && !forceRefresh) return Result.success(cached.copy(fromCache = true))
-        return try {
+        // What is answered without a request.
+        val known =
+            when {
+                !on -> Page(emptyList(), query.page, nbPages = 0, nowEpochSec())
+                !forceRefresh -> cached?.copy(fromCache = true)
+                else -> null
+            }
+        return known?.let { Result.success(it) } ?: try {
             val now = nowEpochSec()
             val result = api.search(query.buildRequest(now))
             val stories = if (query.sortsByPoints) result.stories.sortedByDescending { it.points } else result.stories
@@ -124,7 +137,8 @@ class StoryRepository(
 
     override suspend fun candidates(request: SearchRequest): Result<List<Story>> =
         try {
-            Result.success(api.search(request).stories.onEach(::remember))
+            val stories = if (hackerNewsOn()) api.search(request).stories else emptyList()
+            Result.success(stories.onEach(::remember))
         } catch (e: CancellationException) {
             throw e
         } catch (

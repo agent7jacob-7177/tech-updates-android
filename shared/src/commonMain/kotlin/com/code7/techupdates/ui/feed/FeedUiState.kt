@@ -142,11 +142,11 @@ data class FeedUiState(
     val isRefreshing: Boolean = false,
     /** Whether the "My sites" tab is there. */
     val showMySites: Boolean = false,
-    /** The chips of "My sites", besides "All". */
+    /** The sources that are on: the "Sites" filter of the lists and the chips of "My sites", besides "All". */
     val sourceChips: List<SourceChipUi> = emptyList(),
     /** The picked chip's source; "" is "All". */
     val sourceId: String = "",
-    /** No source is on, so there is nothing to list. Always false until task V2; drawn by task V5. */
+    /** No source is on, so Top, Latest and This week have nothing to list; drawn by task V5. */
     val noSource: Boolean = false,
 )
 

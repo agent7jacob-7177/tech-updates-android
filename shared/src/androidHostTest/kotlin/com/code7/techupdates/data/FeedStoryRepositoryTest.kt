@@ -609,4 +609,36 @@ class FeedStoryRepositoryTest {
             assertEquals(listOf("v1"), titles())
             assertTrue(db.feedItemDao().forSource(custom.id).isEmpty())
         }
+
+    @Test
+    fun siteStories_keepRepeatedAddresses_andLeaveOutSourcesThatAreOff() =
+        runTest {
+            serve(verge, entry("same"))
+            serve(lwn, entry("same"))
+            repo.setEnabled(verge.id, true)
+            repo.setEnabled(lwn.id, true)
+            repo.refreshSites()
+
+            assertEquals(
+                setOf(verge.id, lwn.id),
+                repo.siteStories
+                    .first()
+                    .map { it.sourceId }
+                    .toSet(),
+            )
+            repo.setEnabled(lwn.id, false)
+            assertEquals(listOf(verge.id), repo.siteStories.first().map { it.sourceId })
+        }
+
+    @Test
+    fun refreshSites_doesNotAskHackerNews() =
+        runTest {
+            serve(verge, entry("a"))
+            repo.setEnabled(verge.id, true)
+
+            repo.refreshSites(force = true)
+
+            assertEquals(0, frontPage.loads)
+            assertEquals(listOf(verge.feedUrl), fetcher.requests.map { it.first })
+        }
 }
