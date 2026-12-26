@@ -539,7 +539,8 @@ is tagged `tablet`. Most switch Hacker News and the maker's blogs off, so that t
   Safari's default transition the app reported its accessibility frames about 100 pt too far left afterwards (VoiceOver
   hit the wrong tab), so `PlatformActions.ios.kt` presents the browser over the app instead. Keep it that way.
 - **iOS:** iOS drops a tap made while a page is still moving, so keep `waitForAnimationToEnd` between a scroll and the
-  next tap. The Sources flows of this page have not run on iOS yet.
+  next tap. One wait can return while a list still creeps to a stop, so `s9-for-you-site` has two.
+- For you keeps its place in the list when you come back to it, so `s9-for-you-site` scrolls up to "Ranking is on".
 
 **Upgrade check** (Android emulator): build the old and the new branch on one machine, then
 `scripts/upgrade-check.sh old.apk new.apk --device <serial>`, once with `main` (database 4) and once with the last
@@ -552,17 +553,21 @@ as `-e LATER=... -e READ=...`.
 
 ### Sources v2 run, 2026-12-25 (task 2622)
 
-Branch `sources-t2622` with `sources` at 2d7be6e, debug build, emulators on Linux (API 35 phone `tu_api35`, tablet
-`tu_tablet35`).
+Android: branch `sources-t2622` with `sources` at 2d7be6e, debug build, emulators on Linux (API 35 phone `tu_api35`,
+tablet `tu_tablet35`). iOS, 2026-12-26: `sources` at d8727f6 (the same code after the merge), debug build, simulators
+iPhone 18 Pro and iPad Pro 11-inch (M5).
 
-| What | Result |
-|---|---|
-| R1 to R12, phone | 12 of 12 passed |
-| S1 to S10, phone | 10 of 10 passed |
-| Tablet flows | 5 of 5 passed |
-| Upgrade from `main` (database 4 to 6) | passed |
-| Upgrade from version 5 (5 to 6) | passed |
-| iPhone, iPad | not run |
+| What | Android | iOS |
+|---|---|---|
+| R1 to R12, phone | 12 of 12 passed | 11 of 11 passed; R11 and the offline steps are Android only |
+| S1 to S10, phone | 10 of 10 passed | 9 of 10 passed, S9 after a flow fix (below) |
+| Tablet flows | 5 of 5 passed | 5 of 5 passed |
+| Upgrade from `main` (database 4 to 6) | passed | passed, on the iPhone |
+| Upgrade from version 5 (5 to 6) | passed | passed, on the iPhone |
+
+S9 failed twice on the iPhone, both times because of the flow: "Ranking is on" was above the visible part of the list,
+and a tap right after a scroll only stopped the list. The corrected flow then passed 5 times in a row on the iPhone and
+twice on the Android phone, on the same builds.
 
 ## Automation gaps
 

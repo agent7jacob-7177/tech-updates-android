@@ -34,20 +34,34 @@ tags:
 - scrollUntilVisible:
     element:
       text: ".*Village clock adopts an open schedule · .*"
+# Twice: on iOS the first wait can end while the list still creeps to a stop, and a tap then only stops it.
+- waitForAnimationToEnd:
+    timeout: 5000
 - waitForAnimationToEnd:
     timeout: 5000
 - tapOn:
     text: ".*Village clock adopts an open schedule · .*"
+- extendedWaitUntil:
+    visible:
+      id: "reader-back"
+    timeout: 60000
 - tapOn:
     id: "reader-back"
 - tapOn:
     id: "nav-news"
 - tapOn:
     id: "nav-foryou"
+# For you keeps its place in the list, so the panel at its top can be out of sight.
 - extendedWaitUntil:
-    visible: "Ranking is on"
+    visible:
+      id: "foryou-item-[0-9]+"
     timeout: 60000
+- scrollUntilVisible:
+    element: "Ranking is on"
+    direction: UP
+    timeout: 90000
 - scrollUntilVisible:
     element:
       text: ".*(Paper lighthouse|Teapot compiler|Village clock).*"
+    timeout: 90000
 - takeScreenshot: s9-learned
