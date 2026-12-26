@@ -94,6 +94,30 @@ class SourceTest {
     }
 
     @Test
+    fun opensInReader_neverForTheConversation() {
+        assertFalse(storyOf("conversation").opensInReader(sourceOf("conversation", readsInApp = true)))
+        assertFalse(storyOf("conversation").opensInReader(null))
+        // An edition the user added by hand, on the domain or a subdomain.
+        for (url in listOf("https://theconversation.com/uk/a", "https://cdn.theconversation.com/a")) {
+            assertFalse(storyOf("c-1", url).opensInReader(sourceOf("c-1", readsInApp = true)))
+            assertFalse(storyOf("c-1").opensInReader(sourceOf("c-1", null, url)))
+            assertFalse(sourceOf("c-1", true, url).storiesOpenInReader)
+        }
+    }
+
+    @Test
+    fun opensInReader_forADomainThatOnlyLooksAlike() {
+        for (url in listOf("https://nottheconversation.com/a", "https://theconversation.com.example.org/a")) {
+            assertTrue(storyOf("c-1", url).opensInReader(sourceOf("c-1", null, url)))
+        }
+    }
+
+    @Test
+    fun opensInReader_forAHackerNewsStoryLinkingToTheConversation() {
+        assertTrue(storyOf(Source.HN_ID, "https://theconversation.com/a").opensInReader(Source.HackerNews))
+    }
+
+    @Test
     fun opensInReader_unlessTheSiteFailedItsCheck() {
         assertFalse(storyOf("c-1").opensInReader(sourceOf("c-1", readsInApp = false)))
         assertTrue(storyOf("c-1").opensInReader(sourceOf("c-1", readsInApp = true)))
@@ -105,6 +129,7 @@ class SourceTest {
     fun storiesOpenInReader_followsTheSameRuleForASource() {
         assertTrue(Source.HackerNews.storiesOpenInReader)
         assertFalse(StarterSources.all.single { it.id == Source.VERGE_ID }.storiesOpenInReader)
+        assertFalse(StarterSources.all.single { it.id == Source.CONVERSATION_ID }.storiesOpenInReader)
         assertTrue(sourceOf("c-1", null).storiesOpenInReader)
         assertFalse(sourceOf("c-1", false).storiesOpenInReader)
     }

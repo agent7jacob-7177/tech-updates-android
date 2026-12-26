@@ -20,6 +20,10 @@ on `main`, until he names the release. Where this page and `docs/SOURCES_PLAN.md
   them as their own website keeps only theirs, and removing it does not bring up the bundled one.
 - Their descriptions in Sources say whose they are: "Notes from the maker of this app" and "News from the maker of
   this app".
+- They stand lower, so that a new install does not look like self-promotion (Jacob, 2026-12-25): in Top, This week and
+  For you the k-th of their stories, both blogs counted together, is at place 5k or later (5, 10, 15 ...) while
+  another source has a story to list; then theirs follow. It holds for every user, whatever was learned. Latest, a
+  list narrowed to one site and one with only these blogs on are not affected.
 
 ## Rules
 - **Hacker News is one source among the others.** On for a fresh install, so the app is never empty at first. It can be
@@ -36,7 +40,11 @@ on `main`, until he names the release. Where this page and `docs/SOURCES_PLAN.md
 - **Reader**: a site's story opens in the reader, with preview picture and offline copy, under the same settings as
   Hacker News stories. No points, no comment button, no discussion panel or sheet for it.
 - **Read**: a site's story becomes read as a Hacker News one does (end reached, Mark read, or Continue on the site).
-- **Opens on its own site instead**: The Verge (its feed terms require the direct link) and any site whose check failed.
+- **Opens on its own site instead**: The Verge (its feed terms require the direct link), The Conversation
+  (theconversation.com and subdomains: CC BY-ND, no systematic republishing of all articles, their page counter is
+  required online, images need their own licence; read 2026-12-25,
+  https://theconversation.com/us/republishing-guidelines) and any site whose check failed. LWN stays in the reader:
+  its free articles are CC BY-SA 4.0 (https://lwn.net/op/FAQ.lwn).
   The row says "opens on site". A story the reader service refuses shows the existing note with the button to the site.
 - **No source left**: the lists say so and offer Sources.
 

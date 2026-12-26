@@ -252,7 +252,7 @@ private fun SiteMenu(
     actions: SourcesActions,
 ) {
     var open by remember { mutableStateOf(false) }
-    // Hacker News is not checked, and The Verge opens on its site whatever a check would say.
+    // Hacker News is not checked, nor a site that opens on its own site whatever a check would say.
     val check =
         actions.onCheckAgain.takeIf {
             source.kind != SourceKind.HN && source.copy(readsInApp = null).storiesOpenInReader

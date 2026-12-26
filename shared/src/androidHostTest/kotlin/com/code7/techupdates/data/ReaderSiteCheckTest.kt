@@ -144,11 +144,11 @@ class ReaderSiteCheckTest {
         }
 
     @Test
-    fun nothingIsAskedForHackerNewsAnUnknownSourceOrTheVerge() =
+    fun nothingIsAskedForHackerNewsAnUnknownSourceOrAnOwnSiteStory() =
         runTest {
             assertEquals(SiteCheckResult.UNKNOWN, check.recheck(Source.HN_ID))
             assertEquals(SiteCheckResult.UNKNOWN, check.recheck("c-gone"))
-            stored = listOf("https://www.theverge.com/a")
+            stored = listOf("https://www.theverge.com/a", "https://theconversation.com/a")
             assertEquals(SiteCheckResult.UNKNOWN, check.recheck(SITE))
             assertEquals(emptyList<String>(), asked)
             assertNull(reads())

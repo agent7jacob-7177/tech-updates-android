@@ -23,8 +23,8 @@ data class Source(
         /** The longest name a source is given, from its feed or by the user. */
         const val MAX_NAME_CHARS = 60
 
-        /** The Verge's feed terms require the direct link, so its stories never open in the reader. */
         const val VERGE_ID = "verge"
+        const val CONVERSATION_ID = "conversation"
 
         /** Hacker News: on until the user switches it off or removes it, so a fresh install is not empty. */
         val HackerNews =
@@ -62,21 +62,39 @@ val Story.isFeedStory: Boolean get() = sourceId != Source.HN_ID
 
 /** Whether this source's stories open in the reader: the source's part of [opensInReader]. */
 val Source.storiesOpenInReader: Boolean
-    get() = id == Source.HN_ID || (id != Source.VERGE_ID && !isOnTheVerge(siteUrl) && readsInApp != false)
+    get() = id == Source.HN_ID || (!opensOnOwnSite(id, siteUrl) && readsInApp != false)
 
 /**
- * The one rule for "does this story open in the reader" (docs/SOURCES_V2_PLAN.md). Hacker News: yes. The Verge:
- * no, also from a feed the user added. A source with [Source.readsInApp] false: no. Anything else: yes.
+ * The one rule for "does this story open in the reader" (docs/SOURCES_V2_PLAN.md). Hacker News: yes. The Verge and
+ * The Conversation: no, also from a feed the user added. A source with [Source.readsInApp] false: no. Anything
+ * else: yes.
  * [source] is the story's own, or null when it is gone (a saved story of a removed site).
  */
 fun Story.opensInReader(source: Source?): Boolean =
     !isFeedStory ||
-        (sourceId != Source.VERGE_ID && !isOnTheVerge(url) && source?.storiesOpenInReader != false)
+        (!opensOnOwnSite(sourceId, url) && source?.storiesOpenInReader != false)
 
-private fun isOnTheVerge(url: String?): Boolean {
+/**
+ * The sites whose stories never open in the reader, each as its source id and its domain. The Verge's feed terms
+ * require the direct link. The Conversation's republishing guidelines (CC BY-ND, their page counter, images
+ * licensed apart) are not met by a reader copy.
+ */
+private val OwnSiteOnly =
+    mapOf(
+        Source.VERGE_ID to "theverge.com",
+        Source.CONVERSATION_ID to "theconversation.com",
+    )
+
+/** Whether [url] is on a domain of [OwnSiteOnly], or a subdomain of one. */
+internal fun isOnOwnSiteOnlyDomain(url: String?): Boolean {
     val domain = domainOf(url)
-    return domain == "theverge.com" || domain.endsWith(".theverge.com")
+    return OwnSiteOnly.values.any { domain == it || domain.endsWith(".$it") }
 }
+
+private fun opensOnOwnSite(
+    sourceId: String,
+    url: String?,
+): Boolean = sourceId in OwnSiteOnly || isOnOwnSiteOnlyDomain(url)
 
 /** `f:<sourceId>:<hash>`; [guidOrLink] is the entry's guid (Atom id), else its link. */
 fun feedStoryId(

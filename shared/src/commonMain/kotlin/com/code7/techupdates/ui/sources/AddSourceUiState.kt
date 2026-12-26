@@ -43,7 +43,7 @@ data class AddSourceUiState(
     val atLimit: Boolean = false,
     /** The clock of the preview's ages. */
     val nowEpochSec: Long = 0,
-    /** Null while there is no found site, and for one that is not checked (The Verge). */
+    /** Null while there is no found site, and for one that is not checked (The Verge, The Conversation). */
     val check: CheckState? = null,
 )
 

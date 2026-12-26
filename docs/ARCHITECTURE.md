@@ -135,11 +135,13 @@ while adding a website, task 2617), V5 (News screens, task 2618, "v2: News scree
 are done. What they build on is under "v2: interfaces and file ownership" below. v1: S1 (types, catalogue,
 interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh, merge), S5 (Settings row and Sources
 screen), S6 (My sites, removed again by V5), S7 (add a website) and S9 (For you, Library, background)
-are done; hiding a site (S8) is described below as planned.
+and S8 (hiding a site) are done. The store and privacy texts for all of this are drafted in
+`docs/play/SOURCES_STORE_CHANGES.md` (task 2621); they describe what is sent to whom, so change them with the code.
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
-  `readsInApp: Boolean?`, `Source.HackerNews`, `Source.HN_ID = "hn"`, `Source.VERGE_ID`; `List<Source>.showsMySites()`,
+  `readsInApp: Boolean?`, `Source.HackerNews`, `Source.HN_ID = "hn"`, `Source.VERGE_ID`,
+  `Source.CONVERSATION_ID`; `List<Source>.showsMySites()`,
   `List<Source>.hackerNewsOn`;
   `isHackerNews(storyId)` (digits only), `feedStoryId(sourceId, guidOrLink)` = `f:<sourceId>:<16 hex>`,
   `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
@@ -153,13 +155,14 @@ are done; hiding a site (S8) is described below as planned.
   install has the "Sites" filter, and refreshes these two feeds with News and in the background run.
 - **Hacker News starts on** (v2, replacing task 2564), the starters off. A `sources` row overrides the default, so a
   stored choice is kept. With none on, the Settings row says "Choose sites to follow". The Hacker News row in Sources
-  says whether its front page is mixed into My sites, waits for another site, or is off.
+  reads "Stories with points and comments".
 - **Followed and suggested** (v2): bundled means Hacker News, the maker's blogs and the starters. A bundled source
   without a row is followed if it is on by default (Hacker News, the maker's blogs) and suggested otherwise. So a starter the user switched on, or on and off
   again, stays followed. `remove` works for every source (a bundled one keeps its row with `removed`), `restore`
   brings a bundled one back, switched on. Added sites are always followed.
 - **Opens in the reader** (v2), one rule: `Story.opensInReader(source)`; `Source.storiesOpenInReader` is the same for
-  a source's row. Hacker News yes; The Verge no (also a feed the user added that links to theverge.com); a source
+  a source's row. Hacker News yes; The Verge and The Conversation no
+  (one list of source ids and domains in `domain/Source.kt`; subdomains too, also in feeds the user added); a source
   with `readsInApp == false` no; else yes. `source` is null for a saved story of a removed site.
   `Story.isFeedStory` says only where a story is from. Rows and taps read `StoryCardUi.opensInReader`.
 - `Story.sourceId` defaults to `hn`. A feed story has `points = 0`, `numComments = 0`, `storyText = null`,
@@ -195,7 +198,8 @@ are done; hiding a site (S8) is described below as planned.
   pick each per round, Hacker News first, then the sites in source order. With a model every other pick is the best
   score of any source and the picks between go to the sources in turn, so a source the user reads gets more places
   and each of N sources keeps at least one place in 2N while it has stories. Reasons ("you read about") come from the
-  model and apply to site stories as to Hacker News ones. Resetting the learning clears the events and impressions of
+  model and apply to site stories as to Hacker News ones. The maker's blogs get neither kind of pick while they have
+  to wait (`MakerSpacing`, "v2: mixed lists" below), so the guarantee of one place in 2N is not theirs. Resetting the learning clears the events and impressions of
   every source. The interest searches go through `candidates`, which asks Hacker News only while it is on.
 - **Hide a site** (task 2490): a press and hold on a row in Top, Latest, This week or For you opens a menu (Read
   later, Share, "Hide stories from <site>"; no hide item for feed stories and posts without a link). The stories leave
@@ -212,6 +216,15 @@ are done; hiding a site (S8) is described below as planned.
     drops out.
   - This week: the same rounds; Hacker News in the API's order (points), site stories of the last 7 days only.
   - Latest: newest first.
+  - **The maker's blogs stand lower** (task 2655, `domain/MakerSpacing.kt`, shared with For you): the k-th story of
+    `StarterSources.makers`, both counted together, stands at place 5k or later (5, 10, 15 ...) in Top, This week
+    and For you while another source has a story to list. The newest post of either blog is next. A waiting blog misses its turn, the other lanes keep their
+    order; once the others have run out, its stories follow. While Hacker News has a page to load, the list stops
+    there rather than fill up with them. In Top "run out" is about the rounds: the older site stories after the mix
+    come after these too, and an older maker story among them keeps its place there. Latest, a list narrowed to one
+    site and one with only these blogs on hold nothing back. By source id, whatever was learned: a CUSTOM entry of
+    the same blog is an ordinary source. A maker post shown as its Hacker News entry still counts as theirs in Top
+    and This week, so a later page moves no place.
   - Learned interest (3 or more engaged stories, `Ranking.MIN_SIGNALS`): each source's stories are reordered by
     affinity within windows of 10 (`LEARNED_WINDOW`), in Top (all sources) and This week (sites only). Whose turn
     it is does not change. Not with Hacker News alone, and not in Latest.
@@ -333,7 +346,8 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   - Source names are at most `Source.MAX_NAME_CHARS` (60), from the feed and in Rename.
 - **The site check** (task 2617): `data/ReaderSiteCheck.kt`, exposed as `AppContainer.siteCheck`.
   - It asks the reader for the two newest stories at once, within 20 s in all. It reads `ReaderApi.page` (the whole
-    answer, no memory cache) and writes nothing to the article cache. The Verge's addresses are never asked for.
+    answer, no memory cache) and writes nothing to the article cache. Addresses of The Verge and The Conversation are never
+    asked for.
   - `READABLE`: one of them is an article (the other is not waited for). `REFUSED`: every one asked for is kept
     from the reader. `UNKNOWN`: anything else (offline, timeout, 5xx, 429, a missing page, no story).
   - Kept from the reader (`data/ReaderPage.kt`): HTTP 403 (the service's "domain blocked") or 451; a 2xx answer
@@ -346,7 +360,8 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   - Add a website: the check starts with the preview and runs on `backgroundScope`, so "Add" works at once and the
     answer is stored when it arrives (`UNKNOWN` stores nothing). Another address, or leaving without adding, stops it.
   - "Check again" (V6) is `siteCheck.recheck(sourceId)`: the newest stored stories; it stores `READABLE` or
-    `REFUSED`. It answers `UNKNOWN` without asking for Hacker News, The Verge and a source with no stored story.
+    `REFUSED`. It answers `UNKNOWN` without asking for Hacker News, The Verge, The Conversation and a source with
+    no stored story.
   - The reader itself does not use this rule: there a 403 is still `ReaderFailure.SERVER`.
 - Refresh: a source is due 30 minutes after it was last tried. `refresh()` does nothing while no feed source is on.
   Six downloads run at a time; each gets 20 s for download and parse. Feeds are read through
@@ -417,7 +432,7 @@ checked). `MigrationTest` covers 4 to 6 and 5 to 6. `main` must use neither 5 no
 is `restore`d, not reported as already there.
 
 **V6, Sources screen** (done, task 2619). "Your sites" lists `followed`, each with a switch and a menu: Rename (added
-sites), Remove (every site, asks first) and "Check again" (not for Hacker News or The Verge); "Suggested sites" lists
+sites), Remove (every site, asks first) and "Check again" (not for Hacker News, The Verge or The Conversation); "Suggested sites" lists
 `suggested` with "Add" (`restore`, then `FeedStories.refresh()` on `backgroundScope`). A site with
 `!storiesOpenInReader` says it opens on its own site. "Check again" calls `SiteCheck.recheck(id)`.
 `SourcesViewModel.Factory` passes no `SiteCheck` yet, so the menu item is hidden until it passes
