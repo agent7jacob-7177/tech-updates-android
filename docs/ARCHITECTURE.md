@@ -215,7 +215,7 @@ are done; hiding a site (S8) is described below as planned.
   - Latest: newest first.
   - **The maker's blogs stand lower** (task 2655, `domain/MakerSpacing.kt`, shared with For you): the k-th story of
     `StarterSources.makers`, both counted together, stands at place 5k or later (5, 10, 15 ...) in Top, This week
-    and For you while another source has a story to list. A waiting blog misses its turn, the other lanes keep their
+    and For you while another source has a story to list. The newest post of either blog is next. A waiting blog misses its turn, the other lanes keep their
     order; once the others have run out, its stories follow. While Hacker News has a page to load, the list stops
     there rather than fill up with them. In Top "run out" is about the rounds: the older site stories after the mix
     come after these too, and an older maker story among them keeps its place there. Latest, a list narrowed to one

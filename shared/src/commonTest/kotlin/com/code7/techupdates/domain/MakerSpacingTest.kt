@@ -56,6 +56,17 @@ class MakerSpacingTest {
     }
 
     @Test
+    fun theNewestPostOfEitherBlogIsNext() {
+        val old = posts(JBJ, 2, ageDays = 3)
+        val recent = posts(AGENT, 1, ageDays = 1)
+        mixed.forEach { feed ->
+            val list = mix(feed, pages, listOf(old, recent))
+
+            assertEquals((recent + old).ids(), list.filter { MakerSpacing.isMaker(it.sourceId) }.ids(), "$feed")
+        }
+    }
+
+    @Test
     fun manySites_keepTheirOrder_andOneTakesTheSkippedPlace() {
         val others = listOf("a", "b", "c").map { posts(it, 6) }
         mixed.forEach { feed ->
@@ -107,12 +118,13 @@ class MakerSpacingTest {
     @Test
     fun aPostThatIsAlsoOnHackerNews_isShownOnce_andDoesNotBreakPaging() {
         val shared = blogs[0][0].url!!
+        val sites = listOf(blogs[0], posts(AGENT, 4, ageDays = 2))
         val first = listOf((1..10).map { news(it) })
         val second = first + listOf(listOf(news(11, url = shared), news(12)))
 
         mixed.forEach { feed ->
-            val before = mix(feed, first, blogs, hasMore = true)
-            val after = mix(feed, second, blogs)
+            val before = mix(feed, first, sites, hasMore = true)
+            val after = mix(feed, second, sites)
 
             // The Hacker News entry takes the place the post had; no other place moves.
             assertEquals(blogs[0][0].id, before[4].id, "$feed")

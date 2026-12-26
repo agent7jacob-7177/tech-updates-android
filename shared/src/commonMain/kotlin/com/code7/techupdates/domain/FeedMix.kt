@@ -88,7 +88,8 @@ object FeedMix {
     ) {
         val since = input.nowEpochSec - RESERVED_MAX_AGE_SEC
         val news = input.hackerNews.flatMap { learned(it, affinity) }
-        val fresh = input.sites.map { site -> newestFirst(site).filter { it.createdAtEpochSec >= since } }
+        val sites = MakerSpacing.joined(input.sites)
+        val fresh = sites.map { site -> newestFirst(site).filter { it.createdAtEpochSec >= since } }
         takeTurns(Lane(news), input.hasMore, fresh.map { Lane(learned(it, affinity)) }, out)
         if (input.hasMore) return
         val old = Lane(newestFirst(input.sites.flatten().filter { it.createdAtEpochSec < since }))
@@ -102,7 +103,7 @@ object FeedMix {
     ) {
         val since = input.nowEpochSec - FeedQuery.WEEK_SECONDS
         val sites =
-            input.sites.map { site ->
+            MakerSpacing.joined(input.sites).map { site ->
                 Lane(learned(newestFirst(site).filter { it.createdAtEpochSec >= since }, affinity))
             }
         takeTurns(Lane(input.hackerNews.flatten()), input.hasMore, sites, out)

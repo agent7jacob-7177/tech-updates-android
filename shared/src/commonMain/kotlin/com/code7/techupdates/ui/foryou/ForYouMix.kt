@@ -29,7 +29,7 @@ internal object ForYouMix {
         sources: List<List<Story>>,
         model: Model?,
     ): List<Ranked<Story>> {
-        val lanes = sources.filter { it.isNotEmpty() }.map { ArrayDeque(rankWithin(it, model)) }
+        val lanes = MakerSpacing.joined(sources).filter { it.isNotEmpty() }.map { ArrayDeque(rankWithin(it, model)) }
         val picks = mutableListOf<Ranked<Story>>()
         var turn = 0
         while (picks.size < Ranking.LIMIT && lanes.any { it.isNotEmpty() }) {

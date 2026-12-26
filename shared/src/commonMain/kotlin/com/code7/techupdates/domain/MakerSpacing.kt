@@ -13,6 +13,20 @@ object MakerSpacing {
 
     fun isMaker(sourceId: String): Boolean = sourceId in ids
 
+    /**
+     * [sites] with the maker's blogs as one list, newest first, where the first of them was: the newest post of either
+     * takes the next place, so that neither blog waits behind the other.
+     */
+    fun joined(sites: List<List<Story>>): List<List<Story>> {
+        val (makers, others) = sites.withIndex().partition { (_, site) -> site.firstOrNull()?.isMakers == true }
+        if (makers.size < 2) return sites
+        val blogs =
+            makers.flatMap { it.value }.sortedWith(compareByDescending<Story> { it.createdAtEpochSec }.thenBy { it.id })
+        return (others + IndexedValue(makers.first().index, blogs)).sortedBy { it.index }.map { it.value }
+    }
+
+    private val Story.isMakers: Boolean get() = isMaker(sourceId)
+
     /** Whether a maker story has to wait, with [listed] places taken, [makersListed] of them by the makers. */
     fun holds(
         listed: Int,
