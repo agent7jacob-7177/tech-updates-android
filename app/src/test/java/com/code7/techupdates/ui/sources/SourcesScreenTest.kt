@@ -18,26 +18,33 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.data.FakeHiddenSites
 import com.code7.techupdates.data.FakeSourceSettings
+import com.code7.techupdates.data.SiteCheckResult
 import com.code7.techupdates.data.SourceStatus
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.icon_back
+import com.code7.techupdates.resources.sources_about_hn
 import com.code7.techupdates.resources.sources_about_maker_news
 import com.code7.techupdates.resources.sources_about_maker_notes
 import com.code7.techupdates.resources.sources_add
+import com.code7.techupdates.resources.sources_add_description
+import com.code7.techupdates.resources.sources_cancel
+import com.code7.techupdates.resources.sources_check_again
+import com.code7.techupdates.resources.sources_check_unknown
+import com.code7.techupdates.resources.sources_checking
 import com.code7.techupdates.resources.sources_failing_never
 import com.code7.techupdates.resources.sources_failing_since
-import com.code7.techupdates.resources.sources_hn_alone
-import com.code7.techupdates.resources.sources_hn_off
-import com.code7.techupdates.resources.sources_hn_on
+import com.code7.techupdates.resources.sources_opens_outside
 import com.code7.techupdates.resources.sources_options
 import com.code7.techupdates.resources.sources_remove
+import com.code7.techupdates.resources.sources_remove_message_added
+import com.code7.techupdates.resources.sources_remove_message_bundled
+import com.code7.techupdates.resources.sources_remove_message_hn
 import com.code7.techupdates.resources.sources_rename
 import com.code7.techupdates.resources.sources_section_hidden
-import com.code7.techupdates.resources.sources_section_main
-import com.code7.techupdates.resources.sources_section_more
+import com.code7.techupdates.resources.sources_section_suggested
 import com.code7.techupdates.resources.sources_section_yours
 import com.code7.techupdates.resources.sources_show_description
 import com.code7.techupdates.resources.sources_title
@@ -45,6 +52,7 @@ import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.string
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -70,11 +78,12 @@ class SourcesScreenTest {
 
     private val settings = FakeSourceSettings()
     private val hidden = FakeHiddenSites()
+    private val check = StubSiteCheck()
     private var backs = 0
     private var adds = 0
 
     private fun launch(canAdd: Boolean = true) {
-        val viewModel = SourcesViewModel(settings, hidden) { NOW }
+        val viewModel = SourcesViewModel(settings, hidden, check, nowEpochSec = { NOW })
         val onAdd: (() -> Unit)? = if (canAdd) ({ adds++ }) else null
         compose.setContent {
             Code7Theme(dynamicColor = false) { SourcesRoute({ backs++ }, onAdd, viewModel) }
@@ -95,17 +104,26 @@ class SourcesScreenTest {
         settings.sources.value = listOf(Source.HackerNews) + StarterSources.all + Custom
     }
 
+    private fun follow(vararg ids: String) {
+        settings.sources.value = settings.sources.value.map { it.copy(enabled = it.enabled || it.id in ids) }
+        runBlocking { ids.forEach { settings.setEnabled(it, true) } }
+    }
+
+    private fun menu(id: String) = compose.onNodeWithTag("source-menu-$id")
+
     @Test
-    fun firstVisit_onlyHackerNewsIsOn() {
+    fun firstVisit_hasHackerNewsAsYourSite_andTheStartersSuggested() {
         launch()
         heading(Res.string.sources_title)
-        heading(Res.string.sources_section_main)
-        heading(Res.string.sources_section_more)
-        text(Res.string.sources_section_yours).assertDoesNotExist()
+        heading(Res.string.sources_section_yours)
+        heading(Res.string.sources_section_suggested)
         text(Res.string.sources_section_hidden).assertDoesNotExist()
-        text(Res.string.sources_hn_alone).assertExists()
+        text(Res.string.sources_about_hn).assertExists()
         source("hn").assertIsOn()
-        StarterSources.all.forEach { source(it.id).assertIsOff() }
+        StarterSources.all.forEach {
+            compose.onNodeWithTag("source-add-${it.id}").assertExists()
+            menu(it.id).assertDoesNotExist()
+        }
     }
 
     @Test
@@ -119,45 +137,84 @@ class SourcesScreenTest {
     }
 
     @Test
-    fun eachRow_isOneTouchSizedSwitch() {
+    fun add_movesASuggestedSiteToYourSites_whereItsRowIsOneSwitch() {
         launch()
-        (listOf(Source.HackerNews) + StarterSources.all).forEach {
-            source(it.id)
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
-                .assertHeightIsAtLeast(48.dp)
-        }
-        source("lwn").performScrollTo().performClick()
-        source("lwn").assertIsOn()
-        assertEquals(
-            listOf("hn", "lwn"),
-            settings.sources.value
-                .filter { it.enabled }
-                .map { it.id },
-        )
+        compose
+            .onNodeWithContentDescription(string(Res.string.sources_add_description, "LWN"))
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        compose.onNodeWithTag("source-add-lwn").assertDoesNotExist()
+        compose.onNodeWithText("lwn.net").assertExists()
+        source("lwn")
+            .performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsOn()
+            .performClick()
+        source("lwn").assertIsOff()
+        source("hn").performScrollTo().performClick()
+        source("hn").assertIsOff()
     }
 
     @Test
-    fun hackerNewsOn_promisesMySitesOnlyWithAnotherSiteOn() {
+    fun aSiteThatOpensOutside_saysSo_followedOrSuggested() {
         launch()
-        source("hn").performClick()
-        source("hn").assertIsOff()
-        text(Res.string.sources_hn_off).assertExists()
-        source("hn").performClick()
-        source("hn").assertIsOn()
-        text(Res.string.sources_hn_alone).assertExists()
-        text(Res.string.sources_hn_off).assertDoesNotExist()
+        compose.onNodeWithTag("source-outside-verge", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("source-add-verge").performScrollTo().performClick()
+        text(Res.string.sources_opens_outside).assertExists()
+        compose.onNodeWithTag("source-outside-hn", useUnmergedTree = true).assertDoesNotExist()
+    }
 
-        source("lwn").performScrollTo().performClick()
-        text(Res.string.sources_hn_on).assertExists()
-        text(Res.string.sources_hn_alone).assertDoesNotExist()
+    @Test
+    fun hackerNews_isRemovedAfterAsking_andSuggestedAgain() {
+        launch()
+        menu("hn").performClick()
+        text(Res.string.sources_rename).assertDoesNotExist()
+        text(Res.string.sources_check_again).assertDoesNotExist()
+        text(Res.string.sources_remove).performClick()
+        text(Res.string.sources_remove_message_hn).assertExists()
+        text(Res.string.sources_remove).performClick()
 
-        source("hn").performScrollTo().performClick()
-        text(Res.string.sources_hn_off).assertExists()
-        text(Res.string.sources_hn_on).assertDoesNotExist()
+        menu("hn").assertDoesNotExist()
+        compose.onNodeWithTag("source-add-hn").assertExists()
+        text(Res.string.sources_section_yours).assertDoesNotExist()
+    }
+
+    @Test
+    fun aBundledSitesDialog_saysItCanBeAddedAgain() {
+        follow("lwn")
+        launch()
+        menu("lwn").performScrollTo().performClick()
+        text(Res.string.sources_remove).performClick()
+        text(Res.string.sources_remove_message_bundled).assertExists()
+        text(Res.string.sources_cancel).performClick()
+        source("lwn").assertExists()
+    }
+
+    @Test
+    fun checkAgain_showsThatItRunsAndWhatItFound() {
+        follow("lwn", "verge")
+        launch()
+        menu("verge").performScrollTo().performClick()
+        text(Res.string.sources_check_again).assertDoesNotExist()
+        text(Res.string.sources_remove).performClick()
+        text(Res.string.sources_cancel).performClick()
+
+        menu("lwn").performScrollTo().performClick()
+        text(Res.string.sources_check_again).performClick()
+        text(Res.string.sources_checking).assertExists()
+        check.answer(SiteCheckResult.UNKNOWN)
+        compose.waitForIdle()
+        text(Res.string.sources_check_unknown).assertExists()
+        assertEquals(listOf("lwn"), check.asked)
     }
 
     @Test
     fun aFailingSource_saysWhenItLastWorked_onlyWhileItIsOn() {
+        follow("lwn", "nasa", "eff")
+        listOf("lwn", "nasa", "eff").forEach { id -> runBlocking { settings.setEnabled(id, false) } }
         settings.statuses.value =
             mapOf(
                 "lwn" to SourceStatus(lastSuccessAtEpochSec = NOW - 3 * 3600, failing = true),
@@ -220,11 +277,12 @@ class SourcesScreenTest {
         launch()
         compose.onNodeWithTag("source-menu-${Custom.id}").performScrollTo().performClick()
         text(Res.string.sources_remove).performClick()
+        text(Res.string.sources_remove_message_added).assertExists()
         // The dialog's button; the menu is closed.
         text(Res.string.sources_remove).performClick()
 
         source(Custom.id).assertDoesNotExist()
-        text(Res.string.sources_section_yours).assertDoesNotExist()
+        compose.onNodeWithTag("source-add-${Custom.id}").assertDoesNotExist()
     }
 
     @Test

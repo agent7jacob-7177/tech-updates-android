@@ -390,9 +390,12 @@ Its source (name, rule) comes from `SourceSettings.sources`. Background download
 `Found.source.copy(readsInApp = ...)` (`add` keeps it; UNKNOWN is null). An address that matches a `suggested` source
 is `restore`d, not reported as already there.
 
-**V6, Sources screen.** Lists `followed` and `suggested`; uses `setEnabled`, `rename`, `remove`, `restore` and
-`statuses`; a row with `!source.storiesOpenInReader` says it opens on its site; "Check again" calls
-`SiteCheck.recheck(id)`. It can be built against the interface and a fake; the wiring needs V4 merged.
+**V6, Sources screen** (done, task 2619). "Your sites" lists `followed`, each with a switch and a menu: Rename (added
+sites), Remove (every site, asks first) and "Check again" (not for Hacker News or The Verge); "Suggested sites" lists
+`suggested` with "Add" (`restore`, then `FeedStories.refresh()` on `backgroundScope`). A site with
+`!storiesOpenInReader` says it opens on its own site. "Check again" calls `SiteCheck.recheck(id)`.
+`SourcesViewModel.Factory` passes no `SiteCheck` yet, so the menu item is hidden until it passes
+`container.siteCheck` (needs V4).
 
 **V7, learning.** Uses `FeedStories.stories`, `SourceSettings.sources` and `hackerNewsOn` (no Hacker News search
 otherwise). Per-source popularity and the fair share live in `ui/foryou/`; `recommender/` does not change.

@@ -7,14 +7,21 @@
     <string name="sources_none_on">Choose sites to follow</string>
     <!-- Between the names of the sources that are on -->
     <string name="sources_names_separator">, </string>
-    <string name="sources_section_main">Main source</string>
-    <string name="sources_section_more">More sites</string>
-    <string name="sources_section_yours">Your websites</string>
+    <!-- The screen: docs/design/sources-v2 mockups 4 and 5 -->
+    <string name="sources_section_yours">Your sites</string>
+    <string name="sources_section_suggested">Suggested sites</string>
     <string name="sources_section_hidden">Hidden on Hacker News</string>
-    <!-- The Hacker News row while on: with another site on, and alone (there is no My sites tab then) -->
-    <string name="sources_hn_on">Its front page is mixed into My sites.</string>
-    <string name="sources_hn_alone">Its front page joins My sites once you switch on another site.</string>
-    <string name="sources_hn_off">Off in My sites. Top, Latest and This week stay.</string>
+    <string name="sources_about_hn">Stories with points and comments</string>
+    <!-- Under a site whose stories do not open in the app -->
+    <string name="sources_opens_outside">Opens on its own site</string>
+    <!-- Under a site's name during and after "Check again" -->
+    <string name="sources_checking">Checking…</string>
+    <string name="sources_check_readable">Stories open in the app</string>
+    <string name="sources_check_unknown">Couldn't check</string>
+    <!-- Follows a suggested site; %1$s in the description (TalkBack) is the site -->
+    <string name="sources_add_site">Add</string>
+    <string name="sources_add_description">Add %1$s</string>
+    <string name="sources_check_again">Check again</string>
     <string name="sources_about_maker_notes">Notes from the maker of this app</string>
     <string name="sources_about_maker_news">News from the maker of this app</string>
     <string name="sources_about_verge">Consumer tech news</string>
@@ -27,7 +34,6 @@
     <string name="sources_failing_since">Not updating. Last worked %1$s.</string>
     <string name="sources_failing_never">Couldn't load this site yet.</string>
     <string name="sources_add">Add a website</string>
-    <string name="sources_note">Stories from these sites open on the site itself. The app reads each site's public feed directly, so the site sees a request from your device.</string>
     <!-- TalkBack: name of the menu button; %1$s is the site -->
     <string name="sources_options">Options for %1$s</string>
     <string name="sources_rename">Rename</string>
@@ -37,7 +43,9 @@
     <string name="sources_rename_confirm">Save</string>
     <!-- %1$s is the site -->
     <string name="sources_remove_title">Remove %1$s?</string>
-    <string name="sources_remove_message">Its stories leave My sites. Stories you saved to Read later stay.</string>
+    <string name="sources_remove_message_hn">Its stories and discussions leave Top, Latest, This week and For you. Saved stories stay in your Library. You can add it again from Suggested sites.</string>
+    <string name="sources_remove_message_bundled">Its stories leave Top, Latest, This week and For you. Saved stories stay in your Library. You can add it again from Suggested sites.</string>
+    <string name="sources_remove_message_added">Its stories leave Top, Latest, This week and For you. Saved stories stay in your Library.</string>
     <string name="sources_cancel">Cancel</string>
     <string name="sources_show">Show</string>
     <!-- TalkBack: %1$s is the hidden domain -->
