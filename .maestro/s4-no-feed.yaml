@@ -1,4 +1,4 @@
-# S4. A website without a feed: the app says so and offers nothing to add. agent7jacob.com is ours and has none.
+# S4. A website without a feed: the app says so and offers nothing to add. example.com is reserved for examples and has none.
 appId: com.code7.techupdates
 tags:
   - full
@@ -12,11 +12,11 @@ tags:
     id: "sources-add"
 - tapOn:
     id: "add-source-address"
-- inputText: "agent7jacob.com"
+- inputText: "example.com"
 - tapOn:
     id: "add-source-find"
 - extendedWaitUntil:
-    visible: ".*No feed found on agent7jacob\\.com.*"
+    visible: ".*No feed found on example\\.com.*"
     timeout: 90000
 - assertNotVisible:
     id: "add-source-confirm"

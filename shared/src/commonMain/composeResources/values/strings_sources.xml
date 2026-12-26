@@ -15,6 +15,8 @@
     <string name="sources_hn_on">Its front page is mixed into My sites.</string>
     <string name="sources_hn_alone">Its front page joins My sites once you switch on another site.</string>
     <string name="sources_hn_off">Off in My sites. Top, Latest and This week stay.</string>
+    <string name="sources_about_maker_notes">Notes from the maker of this app</string>
+    <string name="sources_about_maker_news">News from the maker of this app</string>
     <string name="sources_about_verge">Consumer tech news</string>
     <string name="sources_about_lobsters">Links picked by programmers</string>
     <string name="sources_about_lwn">Linux and open source</string>

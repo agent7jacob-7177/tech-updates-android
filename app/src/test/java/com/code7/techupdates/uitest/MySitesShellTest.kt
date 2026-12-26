@@ -92,6 +92,12 @@ abstract class MySitesShell(
             database.sourceDao().upsert(
                 SourceEntity(hn.id, hn.name, hn.siteUrl, hn.feedUrl, hn.kind.name, enabled = true, addedAt = now),
             )
+            // The maker's blogs start on; this user has switched them off.
+            StarterSources.makers.forEach {
+                database.sourceDao().upsert(
+                    SourceEntity(it.id, it.name, it.siteUrl, it.feedUrl, it.kind.name, enabled = false, addedAt = now),
+                )
+            }
             // Just fetched, so no refresh goes to the network.
             database.sourceDao().upsert(
                 SourceEntity(

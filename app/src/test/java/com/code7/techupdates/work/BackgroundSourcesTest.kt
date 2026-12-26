@@ -74,6 +74,8 @@ class BackgroundSourcesTest {
                     createPageSnapshots = { PageSnapshots.None },
                     createFeedApi = { feeds },
                 )
+            // The maker's blogs are on by default; only the one feed this test serves stays on.
+            StarterSources.makers.forEach { container.sourceSettings.setEnabled(it.id, false) }
             container.sourceSettings.setEnabled(verge.id, true)
 
             container.articlePrefetcher.run()

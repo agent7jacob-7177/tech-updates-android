@@ -8,6 +8,7 @@ tags:
 # Hacker News starts on; off, so that its live front page does not push the test feed out of sight.
 - tapOn:
     id: "source-hn"
+- runFlow: subflows/own-sites-off.yaml
 - runFlow: subflows/add-feed.yaml
 - runFlow: subflows/sources-to-news.yaml
 - runFlow: subflows/open-my-sites.yaml
