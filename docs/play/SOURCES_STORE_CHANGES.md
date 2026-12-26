@@ -712,7 +712,7 @@ Blocked users are managed in Settings > Comments > Blocked users, where each can
 
 Why: Guideline 2.3.1(a): new features described specifically, including full articles of followed sites and our own content.
 
-#### Answers for App Review (3156 of 4000)
+#### Answers for App Review (3245 of 4000)
 
 Current:
 
@@ -782,7 +782,7 @@ No login, setup or sample data is needed.
 - Feeds of the followed sites, fetched by the device; by default our jacobbennyjohn.com and agent7jacob.com.
 - DuckDuckGo icon service: small site icons.
 - The linked websites themselves: the preview picture (og:image) that each page names for sharing; can be switched off in Settings.
-Images inside an article load from the sites that host them. The developer runs no server and receives no user data.
+Images inside an article load from the sites that host them. There is no server behind the app. Our two blogs receive the same requests as any followed site; we do not use them to identify or track anyone.
 
 5. REGIONS
 The app works the same in every country or region; nothing is region-specific.
