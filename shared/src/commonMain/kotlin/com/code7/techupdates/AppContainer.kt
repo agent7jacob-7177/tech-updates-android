@@ -15,8 +15,10 @@ import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.LibraryRepository
 import com.code7.techupdates.data.NetworkStatus
 import com.code7.techupdates.data.PageSnapshots
+import com.code7.techupdates.data.ReaderSiteCheck
 import com.code7.techupdates.data.RoomCommentModeration
 import com.code7.techupdates.data.RoomLearnerStore
+import com.code7.techupdates.data.SiteCheck
 import com.code7.techupdates.data.SourceDiscovery
 import com.code7.techupdates.data.SourceDiscoveryService
 import com.code7.techupdates.data.SourceSettings
@@ -70,6 +72,21 @@ class AppContainer(
 
     /** Finds the feed of a website the user wants to add. */
     val sourceDiscovery: SourceDiscovery by lazy { SourceDiscoveryService(feedFetcher) }
+
+    /** "Do this site's stories load in the app?", while adding a site and for "Check again". */
+    val siteCheck: SiteCheck by lazy {
+        ReaderSiteCheck(
+            page = readerApi::page,
+            settings = sourceSettings,
+            storedUrls = { id ->
+                database
+                    .feedItemDao()
+                    .forSource(id)
+                    .sortedByDescending { it.publishedAt }
+                    .map { it.url }
+            },
+        )
+    }
 
     /** For work that must finish after the screen that started it has closed. */
     val backgroundScope: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Default) }

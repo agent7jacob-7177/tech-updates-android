@@ -136,7 +136,7 @@ interface SourceDiscovery {
 /** What asking the reader for a site's newest stories said. */
 enum class SiteCheckResult { READABLE, REFUSED, UNKNOWN }
 
-/** "Do this site's stories load in the app?" Implemented by task V4 (2617); see docs/ARCHITECTURE.md. */
+/** "Do this site's stories load in the app?" See [ReaderSiteCheck]. */
 interface SiteCheck {
     /** For a site not added yet: tries at most the first two of [storyUrls] (newest first). Stores nothing. */
     suspend fun check(storyUrls: List<String>): SiteCheckResult

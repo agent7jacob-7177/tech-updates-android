@@ -12,22 +12,29 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.data.Discovery
 import com.code7.techupdates.data.FakeFeedStories
+import com.code7.techupdates.data.FakeSiteCheck
 import com.code7.techupdates.data.FakeSourceDiscovery
 import com.code7.techupdates.data.FakeSourceSettings
+import com.code7.techupdates.data.SiteCheckResult
 import com.code7.techupdates.data.remote.FeedFailure
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.add_source_anyway
+import com.code7.techupdates.resources.add_source_checking
 import com.code7.techupdates.resources.add_source_failed_timeout
 import com.code7.techupdates.resources.add_source_invalid
 import com.code7.techupdates.resources.add_source_limit
 import com.code7.techupdates.resources.add_source_no_feed_title
+import com.code7.techupdates.resources.add_source_refused
+import com.code7.techupdates.resources.add_source_refused_title
 import com.code7.techupdates.resources.add_source_unusable_title
 import com.code7.techupdates.resources.add_source_wait
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.string
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.compose.resources.StringResource
@@ -53,11 +60,12 @@ class AddSourceScreenTest {
 
     private val discovery = FakeSourceDiscovery()
     private val settings = FakeSourceSettings()
+    private val check = FakeSiteCheck()
     private var closed = 0
 
     private fun launch() {
-        val model =
-            AddSourceViewModel(discovery, settings, FakeFeedStories(), CoroutineScope(Dispatchers.Unconfined)) { 100L }
+        val background = CoroutineScope(Dispatchers.Unconfined)
+        val model = AddSourceViewModel(discovery, settings, FakeFeedStories(), check, background) { 100L }
         compose.setContent {
             Code7Theme(dynamicColor = false) { AddSourceRoute({ closed++ }, model) }
         }
@@ -101,6 +109,37 @@ class AddSourceScreenTest {
                 .last()
                 .id,
         )
+    }
+
+    @Test
+    fun aRefusingSiteSaysSoAndCanStillBeAdded() {
+        discovery.result = Discovery.Found(Site, storyCount = 2, latest = emptyList())
+        check.result = SiteCheckResult.REFUSED
+        launch()
+        enter("example.com")
+        shows(Res.string.add_source_refused_title)
+        shows(Res.string.add_source_refused, "Example", "example.com")
+
+        compose.onNodeWithText(string(Res.string.add_source_anyway)).performScrollTo().performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, closed)
+        assertEquals(
+            false,
+            settings.sources.value
+                .last()
+                .readsInApp,
+        )
+    }
+
+    @Test
+    fun whileTheCheckRunsTheScreenSaysSo() {
+        discovery.result = Discovery.Found(Site, storyCount = 2, latest = emptyList())
+        check.answer = CompletableDeferred()
+        launch()
+        enter("example.com")
+        shows(Res.string.add_source_checking)
+        compose.onNodeWithTag("add-source-confirm").assertIsEnabled()
     }
 
     @Test
