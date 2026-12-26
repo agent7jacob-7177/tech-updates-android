@@ -83,7 +83,7 @@ class MySitesViewModelTest {
     @Test
     fun withHackerNewsOff_aSiteAloneShowsTheTab_withoutAHackerNewsChip() =
         runTest {
-            sources.sources.value = listOf(Source.HackerNews) + StarterSources.all
+            sources.sources.value = listOf(Source.HackerNews.copy(enabled = false)) + StarterSources.all
             enable(verge)
             viewModel(tab = "top").uiState.test {
                 assertEquals(listOf(verge.name), awaitUntil { it.showMySites }.sourceChips.map { it.name })

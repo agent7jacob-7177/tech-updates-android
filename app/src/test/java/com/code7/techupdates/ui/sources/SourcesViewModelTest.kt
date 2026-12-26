@@ -61,10 +61,10 @@ class SourcesViewModelTest {
             model.uiState.test {
                 model.setEnabled("lwn", true)
                 awaitUntil { it.item("lwn")?.source?.enabled == true }
-                model.setEnabled("hn", true)
-                awaitUntil { it.item("hn")?.source?.enabled == true }
                 model.setEnabled("hn", false)
                 awaitUntil { it.item("hn")?.source?.enabled == false }
+                model.setEnabled("hn", true)
+                awaitUntil { it.item("hn")?.source?.enabled == true }
                 model.showSite("twitter.com")
                 awaitUntil { !it.isLoading && it.hidden.isEmpty() }
             }

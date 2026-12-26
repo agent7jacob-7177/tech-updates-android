@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_bookmark
 import com.code7.techupdates.resources.ic_bookmark_filled
@@ -113,7 +113,7 @@ fun LibraryRoute(
             LibraryActions(
                 onSelectTab = viewModel::selectTab,
                 onOpen = { story ->
-                    if (story.opensOnSite) {
+                    if (story.opensOnSiteUntilV3) {
                         currentPanel?.onClear?.invoke()
                         viewModel.onOpen(story)
                         story.url?.let(platform::openInBrowser)

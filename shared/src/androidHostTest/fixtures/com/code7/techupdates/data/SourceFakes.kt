@@ -11,6 +11,7 @@ import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.Story
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 
 /** Answers per URL; anything else is HTTP 404. */
@@ -45,10 +46,34 @@ class FakeSourceSettings(
     override val sources = MutableStateFlow(initial)
     override val statuses = MutableStateFlow(emptyMap<String, SourceStatus>())
 
+    /** Ids of the bundled sources that are not followed. */
+    private val unfollowed =
+        MutableStateFlow(initial.filter { it.kind == SourceKind.STARTER && !it.enabled }.map { it.id }.toSet())
+
+    override val followed = combine(sources, unfollowed) { list, out -> list.filterNot { it.id in out } }
+    override val suggested = combine(sources, unfollowed) { list, out -> list.filter { it.id in out } }
+
     override suspend fun setEnabled(
         sourceId: String,
         enabled: Boolean,
-    ) = sources.update { list -> list.map { if (it.id == sourceId) it.copy(enabled = enabled) else it } }
+    ) {
+        if (enabled) unfollowed.update { it - sourceId }
+        change(sourceId) { it.copy(enabled = enabled && sourceId !in unfollowed.value) }
+    }
+
+    override suspend fun restore(sourceId: String) {
+        if (sourceId in unfollowed.value) setEnabled(sourceId, true)
+    }
+
+    override suspend fun setReadsInApp(
+        sourceId: String,
+        readsInApp: Boolean?,
+    ) = change(sourceId) { it.copy(readsInApp = readsInApp) }
+
+    private fun change(
+        sourceId: String,
+        block: (Source) -> Source,
+    ) = sources.update { list -> list.map { if (it.id == sourceId) block(it) else it } }
 
     override suspend fun add(source: Source): AddSourceResult {
         val list = sources.value
@@ -66,7 +91,13 @@ class FakeSourceSettings(
         list.map { if (it.isCustom(sourceId) && name.isNotBlank()) it.copy(name = name) else it }
     }
 
-    override suspend fun remove(sourceId: String) = sources.update { list -> list.filterNot { it.isCustom(sourceId) } }
+    override suspend fun remove(sourceId: String) {
+        sources.update { list -> list.filterNot { it.isCustom(sourceId) } }
+        if (sources.value.any { it.id == sourceId }) {
+            unfollowed.update { it + sourceId }
+            change(sourceId) { it.copy(enabled = false) }
+        }
+    }
 
     private fun Source.isCustom(sourceId: String) = id == sourceId && kind == SourceKind.CUSTOM
 }

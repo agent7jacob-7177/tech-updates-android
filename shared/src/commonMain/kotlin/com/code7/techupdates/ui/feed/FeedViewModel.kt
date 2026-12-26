@@ -21,7 +21,7 @@ import com.code7.techupdates.data.local.FeedSettings
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.opensOnSiteUntilV3
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -203,10 +203,10 @@ class FeedViewModel(
      */
     fun onOpen(story: Story) {
         // A feed story is never opened by its id, so there is nothing to keep it for.
-        if (!story.opensOnSite) stories.remember(story)
+        if (!story.opensOnSiteUntilV3) stories.remember(story)
         viewModelScope.launch {
             learner.record(SignalKind.OPEN, story)
-            if (story.opensOnSite) {
+            if (story.opensOnSiteUntilV3) {
                 library.markRead(story, ReadHow.CONTINUE)?.let { events.send(FeedEvent.MarkedRead(it)) }
             }
         }

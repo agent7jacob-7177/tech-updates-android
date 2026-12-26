@@ -63,6 +63,8 @@ suspend fun assertSecondRefreshKeepsStories(
             SourceKind.CUSTOM,
             enabled = true,
         )
+    // Only the test feed: there is no front page here.
+    repository.setEnabled(Source.HN_ID, false)
     repository.add(source)
 
     assertTrue(repository.refresh(force = true).isSuccess)

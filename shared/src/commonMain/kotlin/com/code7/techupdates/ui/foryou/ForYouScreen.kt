@@ -26,7 +26,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.currentTimeMillis
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.nav_for_you
 import com.code7.techupdates.ui.common.BackHandler
@@ -90,7 +90,7 @@ fun ForYouRoute(
                 onSearchTextChange = browseViewModel::onSearchTextChange,
                 onCardShown = browseViewModel::onCardShown,
                 onOpen = { story ->
-                    if (story.opensOnSite) {
+                    if (story.opensOnSiteUntilV3) {
                         currentPanel?.onClear?.invoke()
                         browseViewModel.onOpen(story)
                         story.url?.let(platform::openInBrowser)

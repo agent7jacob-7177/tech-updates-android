@@ -14,6 +14,8 @@ data class Source(
     val feedUrl: String,
     val kind: SourceKind,
     val enabled: Boolean,
+    /** Whether its stories load in the reader; null while not checked. See [storiesOpenInReader]. */
+    val readsInApp: Boolean? = null,
 ) {
     companion object {
         const val HN_ID = "hn"
@@ -24,9 +26,12 @@ data class Source(
         /** Feed stories have no points; "For you" ranks each as if it had this many (popularity about 0.5). */
         const val FEED_NEUTRAL_POINTS = 30
 
-        /** Hacker News: off in "My sites" until the user switches it on, like every bundled source. */
+        /** The Verge's feed terms require the direct link, so its stories never open in the reader. */
+        const val VERGE_ID = "verge"
+
+        /** Hacker News: on until the user switches it off or removes it, so a fresh install is not empty. */
         val HackerNews =
-            Source(HN_ID, "Hacker News", "https://news.ycombinator.com", "", SourceKind.HN, enabled = false)
+            Source(HN_ID, "Hacker News", "https://news.ycombinator.com", "", SourceKind.HN, enabled = true)
     }
 }
 
@@ -55,8 +60,32 @@ private object Ids {
 /** Whether [storyId] is a Hacker News item id (digits). Check this before asking Hacker News about a story. */
 fun isHackerNews(storyId: String): Boolean = storyId.isNotEmpty() && storyId.all { it in '0'..'9' }
 
-/** A feed story opens on its publisher's site: no reader, discussion or app page in between. */
-val Story.opensOnSite: Boolean get() = sourceId != Source.HN_ID
+/** A story of a site's feed: no points, comments or discussion. */
+val Story.isFeedStory: Boolean get() = sourceId != Source.HN_ID
+
+/** Whether this source's stories open in the reader: the source's part of [opensInReader]. */
+val Source.storiesOpenInReader: Boolean
+    get() = id == Source.HN_ID || (id != Source.VERGE_ID && !isOnTheVerge(siteUrl) && readsInApp != false)
+
+/**
+ * The one rule for "does this story open in the reader" (docs/SOURCES_V2_PLAN.md). Hacker News: yes. The Verge:
+ * no, also from a feed the user added. A source with [Source.readsInApp] false: no. Anything else: yes.
+ * [source] is the story's own, or null when it is gone (a saved story of a removed site).
+ */
+fun Story.opensInReader(source: Source?): Boolean =
+    !isFeedStory ||
+        (sourceId != Source.VERGE_ID && !isOnTheVerge(url) && source?.storiesOpenInReader != false)
+
+/**
+ * What the screens do until task V3 (2616) puts [opensInReader] in its place: every feed story opens on its
+ * publisher's site. V3 deletes this.
+ */
+val Story.opensOnSiteUntilV3: Boolean get() = isFeedStory
+
+private fun isOnTheVerge(url: String?): Boolean {
+    val domain = domainOf(url)
+    return domain == "theverge.com" || domain.endsWith(".theverge.com")
+}
 
 /** `f:<sourceId>:<hash>`; [guidOrLink] is the entry's guid (Atom id), else its link. */
 fun feedStoryId(
@@ -82,6 +111,9 @@ fun sourceIdOfStory(storyId: String): String? =
             null
         }
     }
+
+/** Whether the lists, the For you search and the background download may ask Hacker News for stories. */
+val List<Source>.hackerNewsOn: Boolean get() = any { it.id == Source.HN_ID && it.enabled }
 
 /** The id of a user-added source; the same feed address always gives the same id. */
 fun customSourceId(feedUrl: String): String = Ids.CUSTOM_PREFIX + stableHash(feedUrl)

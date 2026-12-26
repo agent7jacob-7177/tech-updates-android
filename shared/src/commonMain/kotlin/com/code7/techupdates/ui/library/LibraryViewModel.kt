@@ -14,7 +14,7 @@ import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.domain.Story
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.ui.feed.byId
 import com.code7.techupdates.ui.feed.toCard
 import kotlinx.coroutines.channels.Channel
@@ -118,10 +118,10 @@ class LibraryViewModel(
 
     /** A card was tapped: as [com.code7.techupdates.ui.feed.FeedViewModel.onOpen]. */
     fun onOpen(story: Story) {
-        if (!story.opensOnSite) stories.remember(story)
+        if (!story.opensOnSiteUntilV3) stories.remember(story)
         viewModelScope.launch {
             learner.record(SignalKind.OPEN, story)
-            if (story.opensOnSite) {
+            if (story.opensOnSiteUntilV3) {
                 library.markRead(story, ReadHow.CONTINUE)?.let { events.send(LibraryEvent.MarkedRead(it)) }
             }
         }

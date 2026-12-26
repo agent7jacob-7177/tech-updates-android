@@ -40,7 +40,7 @@ class SourceTest {
         assertEquals(listOf("verge", "lobsters", "lwn", "eff", "conversation", "nasa"), starters.map { it.id })
         assertTrue(starters.all { !it.enabled && it.kind == SourceKind.STARTER })
         assertTrue(starters.all { it.siteUrl.startsWith("https://") && it.feedUrl.startsWith("https://") })
-        assertFalse(Source.HackerNews.enabled)
+        assertTrue(Source.HackerNews.enabled)
     }
 
     @Test
@@ -49,5 +49,55 @@ class SourceTest {
         assertFalse(atFirst.showsMySites())
         assertFalse((atFirst + Source.HackerNews.copy(enabled = true)).showsMySites())
         assertTrue((atFirst + StarterSources.all.first().copy(enabled = true)).showsMySites())
+    }
+
+    @Test
+    fun hackerNewsOn_onlyWhileItIsSwitchedOn() {
+        assertTrue(listOf(Source.HackerNews).hackerNewsOn)
+        assertFalse(listOf(Source.HackerNews.copy(enabled = false)).hackerNewsOn)
+        assertFalse(emptyList<Source>().hackerNewsOn)
+    }
+
+    private fun storyOf(
+        sourceId: String,
+        url: String = "https://example.com/a",
+    ) = Story(sourceId, "T", url, "", 0, 0, 0, null, sourceId)
+
+    private fun sourceOf(
+        id: String,
+        readsInApp: Boolean?,
+        siteUrl: String = "https://example.com",
+    ) = Source(id, id, siteUrl, "", SourceKind.CUSTOM, true, readsInApp)
+
+    @Test
+    fun opensInReader_alwaysForHackerNews() {
+        val verge = storyOf(Source.HN_ID, "https://www.theverge.com/a")
+        assertTrue(verge.opensInReader(Source.HackerNews.copy(readsInApp = false)))
+        assertTrue(verge.opensInReader(null))
+    }
+
+    @Test
+    fun opensInReader_neverForTheVerge() {
+        assertFalse(storyOf("verge").opensInReader(sourceOf("verge", readsInApp = true)))
+        assertFalse(storyOf("verge").opensInReader(null))
+        // The same site added by the user under another feed address.
+        assertFalse(storyOf("c-1", "https://www.theverge.com/a").opensInReader(sourceOf("c-1", null)))
+        assertFalse(storyOf("c-1").opensInReader(sourceOf("c-1", null, "https://theverge.com")))
+    }
+
+    @Test
+    fun opensInReader_unlessTheSiteFailedItsCheck() {
+        assertFalse(storyOf("c-1").opensInReader(sourceOf("c-1", readsInApp = false)))
+        assertTrue(storyOf("c-1").opensInReader(sourceOf("c-1", readsInApp = true)))
+        assertTrue(storyOf("c-1").opensInReader(sourceOf("c-1", readsInApp = null)))
+        assertTrue(storyOf("c-gone").opensInReader(null))
+    }
+
+    @Test
+    fun storiesOpenInReader_followsTheSameRuleForASource() {
+        assertTrue(Source.HackerNews.storiesOpenInReader)
+        assertFalse(StarterSources.all.single { it.id == Source.VERGE_ID }.storiesOpenInReader)
+        assertTrue(sourceOf("c-1", null).storiesOpenInReader)
+        assertFalse(sourceOf("c-1", false).storiesOpenInReader)
     }
 }

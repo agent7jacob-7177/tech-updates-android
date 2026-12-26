@@ -126,22 +126,33 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   pictures yet; later hero-image tasks read `imagesAllowed`.
 
 ## Sources (contract)
-Approved plan and product rules: `docs/SOURCES_PLAN.md` (its rules win over this section). Lands on the `sources`
-branch only. S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
+Approved plan and product rules: `docs/SOURCES_V2_PLAN.md`, and `docs/SOURCES_PLAN.md` where v2 says nothing else
+(their rules win over this section). Lands on the `sources` branch only. v2 task V1 (data and rules, task 2614) is
+done: the screens still behave as v1 built them, except that Hacker News starts on. What V2 to V7 build on is under
+"v2: interfaces and file ownership" below. v1: S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
 merge), S5 (Settings row and Sources screen), S6 (My sites), S7 (add a website) and S9 (For you, Library, background)
 are done; hiding a site (S8) is described below as planned.
 
 ### Types and rules
 - `domain/Source.kt`: `Source(id, name, siteUrl, feedUrl, kind: SourceKind {HN, STARTER, CUSTOM}, enabled)`,
-  `Source.HackerNews`, `Source.HN_ID = "hn"`; `List<Source>.showsMySites()`; `Source.FEED_NEUTRAL_POINTS = 30`;
+  `readsInApp: Boolean?`, `Source.HackerNews`, `Source.HN_ID = "hn"`, `Source.VERGE_ID`; `List<Source>.showsMySites()`,
+  `List<Source>.hackerNewsOn`; `Source.FEED_NEUTRAL_POINTS = 30`;
   `isHackerNews(storyId)` (digits only), `feedStoryId(sourceId, guidOrLink)` = `f:<sourceId>:<16 hex>`,
   `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
   so it never changes.
 - `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off.
-- **Every source starts off**, `Source.HackerNews` too (task 2564): a `sources` row, written when the user flips a
-  switch, overrides the default, so a choice is kept. With none on, the Settings row says "Choose sites to follow".
-  The Hacker News row in Sources says whether its front page is mixed into My sites, waits for another site, or is
-  off. The default needs no database change.
+- **Hacker News starts on** (v2, replacing task 2564), the starters off. A `sources` row overrides the default, so a
+  stored choice is kept. With none on, the Settings row says "Choose sites to follow". The Hacker News row in Sources
+  says whether its front page is mixed into My sites, waits for another site, or is off.
+- **Followed and suggested** (v2): bundled means Hacker News and the starters. A bundled source without a row is
+  followed if it is Hacker News and suggested if it is a starter. So a starter the user switched on, or on and off
+  again, stays followed. `remove` works for every source (a bundled one keeps its row with `removed`), `restore`
+  brings a bundled one back, switched on. Added sites are always followed.
+- **Opens in the reader** (v2), one rule: `Story.opensInReader(source)`; `Source.storiesOpenInReader` is the same for
+  a source's row. Hacker News yes; The Verge no (also a feed the user added that links to theverge.com); a source
+  with `readsInApp == false` no; else yes. `source` is null for a saved story of a removed site.
+  `Story.isFeedStory` says only where a story is from. **Until V3** the call sites use `Story.opensOnSiteUntilV3`
+  (= `isFeedStory`), so the next three bullets still describe the app.
 - `Story.sourceId` defaults to `hn`. A feed story has `points = 0`, `numComments = 0`, `storyText = null`,
   `url` = the entry's https link, `author` possibly "", and `createdAtEpochSec` = the entry's date, else the time it
   was first seen (kept on later refreshes).
@@ -163,7 +174,8 @@ are done; hiding a site (S8) is described below as planned.
 - **Hide a site** (task 2490): a press and hold on a row in Top, Latest, This week or For you opens a menu (Read
   later, Share, "Hide stories from <site>"; no hide item for feed stories and posts without a link). The stories leave
   those lists and their search results at once. Read later and Read keep them. Settings, Sources shows the site again.
-- Hacker News switched off only leaves My sites; Top, Latest, This week, search and discussions do not change.
+- Hacker News switched off or removed only leaves My sites; Top, Latest, This week, search, For you and the
+  background download do not change until V2, V7 and V3.
 
 ### Interfaces
 Fetch and parse, `data/remote/Feeds.kt`:
@@ -210,13 +222,21 @@ and dates, but:
 Repository side, `data/Sources.kt`:
 ```kotlin
 interface SourceSettings {
-    val sources: Flow<List<Source>>                 // HN, starters in catalogue order, added sites oldest first
+    val sources: Flow<List<Source>>                 // every one: HN, starters in catalogue order, added oldest first
+    val followed: Flow<List<Source>>                // on or off; same order
+    val suggested: Flow<List<Source>>               // bundled and not followed; fresh install: the six starters
     val statuses: Flow<Map<String, SourceStatus>>   // SourceStatus(lastSuccessAtEpochSec: Long?, failing: Boolean)
-    suspend fun setEnabled(sourceId: String, enabled: Boolean)
+    suspend fun setEnabled(sourceId: String, enabled: Boolean)   // on follows a suggested one; off does nothing to it
     suspend fun add(source: Source): AddSourceResult   // ADDED, ALREADY_ADDED (same id or feed URL), LIMIT_REACHED
     suspend fun rename(sourceId: String, name: String)
-    suspend fun remove(sourceId: String)
+    suspend fun remove(sourceId: String)            // any source; drops its stored stories, not saved or read ones
+    suspend fun restore(sourceId: String)           // a suggested bundled one: followed and on
+    suspend fun setReadsInApp(sourceId: String, readsInApp: Boolean?)   // null = not checked
 }
+enum class SiteCheckResult { READABLE, REFUSED, UNKNOWN }
+interface SiteCheck {                               // declared; V4 implements it
+    suspend fun check(storyUrls: List<String>): SiteCheckResult   // newest first, at most two tried; stores nothing
+    suspend fun recheck(sourceId: String): SiteCheckResult        // stored stories; UNKNOWN keeps the old value
 interface FeedStories {
     val stories: Flow<List<Story>>                  // My sites: merged, newest first
     suspend fun refresh(force: Boolean = false): Result<Unit>
@@ -268,7 +288,7 @@ sources is off it, and a build of `main` (version 4) does not open a version 5 d
 | `feed_items` | `FeedItemEntity` | `story_id`, `source_id` (indexed), `title`, `url`, `author`, `published_at` |
 | `hidden_sites` | `HiddenSiteEntity` | `domain`, `hidden_at` |
 
-Times are epoch seconds. A starter has a row only once it was switched or fetched; its name and URLs come from the
+Times are epoch seconds. A starter has a row only once it was switched, removed or checked; its name and URLs come from the
 catalogue. Hacker News may have a row for `enabled`.
 
 ```kotlin
@@ -293,7 +313,60 @@ interface HiddenSiteDao { // database.hiddenSiteDao()
 `StorySnapshot` gets `@ColumnInfo(name = "source_id", defaultValue = "hn") val sourceId: String`, carried by
 `toSnapshot()` and `toStory(id)`; this covers `read_later`, `read_history`, `learner_events` and `impressions`.
 
-### Who owns which files
+### Database 5 -> 6 (v2 V1)
+Additive auto-migration: `sources.removed` (integer, default 0) and `sources.reads_in_app` (nullable; null = not
+checked). `MigrationTest` covers 4 to 6 and 5 to 6. `main` must use neither 5 nor 6 for anything else.
+
+### v2: interfaces and file ownership
+**V2, mixed lists, for V5, News screens.** V5 reads only `FeedUiState` and calls `FeedViewModel`:
+- `sourceChips`: the sources that are on. The "Sites" filter shows from two. `sourceId` is the picked one ("" = all)
+  and `selectSource(id)` picks; all three exist today, for My sites.
+- `noSource` (declared, always false): V2 sets it when nothing is on; V5 draws the message with the way to Sources.
+- `content` stays `FeedContent`. V2 builds every card with `toCard(saved, source)`, which sets `sourceName` and
+  `opensInReader`.
+- V2 keeps `FeedStories.stories` (the sources that are on, newest first) and `refresh(force)` as they are for V3 and
+  V7; mixing for the News lists goes in `domain/FeedMix.kt`. It asks Hacker News only while `hackerNewsOn`.
+- `FeedTab.MY_SITES`, `showMySites` and `MySites` are compiled against by the screens, so V2 leaves the names and V5,
+  merged after V2, deletes them, in V2's files too.
+
+**V3, reader.** Replaces `opensOnSiteUntilV3` by `StoryCardUi.opensInReader` (rows, taps) or
+`story.opensInReader(source)`, then deletes it; `onOpen` may take the answer as a second argument. A feed story in
+the reader comes from `FeedStories.story(id)`, then the library; never from `fetchStory`, and it has no discussion.
+Its source (name, rule) comes from `SourceSettings.sources`. Background download of site stories:
+`FeedStories.stories` filtered by the rule; Hacker News only while `hackerNewsOn`.
+
+**V4, check.** Implements `SiteCheck` in `data/SiteCheck.kt`, exposes `AppContainer.siteCheck`, and adds
+`Found.source.copy(readsInApp = ...)` (`add` keeps it; UNKNOWN is null). An address that matches a `suggested` source
+is `restore`d, not reported as already there.
+
+**V6, Sources screen.** Lists `followed` and `suggested`; uses `setEnabled`, `rename`, `remove`, `restore` and
+`statuses`; a row with `!source.storiesOpenInReader` says it opens on its site; "Check again" calls
+`SiteCheck.recheck(id)`. It can be built against the interface and a fake; the wiring needs V4 merged.
+
+**V7, learning.** Uses `FeedStories.stories`, `SourceSettings.sources` and `hackerNewsOn` (no Hacker News search
+otherwise). Per-source popularity and the fair share live in `ui/foryou/`; `recommender/` does not change.
+
+Paths are under `shared/src/commonMain/kotlin/com/code7/techupdates/`; each task owns its new tests. A file that is
+not listed, or a change in another task's file, waits for that task to merge.
+
+| Task | Files |
+|---|---|
+| V2 #2615 | `domain/FeedMix.kt` (new), `data/FeedStoryRepository.kt`, `data/FeedRules.kt`, `data/StoryRepository.kt`, `ui/feed/FeedViewModel.kt`, `FeedUiState.kt`, `MySites.kt` |
+| V3 #2616 | `ui/reader/*`, `ui/library/*`, `ui/components/StoryRow*.kt`, `StoryMenu.kt`, `HeroImage.kt`, `ui/discussion/*`, `ui/AppRoot.kt`, `ui/ListRoutes.kt`, `ui/ShellPanel.kt`, `ui/Routes.kt`, `data/ArticlePrefetcher.kt`, `data/HeroImage*.kt`, `work/*`, `strings_reader.xml`, `strings_components.xml` |
+| V4 #2617 | `data/SiteCheck.kt` (new), `data/SourceDiscoveryService.kt`, `ui/sources/AddSource*`, `strings_add_source.xml` |
+| V5 #2618 | `ui/feed/*` except V2's three files, `ui/components/TopicChips.kt` and a new filter component, `ui/sidebar/*`, `ui/ShellLayout.kt`, `strings_feed.xml`, `strings_mysites.xml` |
+| V6 #2619 | `ui/sources/Source*`, `ui/settings/*`, `strings_sources.xml`, `strings_hidden_sites.xml`, `strings_settings.xml` |
+| V7 #2620 | `ui/foryou/*`, `strings_foryou.xml` |
+| V8 #2621 | store and privacy texts (`docs/`, `store/`) |
+| V9 #2622 | `.maestro/*`, `docs/REGRESSION.md` |
+
+Known overlaps:
+- V3's swap of `opensOnSiteUntilV3` also touches `FeedViewModel.kt` (V2), `FeedScreen.kt` (V5), `ForYouScreen.kt`
+  and `ForYouBrowseViewModel.kt` (V7): a few lines each. V3 makes them after those merge, or whoever is second rebases.
+- V3 and V4 both add to `AppContainer.kt`; the second to merge rebases.
+- A task that changes a screen also updates that screen's goldens in `app/src/test/screenshots`.
+
+### Who owns which files (v1)
 A task edits only its own files; `S2`/`S3` and `S5`/`S6` can then run side by side. Paths are under
 `shared/src/commonMain/kotlin/com/code7/techupdates/` unless they say otherwise; each task owns its new tests.
 

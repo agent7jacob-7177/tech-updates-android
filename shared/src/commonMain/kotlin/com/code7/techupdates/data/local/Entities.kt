@@ -119,8 +119,8 @@ data class BlockedAuthorEntity(
 )
 
 /**
- * What the device keeps about a source (docs/SOURCES_PLAN.md). A starter has a row only once it was switched
- * or fetched, and takes its name and addresses from the catalogue. Times are epoch seconds.
+ * What the device keeps about a source (docs/SOURCES_PLAN.md). A starter has a row only once it was switched,
+ * removed or checked, and takes its name and addresses from the catalogue. Times are epoch seconds.
  */
 @Entity(tableName = "sources")
 data class SourceEntity(
@@ -139,6 +139,10 @@ data class SourceEntity(
     @ColumnInfo(name = "last_success_at") val lastSuccessAt: Long? = null,
     /** The site is left alone until then (`Retry-After`). */
     @ColumnInfo(name = "retry_after_until") val retryAfterUntil: Long? = null,
+    /** The user removed it. Only bundled sources keep a row then; a removed added site's row is deleted. */
+    @ColumnInfo(defaultValue = "0") val removed: Boolean = false,
+    /** Whether its stories load in the reader; null while not checked. */
+    @ColumnInfo(name = "reads_in_app") val readsInApp: Boolean? = null,
 )
 
 /** A stored feed story. [publishedAt] is epoch seconds. */

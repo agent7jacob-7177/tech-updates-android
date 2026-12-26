@@ -136,7 +136,11 @@ class SettingsScreenTest {
     fun sourcesRow_namesTheSourcesThatAreOn_andOpensThem() {
         launch()
         compose.onNodeWithTag("settings-sources").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithText(string(Res.string.sources_none_on)).assertIsDisplayed()
+        // A fresh install: Hacker News is on.
+        compose.awaitText("Hacker News")
+
+        runBlocking { sources.setEnabled("hn", false) }
+        compose.awaitText(string(Res.string.sources_none_on))
 
         runBlocking {
             sources.setEnabled("hn", true)

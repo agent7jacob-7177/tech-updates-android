@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_open_external
 import com.code7.techupdates.resources.mysites_opens_on_site
@@ -25,7 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun rowDescription(card: StoryCardUi): String {
     val story = card.story
-    return if (story.opensOnSite) {
+    return if (story.opensOnSiteUntilV3) {
         stringResource(Res.string.mysites_row_description, story.title, card.sourceName ?: card.domain)
     } else {
         stringResource(

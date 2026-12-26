@@ -94,15 +94,15 @@ class SourcesScreenTest {
     }
 
     @Test
-    fun firstVisit_everySourceIsOff_andHackerNewsSaysWhatStays() {
+    fun firstVisit_onlyHackerNewsIsOn() {
         launch()
         heading(Res.string.sources_title)
         heading(Res.string.sources_section_main)
         heading(Res.string.sources_section_more)
         text(Res.string.sources_section_yours).assertDoesNotExist()
         text(Res.string.sources_section_hidden).assertDoesNotExist()
-        text(Res.string.sources_hn_off).assertExists()
-        source("hn").assertIsOff()
+        text(Res.string.sources_hn_alone).assertExists()
+        source("hn").assertIsOn()
         StarterSources.all.forEach { source(it.id).assertIsOff() }
     }
 
@@ -117,7 +117,7 @@ class SourcesScreenTest {
         source("lwn").performScrollTo().performClick()
         source("lwn").assertIsOn()
         assertEquals(
-            listOf("lwn"),
+            listOf("hn", "lwn"),
             settings.sources.value
                 .filter { it.enabled }
                 .map { it.id },
@@ -127,6 +127,9 @@ class SourcesScreenTest {
     @Test
     fun hackerNewsOn_promisesMySitesOnlyWithAnotherSiteOn() {
         launch()
+        source("hn").performClick()
+        source("hn").assertIsOff()
+        text(Res.string.sources_hn_off).assertExists()
         source("hn").performClick()
         source("hn").assertIsOn()
         text(Res.string.sources_hn_alone).assertExists()

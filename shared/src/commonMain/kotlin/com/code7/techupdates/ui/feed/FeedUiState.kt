@@ -7,7 +7,8 @@ import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.domainOf
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.isFeedStory
+import com.code7.techupdates.domain.opensInReader
 import com.code7.techupdates.domain.stripHtml
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -55,6 +56,8 @@ data class StoryCardUi(
     val why: List<String> = emptyList(),
     /** Feed stories: the name of the source, shown instead of [domain] (which then is the source's site). */
     val sourceName: String? = null,
+    /** [com.code7.techupdates.domain.opensInReader]; the rows do not read it until task V3. */
+    val opensInReader: Boolean = story.opensInReader(null),
 ) {
     val faviconUrl: String get() = "https://icons.duckduckgo.com/ip3/$domain.ico"
 
@@ -83,8 +86,15 @@ fun Story.toCard(
     source: Source?,
 ): StoryCardUi {
     val card = toCard(saved)
-    if (!opensOnSite || source == null) return card
-    return card.copy(domain = domainOf(source.siteUrl).ifEmpty { card.domain }, sourceName = source.name)
+    if (!isFeedStory || source == null) return card
+    return card.copy(
+        opensInReader = opensInReader(source),
+        domain =
+            domainOf(source.siteUrl).ifEmpty {
+                card.domain
+            },
+        sourceName = source.name,
+    )
 }
 
 /** Every source, on or off, by id: saved stories keep their source's name while it is off. */
@@ -136,6 +146,8 @@ data class FeedUiState(
     val sourceChips: List<SourceChipUi> = emptyList(),
     /** The picked chip's source; "" is "All". */
     val sourceId: String = "",
+    /** No source is on, so there is nothing to list. Always false until task V2; drawn by task V5. */
+    val noSource: Boolean = false,
 )
 
 /** One-off events for the UI. */

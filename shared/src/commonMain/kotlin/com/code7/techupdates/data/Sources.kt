@@ -17,14 +17,30 @@ data class SourceStatus(
 
 enum class AddSourceResult { ADDED, ALREADY_ADDED, LIMIT_REACHED }
 
-/** Which sources exist and which are on. */
+/**
+ * Which sources exist, which the user follows and which are on. Bundled sources are Hacker News and the
+ * starter set.
+ */
 interface SourceSettings {
-    /** Hacker News, then the starter set in catalogue order, then added sites, oldest first. */
+    /**
+     * Every source there is: Hacker News, then the starter set in catalogue order, then added sites, oldest
+     * first. A removed bundled source is in it, off. For names and for what is on.
+     */
     val sources: Flow<List<Source>>
+
+    /**
+     * The sources the user follows, on or off, in the order of [sources]: Hacker News until removed, starters
+     * the user has switched or restored and not removed, and every added site.
+     */
+    val followed: Flow<List<Source>>
+
+    /** Bundled sources that are not followed, in the order of [sources]; on a fresh install the starters. */
+    val suggested: Flow<List<Source>>
 
     /** By source id; a source never fetched has no entry. */
     val statuses: Flow<Map<String, SourceStatus>>
 
+    /** Switching a suggested source on follows it; switching it off changes nothing. */
     suspend fun setEnabled(
         sourceId: String,
         enabled: Boolean,
@@ -39,8 +55,20 @@ interface SourceSettings {
         name: String,
     )
 
-    /** Added sites only; also drops the site's stored stories. */
+    /**
+     * Stops following any source and drops its stored stories. An added site is forgotten; a bundled one
+     * becomes [suggested]. Saved and read stories stay.
+     */
     suspend fun remove(sourceId: String)
+
+    /** Follows a suggested bundled source again, switched on. Changes nothing for any other. */
+    suspend fun restore(sourceId: String)
+
+    /** Stores whether a source's stories load in the reader; null is "not checked". */
+    suspend fun setReadsInApp(
+        sourceId: String,
+        readsInApp: Boolean?,
+    )
 
     companion object {
         const val MAX_CUSTOM = 20
@@ -103,6 +131,21 @@ sealed interface Discovery {
 interface SourceDiscovery {
     /** Never throws, except for cancellation. Adds nothing. */
     suspend fun discover(input: String): Discovery
+}
+
+/** What asking the reader for a site's newest stories said. */
+enum class SiteCheckResult { READABLE, REFUSED, UNKNOWN }
+
+/** "Do this site's stories load in the app?" Implemented by task V4 (2617); see docs/ARCHITECTURE.md. */
+interface SiteCheck {
+    /** For a site not added yet: tries at most the first two of [storyUrls] (newest first). Stores nothing. */
+    suspend fun check(storyUrls: List<String>): SiteCheckResult
+
+    /**
+     * "Check again" for a followed site: tries its newest stored stories and stores READABLE or REFUSED with
+     * [SourceSettings.setReadsInApp]; UNKNOWN keeps what was stored.
+     */
+    suspend fun recheck(sourceId: String): SiteCheckResult
 }
 
 /** Sites the user hid from the Hacker News lists, as [com.code7.techupdates.domain.domainOf] names. */
