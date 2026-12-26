@@ -13,6 +13,15 @@
     <string name="add_source_latest">Latest stories</string>
     <!-- %1$s is the site's name -->
     <string name="add_source_confirm">Add %1$s</string>
+    <string name="add_source_anyway">Add anyway</string>
+    <string name="add_source_checking">Checking whether stories open in the app</string>
+    <string name="add_source_readable_title">Stories open in the app</string>
+    <string name="add_source_readable">With pictures and offline reading.</string>
+    <string name="add_source_refused_title">Stories can’t be read in the app</string>
+    <!-- 1: site name, 2: domain. -->
+    <string name="add_source_refused">%1$s refused when the app tried to load its articles. You will see its headlines, and each story opens on %2$s.</string>
+    <string name="add_source_unchecked_title">Couldn’t check</string>
+    <string name="add_source_unchecked">You can still add it. If a story doesn’t load in the app, you can open it on %1$s.</string>
     <!-- %1$s is a domain -->
     <string name="add_source_no_feed_title">No feed found on %1$s</string>
     <string name="add_source_no_feed">The app can only follow sites that publish a feed (RSS or Atom), and this one doesn't seem to offer one.</string>

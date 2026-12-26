@@ -127,9 +127,10 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
 
 ## Sources (contract)
 Approved plan and product rules: `docs/SOURCES_V2_PLAN.md`, and `docs/SOURCES_PLAN.md` where v2 says nothing else
-(their rules win over this section). Lands on the `sources` branch only. v2 tasks V1 (data and rules, task 2614) and
-V2 (mixed lists, task 2615, "v2: mixed lists" below) are done; the screens themselves still look as v1 built them.
-What V3 to V7 build on is under "v2: interfaces and file ownership" below. v1: S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
+(their rules win over this section). Lands on the `sources` branch only. v2 tasks V1 (data and rules, task 2614),
+V2 (mixed lists, task 2615, "v2: mixed lists" below) and V4 (the check while adding a website, task 2617) are done;
+the other screens still look as v1 built them. What V3 to V7 build on is under "v2: interfaces and file ownership"
+below. v1: S1 (types, catalogue, interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh,
 merge), S5 (Settings row and Sources screen), S6 (My sites), S7 (add a website) and S9 (For you, Library, background)
 are done; hiding a site (S8) is described below as planned.
 
@@ -266,7 +267,7 @@ interface SourceSettings {
     suspend fun setReadsInApp(sourceId: String, readsInApp: Boolean?)   // null = not checked
 }
 enum class SiteCheckResult { READABLE, REFUSED, UNKNOWN }
-interface SiteCheck {                               // declared; V4 implements it
+interface SiteCheck {                               // ReaderSiteCheck; see "The site check"
     suspend fun check(storyUrls: List<String>): SiteCheckResult   // newest first, at most two tried; stores nothing
     suspend fun recheck(sourceId: String): SiteCheckResult        // stored stories; UNKNOWN keeps the old value
 interface FeedStories {
@@ -298,6 +299,23 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   - `ui/sources/AddSource*` is the screen (`settings/sources/add`). It says when the site is already a source, and
     after adding starts `FeedStories.refresh()` on `AppContainer.backgroundScope`.
   - Source names are at most `Source.MAX_NAME_CHARS` (60), from the feed and in Rename.
+- **The site check** (task 2617): `data/ReaderSiteCheck.kt`, exposed as `AppContainer.siteCheck`.
+  - It asks the reader for the two newest stories at once, within 20 s in all. It reads `ReaderApi.page` (the whole
+    answer, no memory cache) and writes nothing to the article cache. The Verge's addresses are never asked for.
+  - `READABLE`: one of them is an article (the other is not waited for). `REFUSED`: every one asked for is kept
+    from the reader. `UNKNOWN`: anything else (offline, timeout, 5xx, 429, a missing page, no story).
+  - Kept from the reader (`data/ReaderPage.kt`): HTTP 403 (the service's "domain blocked") or 451; a 2xx answer
+    whose header warns of target error 401, 403 or 451 or of a CAPTCHA; a bot check (a known phrase and under
+    2,000 characters of text); a consent wall (a known phrase and under 400 characters outside the paragraphs about
+    cookies, consent, partners or privacy); under 100 characters of text. From 100 to 400 characters say nothing
+    (`UNKNOWN`): a short post looks like a teaser. "Text" is the lines of at least 40
+    characters that are not mostly links, without pictures. Any other target error says nothing (`UNKNOWN`).
+  - After a 429 the service is not asked before its `Retry-After` (1 minute without one, at most 1 hour).
+  - Add a website: the check starts with the preview and runs on `backgroundScope`, so "Add" works at once and the
+    answer is stored when it arrives (`UNKNOWN` stores nothing). Another address, or leaving without adding, stops it.
+  - "Check again" (V6) is `siteCheck.recheck(sourceId)`: the newest stored stories; it stores `READABLE` or
+    `REFUSED`. It answers `UNKNOWN` without asking for Hacker News, The Verge and a source with no stored story.
+  - The reader itself does not use this rule: there a 403 is still `ReaderFailure.SERVER`.
 - Refresh: a source is due 30 minutes after it was last tried. `refresh()` does nothing while no feed source is on.
   Six downloads run at a time; each gets 20 s for download and parse. Feeds are read through
   `uncachedHttpEngine()` (no NSURLSession cache) with the User-Agent `Code7TechUpdates/<version> (+support page)`.
@@ -310,7 +328,7 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
   are filtered; posts without a link never are.
 
 Test fakes (`shared/src/androidHostTest/fixtures`, `SourceFakes.kt`, also visible to `:app` tests):
-`FakeFeedFetcher`, `FakeFeedParser`, `FakeSourceSettings`, `FakeFeedStories`, `FakeSourceDiscovery`, `FakeHiddenSites`.
+`FakeFeedFetcher`, `FakeFeedParser`, `FakeSourceSettings`, `FakeFeedStories`, `FakeSourceDiscovery`, `FakeSiteCheck`, `FakeHiddenSites`.
 
 ### Database 4 -> 5 (S3)
 Additive auto-migration, with a case in `MigrationTest`. `main` must not use version 5 for anything else while

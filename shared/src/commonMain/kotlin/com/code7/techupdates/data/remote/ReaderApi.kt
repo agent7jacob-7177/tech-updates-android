@@ -82,6 +82,12 @@ class ReaderApi(
         return md
     }
 
+    /**
+     * The service's whole answer for [url], header lines included, always asked anew: for the site check, which
+     * reads the warnings above [MARKER]. Throws [ReaderException] on any failure.
+     */
+    suspend fun page(url: String): String = fetch(url)
+
     private suspend fun fetch(url: String): String {
         val result =
             try {
