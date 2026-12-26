@@ -4,7 +4,8 @@
 <rss version="2.0">
   <channel>
     <title>Maestro Refusing Feed</title>
-    <link>https://agent7jacob.com/</link>
+    <!-- Not a followed site's home page: the app would say the site is already in Sources. -->
+    <link>https://agent7jacob.com/privacy/</link>
     <description>Invented headlines for the regression flows of Code7 Tech Updates.</description>
     <item>
       <title>Locked bakery keeps its recipe indoors</title>

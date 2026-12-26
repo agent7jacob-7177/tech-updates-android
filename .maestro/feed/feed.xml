@@ -4,7 +4,8 @@
 <rss version="2.0">
   <channel>
     <title>Maestro Test Feed</title>
-    <link>https://agent7jacob.com/</link>
+    <!-- Not a followed site's home page: the app would say the site is already in Sources. -->
+    <link>https://agent7jacob.com/support/</link>
     <description>Invented headlines for the regression flows of Code7 Tech Updates.</description>
     <item>
       <title>Paper lighthouse learns to blink twice</title>
