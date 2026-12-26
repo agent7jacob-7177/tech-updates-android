@@ -263,20 +263,44 @@ class ForYouViewModelTest {
     }
 
     @Test
-    fun feedStories_rankWithTheNeutralPopularity_andCarryTheSourcesName() =
+    fun coldStart_sitesAndHackerNewsTakeTurns_andCardsCarryTheSourcesName() =
         runTest {
-            val few = story("few", "Nobody noticed", points = 29, url = "https://few.test/a")
-            val some = story("some", "Somebody noticed", points = 31, url = "https://some.test/a")
-            source.stories = listOf(few, some)
-            val vm = withFeeds(site("f:verge:1", "https://elsewhere.test/a"))
+            val vm =
+                withFeeds(
+                    site("f:verge:older", "https://elsewhere.test/a", at = NOW - 60),
+                    site("f:verge:newer", "https://elsewhere.test/b"),
+                )
             vm.show(ForYouFilter())
             runCurrent()
 
-            assertEquals(listOf("some", "f:verge:1", "few"), vm.ids)
+            // Hacker News by points, the site newest first, one of each per round.
+            assertEquals(listOf("popular", "f:verge:newer", "middling", "f:verge:older", "rust"), vm.ids)
             val card = vm.picks.cards[1]
             assertEquals(verge.name, card.sourceName)
             assertEquals("theverge.com", card.domain)
             assertEquals(0, card.story.points)
+        }
+
+    @Test
+    fun siteStories_giveReasons_fromWhatWasReadOnThatSite() =
+        runTest {
+            (1..3).forEach {
+                learner.record(SignalKind.READ, site("f:verge:r$it", "https://elsewhere.test/read$it"))
+            }
+            val vm = withFeeds(site("f:verge:new", "https://elsewhere.test/new"))
+            vm.show(ForYouFilter())
+            runCurrent()
+
+            val card = vm.picks.cards.single { it.story.id == "f:verge:new" }
+            assertEquals("f:verge:new", vm.ids.first())
+            assertTrue(card.why.isNotEmpty())
+
+            vm.reset()
+            runCurrent()
+
+            assertEquals(Insights(isReady = false, positives = 0, interests = emptyList()), vm.insights)
+            assertTrue(vm.picks.cards.all { it.why.isEmpty() })
+            assertEquals(listOf("popular", "f:verge:new", "middling", "rust"), vm.ids)
         }
 
     @Test
