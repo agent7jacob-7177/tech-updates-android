@@ -93,8 +93,10 @@ data class FeedActions(
     val onOpenComments: (Story) -> Unit = {},
     val onToggleLater: (Story) -> Unit = {},
     val onMarkRead: (Story) -> Unit = {},
-    /** "My sites": a source chip ("" is "All"). */
+    /** The "Sites" filter: a source id, or "" for all sites. */
     val onSelectSource: (String) -> Unit = {},
     /** The press-and-hold menu: hide a site from the Hacker News lists. */
     val onHideSite: (String) -> Unit = {},
+    /** The button of the empty states: Settings, Sources. */
+    val onOpenSources: () -> Unit = {},
 )

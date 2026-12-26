@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.feed
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.feed_all_read_subtitle
@@ -40,9 +42,12 @@ import com.code7.techupdates.resources.feed_empty_title
 import com.code7.techupdates.resources.feed_error_subtitle
 import com.code7.techupdates.resources.feed_error_title
 import com.code7.techupdates.resources.feed_header_stories
+import com.code7.techupdates.resources.feed_no_source_subtitle
+import com.code7.techupdates.resources.feed_no_source_title
+import com.code7.techupdates.resources.feed_open_sources
 import com.code7.techupdates.resources.feed_retry
-import com.code7.techupdates.resources.mysites_error_subtitle
-import com.code7.techupdates.resources.mysites_error_title
+import com.code7.techupdates.resources.feed_sites_error_subtitle
+import com.code7.techupdates.resources.feed_sites_error_title
 import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.BackHandler
 import com.code7.techupdates.ui.common.BottomEdgeContent
@@ -51,7 +56,6 @@ import com.code7.techupdates.ui.common.ReadFromReaderEffect
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.isExpandedWindow
 import com.code7.techupdates.ui.common.rememberPlatformActions
-import com.code7.techupdates.ui.components.SourceChips
 import com.code7.techupdates.ui.components.StoryRow
 import com.code7.techupdates.ui.components.SwipeActions
 import com.code7.techupdates.ui.components.TopicChips
@@ -76,6 +80,7 @@ fun FeedRoute(
     readFromReader: ReadReceipt? = null,
     onReadFromReaderShown: () -> Unit = {},
     panel: DiscussionPanelHandle? = null,
+    onOpenSources: () -> Unit = {},
     viewModel: FeedViewModel = viewModel(factory = FeedViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -84,9 +89,9 @@ fun FeedRoute(
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)
     val currentPanel by rememberUpdatedState(panel)
     val platform = rememberPlatformActions()
-    val onMySites = state.tab == FeedTab.MY_SITES
-    // Also on the way back to News, not only on a tap on the tab.
-    LaunchedEffect(onMySites) { if (onMySites) viewModel.onMySitesShown() }
+    // Also on the way back to News: what is due is refreshed.
+    LaunchedEffect(viewModel) { viewModel.onShown() }
+    val currentOpenSources by rememberUpdatedState(onOpenSources)
     val actions =
         remember(viewModel, platform) {
             FeedActions(
@@ -124,6 +129,7 @@ fun FeedRoute(
                 onMarkRead = viewModel::markRead,
                 onSelectSource = viewModel::selectSource,
                 onHideSite = viewModel::hideSite,
+                onOpenSources = { currentOpenSources() },
             )
         }
     FeedScreen(state, actions, snackbarHostState)
@@ -175,7 +181,8 @@ private fun FeedScaffold(
                 onOpenSearch = onOpenSearch,
                 onCloseSearch = onCloseSearch,
                 header = if (expanded) stringResource(state.tab.labelRes) else null,
-                headerDetail = if (expanded && !state.isFiltered) storyCountText(state.content) else null,
+                headerDetail =
+                    if (expanded && !state.isFiltered && !state.noSource) storyCountText(state.content) else null,
             )
         },
         snackbarHost = { UndoSnackbarHost(snackbarHostState) },
@@ -184,12 +191,7 @@ private fun FeedScaffold(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 Column(Modifier.contentWidth()) {
                     if (!searching && !expanded) FeedTabs(state, actions.onSelectTab)
-                    // The sidebar holds the feeds and topics, not the sources.
-                    if (state.tab == FeedTab.MY_SITES) {
-                        SourceChips(state.sourceChips, state.sourceId, actions.onSelectSource)
-                    } else if (!expanded) {
-                        TopicChips(state.topicId, actions.onSelectTopic)
-                    }
+                    FeedFilters(state, actions, expanded)
                     FeedCountLine(state)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -207,7 +209,7 @@ private fun FeedScaffold(
 
 /** With a search or topic, [FeedCountLine] has the count. */
 private val FeedUiState.isFiltered: Boolean
-    get() = query.isNotEmpty() || (tab != FeedTab.MY_SITES && topicId.isNotEmpty())
+    get() = query.isNotEmpty() || topicId.isNotEmpty()
 
 /** "30 stories" for the header of the Expanded layout; nothing while loading or when the feed failed. */
 @Composable
@@ -224,18 +226,29 @@ private fun FeedBody(
     actions: FeedActions,
     swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
-    val sites = state.tab == FeedTab.MY_SITES
+    // Not of Hacker News: the messages speak of "your sites".
+    val sitesOnly = !state.ranked && state.sites.none { it.id == Source.HN_ID }
+    if (state.noSource) {
+        ScrollableMessage(
+            title = stringResource(Res.string.feed_no_source_title),
+            message = stringResource(Res.string.feed_no_source_subtitle),
+            actionLabel = stringResource(Res.string.feed_open_sources),
+            onAction = actions.onOpenSources,
+        )
+        return
+    }
     when (val content = state.content) {
         FeedContent.Loading -> {
             SkeletonList()
         }
 
         FeedContent.Error -> {
+            val ofSites = sitesOnly || (state.sourceId.isNotEmpty() && state.sourceId != Source.HN_ID)
             ScrollableMessage(
-                title = stringResource(if (sites) Res.string.mysites_error_title else Res.string.feed_error_title),
+                title = stringResource(if (ofSites) Res.string.feed_sites_error_title else Res.string.feed_error_title),
                 message =
                     stringResource(
-                        if (sites) Res.string.mysites_error_subtitle else Res.string.feed_error_subtitle,
+                        if (ofSites) Res.string.feed_sites_error_subtitle else Res.string.feed_error_subtitle,
                     ),
                 actionLabel = stringResource(Res.string.feed_retry),
                 onAction = actions.onRetry,
@@ -243,9 +256,9 @@ private fun FeedBody(
         }
 
         is FeedContent.Stories -> {
-            // Another chip is another list: it starts at its top.
-            key(if (sites) "sites-${state.sourceId}" else "") {
-                StoryList(content, state.query, sites, actions, swipeStates)
+            // Another site is another list: it starts at its top.
+            key(state.sourceId) {
+                StoryList(content, state, actions, swipeStates)
             }
         }
     }
@@ -254,12 +267,12 @@ private fun FeedBody(
 @Composable
 private fun StoryList(
     content: FeedContent.Stories,
-    query: String,
-    sites: Boolean,
+    state: FeedUiState,
     actions: FeedActions,
     swipeStates: Map<String, SwipeToDismissBoxState>,
 ) {
     val colors = MaterialTheme.colorScheme
+    val query = state.query
     val openMenu = rememberStoryMenu(content.cards, actions.onToggleLater, actions.onHideSite)
     AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
         val listState = rememberLazyListState()
@@ -274,7 +287,7 @@ private fun StoryList(
                     OfflineBanner(timeAgo(since, content.nowEpochSec))
                 }
             }
-            if (content.isEmpty) item(key = "empty") { FeedEmpty(content, sites && query.isEmpty()) }
+            if (content.isEmpty) item(key = "empty") { FeedEmpty(content, state, actions.onOpenSources) }
             itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
                 LaunchedEffect(card.story.id) {
                     delay(FeedViewModel.IMPRESSION_DELAY_MS)
@@ -294,10 +307,10 @@ private fun StoryList(
                         onOpenComments = { actions.onOpenComments(card.story) },
                         onToggleLater = { actions.onToggleLater(card.story) },
                         modifier = Modifier.riseIn(index),
-                        rank = (index + 1).takeUnless { sites },
+                        // As in the mockups, a list with sites in it has no ranks.
+                        rank = (index + 1).takeIf { state.ranked },
                         testId = "news-item-$index",
-                        // "My sites" has a chip per source; the menu belongs to the Hacker News lists.
-                        onLongPress = if (sites) null else ({ openMenu(card.story.id) }),
+                        onLongPress = { openMenu(card.story.id) },
                         maxPoints = content.maxPoints,
                         title =
                             remember(card.story.title, query, colors) {

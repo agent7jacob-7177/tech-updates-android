@@ -22,24 +22,23 @@ enum class FeedTab(
     TOP("top", FeedType.TOP),
     LATEST("new", FeedType.LATEST),
     WEEK("week", FeedType.WEEK),
-
-    /** The stories of the sources that are on, newest first; shown once a second source is on. */
-    MY_SITES("sites", FeedType.LATEST),
     ;
 
     companion object {
-        /** Unknown ids (including "For you" and the library tabs, which are their own screens) fall back to [TOP]. */
+        /**
+         * Unknown ids fall back to [TOP]: "For you" and the library tabs, which are their own screens, and "sites",
+         * the "My sites" tab that older builds saved.
+         */
         fun fromId(id: String?): FeedTab = entries.firstOrNull { it.id == id } ?: TOP
-
-        /** The tabs there are: [MY_SITES] only with [showMySites]. */
-        fun visible(showMySites: Boolean): List<FeedTab> = entries.filter { showMySites || it != MY_SITES }
     }
 }
 
-/** One chip of "My sites": a source that is on. */
-data class SourceChipUi(
+/** One row of the "Sites" filter: a source that is on. */
+data class SiteUi(
     val id: String,
     val name: String,
+    /** For the site's icon. */
+    val domain: String,
 )
 
 /** One story card, with everything the card shows precomputed (JS `card(h)`). */
@@ -140,15 +139,20 @@ data class FeedUiState(
     val content: FeedContent = FeedContent.Loading,
     /** Pull-to-refresh in progress (content stays visible). */
     val isRefreshing: Boolean = false,
-    /** Whether the "My sites" tab is there. */
-    val showMySites: Boolean = false,
-    /** The sources that are on: the "Sites" filter of the lists and the chips of "My sites", besides "All". */
-    val sourceChips: List<SourceChipUi> = emptyList(),
-    /** The picked chip's source; "" is "All". */
+    /** The sources that are on, for the "Sites" filter. */
+    val sites: List<SiteUi> = emptyList(),
+    /** The site the lists are narrowed to; "" is all of them. */
     val sourceId: String = "",
-    /** No source is on, so Top, Latest and This week have nothing to list; drawn by task V5. */
+    /** No source is on, so Top, Latest and This week have nothing to list. */
     val noSource: Boolean = false,
-)
+    /** The list is of sites without Hacker News, and no headline of theirs is stored. */
+    val noStoriesYet: Boolean = false,
+    /** Only Hacker News stories are listed: they have ranks, and can be in points order. */
+    val ranked: Boolean = true,
+) {
+    /** The filter is offered from two sources. */
+    val showSiteFilter: Boolean get() = sites.size >= 2
+}
 
 /** One-off events for the UI. */
 sealed interface FeedEvent {

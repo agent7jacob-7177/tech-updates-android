@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.data.Discovery
+import com.code7.techupdates.data.SiteCheckResult
 import com.code7.techupdates.data.SourceStatus
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
@@ -15,6 +16,7 @@ import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.sources.AddSourceActions
 import com.code7.techupdates.ui.sources.AddSourceScreen
 import com.code7.techupdates.ui.sources.AddSourceUiState
+import com.code7.techupdates.ui.sources.CheckState
 import com.code7.techupdates.ui.sources.Lookup
 import com.code7.techupdates.ui.sources.SourceItem
 import com.code7.techupdates.ui.sources.SourcesActions
@@ -146,10 +148,11 @@ class AddSourceScreenshotTest {
         theme: ThemeMode,
         address: String,
         discovery: Discovery,
+        check: CheckState? = null,
     ) {
         compose.setContent {
             Code7Theme(darkTheme = theme == ThemeMode.DARK, dynamicColor = false) {
-                val state = AddSourceUiState(Lookup.Answer(discovery), nowEpochSec = Clock.NOW)
+                val state = AddSourceUiState(Lookup.Answer(discovery), nowEpochSec = Clock.NOW, check = check)
                 AddSourceScreen(state, AddSourceActions(), initialAddress = address)
             }
         }
@@ -160,13 +163,37 @@ class AddSourceScreenshotTest {
         )
     }
 
-    private fun found(theme: ThemeMode) = capture("found", theme, "arstechnica.com", Preview)
+    private fun found(theme: ThemeMode) = checked("found", theme, CheckState.Done(SiteCheckResult.READABLE))
+
+    private fun refused(theme: ThemeMode) = checked("refused", theme, CheckState.Done(SiteCheckResult.REFUSED))
+
+    private fun unchecked(theme: ThemeMode) = checked("unchecked", theme, CheckState.Done(SiteCheckResult.UNKNOWN))
+
+    private fun checking(theme: ThemeMode) = checked("checking", theme, CheckState.Running)
+
+    private fun checked(
+        name: String,
+        theme: ThemeMode,
+        check: CheckState,
+    ) = capture(name, theme, "arstechnica.com", Preview, check)
 
     private fun noFeed(theme: ThemeMode) = capture("no_feed", theme, "bloomberg.com", Discovery.NoFeed("bloomberg.com"))
 
     @Test fun found_light() = found(ThemeMode.LIGHT)
 
     @Test fun found_dark() = found(ThemeMode.DARK)
+
+    @Test fun refused_light() = refused(ThemeMode.LIGHT)
+
+    @Test fun refused_dark() = refused(ThemeMode.DARK)
+
+    @Test fun unchecked_light() = unchecked(ThemeMode.LIGHT)
+
+    @Test fun unchecked_dark() = unchecked(ThemeMode.DARK)
+
+    @Test fun checking_light() = checking(ThemeMode.LIGHT)
+
+    @Test fun checking_dark() = checking(ThemeMode.DARK)
 
     @Test fun noFeed_light() = noFeed(ThemeMode.LIGHT)
 

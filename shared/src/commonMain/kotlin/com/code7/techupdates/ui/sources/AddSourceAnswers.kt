@@ -24,10 +24,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.data.Discovery
+import com.code7.techupdates.data.SiteCheckResult
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.domainOf
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.add_source_anyway
 import com.code7.techupdates.resources.add_source_confirm
 import com.code7.techupdates.resources.add_source_find
 import com.code7.techupdates.resources.add_source_found
@@ -61,14 +63,14 @@ internal fun LookupContent(
 
         is Lookup.Answer -> {
             when (val result = lookup.discovery) {
-                is Discovery.Found -> Preview(result, state.nowEpochSec, adding = false, onAdd)
+                is Discovery.Found -> Preview(result, state, adding = false, onAdd)
                 is Discovery.NoFeed -> NoFeed(result, onFind)
                 else -> Problem(result, onFind)
             }
         }
 
         is Lookup.Adding -> {
-            Preview(lookup.found, state.nowEpochSec, adding = true, onAdd)
+            Preview(lookup.found, state, adding = true, onAdd)
         }
 
         is Lookup.AlreadyThere -> {
@@ -116,7 +118,7 @@ private fun WideButton(
 @Composable
 private fun Preview(
     found: Discovery.Found,
-    nowEpochSec: Long,
+    state: AddSourceUiState,
     adding: Boolean,
     onAdd: () -> Unit,
 ) {
@@ -158,9 +160,17 @@ private fun Preview(
             color = colors.onSurfaceVariant,
             modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp),
         )
-        found.latest.forEach { PreviewStory(it, nowEpochSec) }
+        found.latest.forEach { PreviewStory(it, state.nowEpochSec) }
     }
-    WideButton(stringResource(Res.string.add_source_confirm, source.name), "add-source-confirm", !adding, onAdd)
+    state.check?.let { CheckVerdict(it, source) }
+    val refused = state.check == CheckState.Done(SiteCheckResult.REFUSED)
+    val confirm =
+        if (refused) {
+            stringResource(Res.string.add_source_anyway)
+        } else {
+            stringResource(Res.string.add_source_confirm, source.name)
+        }
+    WideButton(confirm, "add-source-confirm", !adding, onAdd)
 }
 
 @Composable

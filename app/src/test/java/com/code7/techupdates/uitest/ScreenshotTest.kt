@@ -1,5 +1,6 @@
 package com.code7.techupdates.uitest
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import com.code7.techupdates.ui.feed.FeedContent
 import com.code7.techupdates.ui.feed.FeedScreen
 import com.code7.techupdates.ui.feed.FeedUiState
 import com.code7.techupdates.ui.feed.PreviewData
+import com.code7.techupdates.ui.feed.SiteList
 import com.code7.techupdates.ui.feed.StoryCardUi
 import com.code7.techupdates.ui.feed.story
 import com.code7.techupdates.ui.foryou.ForYouActions
@@ -122,16 +124,29 @@ class ScreenshotTest {
     private fun feedEmpty(theme: ThemeMode) =
         capture("feed_empty_offline", theme) { FeedScreen(UiFixtures.emptyOffline, FeedActions()) }
 
-    private fun mySites(theme: ThemeMode) = capture("my_sites", theme) { FeedScreen(UiFixtures.mySites, FeedActions()) }
+    private fun sitesTop(theme: ThemeMode) =
+        capture("sites_top", theme) { FeedScreen(UiFixtures.topWithSites, FeedActions()) }
 
-    /** The four tabs at large font sizes: two to a row, no label cut off. */
-    private fun mySitesLargeFont(theme: ThemeMode) =
-        capture("my_sites_large_font", theme) {
+    private fun sitesLatest(theme: ThemeMode) =
+        capture("sites_latest", theme) { FeedScreen(UiFixtures.latestSitesOnly, FeedActions()) }
+
+    private fun sitesLargeFont(theme: ThemeMode) =
+        capture("sites_large_font", theme) {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, LARGE_FONT)) {
-                FeedScreen(UiFixtures.mySites, FeedActions())
+                FeedScreen(UiFixtures.topWithSites, FeedActions())
             }
         }
+
+    /** What the sheet holds; the sheet itself is a window of its own. */
+    private fun sitesSheet(theme: ThemeMode) =
+        capture("sites_sheet", theme) { Surface { SiteList(UiFixtures.siteFilter, "lwn", {}) } }
+
+    private fun sitesNoSource(theme: ThemeMode) =
+        capture("sites_no_source", theme) { FeedScreen(UiFixtures.noSource, FeedActions()) }
+
+    private fun sitesNoStories(theme: ThemeMode) =
+        capture("sites_no_stories", theme) { FeedScreen(UiFixtures.noStoriesYet, FeedActions()) }
 
     private fun forYou(theme: ThemeMode) = capture("for_you_insights", theme) { ForYou(UiFixtures.forYouRanked) }
 
@@ -305,13 +320,29 @@ class ScreenshotTest {
 
     @Test fun feedEmptyOffline_dark() = feedEmpty(ThemeMode.DARK)
 
-    @Test fun mySites_light() = mySites(ThemeMode.LIGHT)
+    @Test fun sitesTop_light() = sitesTop(ThemeMode.LIGHT)
 
-    @Test fun mySites_dark() = mySites(ThemeMode.DARK)
+    @Test fun sitesTop_dark() = sitesTop(ThemeMode.DARK)
 
-    @Test fun mySitesLargeFont_light() = mySitesLargeFont(ThemeMode.LIGHT)
+    @Test fun sitesLatest_light() = sitesLatest(ThemeMode.LIGHT)
 
-    @Test fun mySitesLargeFont_dark() = mySitesLargeFont(ThemeMode.DARK)
+    @Test fun sitesLatest_dark() = sitesLatest(ThemeMode.DARK)
+
+    @Test fun sitesLargeFont_light() = sitesLargeFont(ThemeMode.LIGHT)
+
+    @Test fun sitesLargeFont_dark() = sitesLargeFont(ThemeMode.DARK)
+
+    @Test fun sitesSheet_light() = sitesSheet(ThemeMode.LIGHT)
+
+    @Test fun sitesSheet_dark() = sitesSheet(ThemeMode.DARK)
+
+    @Test fun sitesNoSource_light() = sitesNoSource(ThemeMode.LIGHT)
+
+    @Test fun sitesNoSource_dark() = sitesNoSource(ThemeMode.DARK)
+
+    @Test fun sitesNoStories_light() = sitesNoStories(ThemeMode.LIGHT)
+
+    @Test fun sitesNoStories_dark() = sitesNoStories(ThemeMode.DARK)
 
     @Test fun forYouInsights_light() = forYou(ThemeMode.LIGHT)
 

@@ -64,10 +64,10 @@ private const val PAGE =
         """"points":10,"num_comments":2,"created_at_i":1000}],"page":0,"nbPages":1}"""
 
 /**
- * "My sites" in the real navigation graph: the fourth tab, and a tap on a website's story opening the site in
- * the in-app browser from News and from Library, on a phone and on both tablet layouts.
+ * A website's stories in the real navigation graph: mixed into Top, narrowed to by the "Sites" filter, and a tap
+ * opening the site in the in-app browser from News and from Library, on a phone and on both tablet layouts.
  */
-abstract class MySitesShell(
+abstract class SiteStoriesShell(
     /** Whether a tap on a Hacker News story picks it for the discussion instead of opening it. */
     private val hasDiscussion: Boolean,
 ) {
@@ -140,10 +140,9 @@ abstract class MySitesShell(
     private fun tap(tag: String) =
         compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
 
-    private fun openMySites() {
+    /** Top: the front page story, then the website's. */
+    private fun openNews() {
         compose.setContent { Code7Theme(dynamicColor = false) { AppRoot() } }
-        compose.awaitNode(hasTestTag("news-tab-my-sites"))
-        tap("news-tab-my-sites")
         compose.awaitText("A story of a website")
         compose.awaitText("A front page story")
     }
@@ -164,23 +163,24 @@ abstract class MySitesShell(
     /** News, fading out, has the same headline: waits until only the new screen's row is left. */
     private fun tapSiteRow() {
         compose.awaitCondition {
-            compose.onAllNodesWithTag("news-source-all").fetchSemanticsNodes().isEmpty() &&
+            compose.onAllNodesWithTag("news-sites").fetchSemanticsNodes().isEmpty() &&
                 compose.onAllNodes(siteRow).fetchSemanticsNodes().size == 1
         }
         compose.onNode(siteRow).performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
     }
 
     @Test
-    fun aWebsitesStory_opensOnItsSite_fromMySites_andThenFromRead() {
-        openMySites()
-        compose.onNodeWithTag("news-tab-my-sites").assertIsSelected()
-        compose.onNodeWithTag("news-source-${verge.id}").assertIsDisplayed()
-        // Newest first: the website's story, then the front page one, which keeps its comments button.
-        compose.onAllNodesWithTag("news-item-0-comments", useUnmergedTree = true).assertCountEquals(0)
-        compose.onAllNodesWithTag("news-item-1-comments", useUnmergedTree = true).assertCountEquals(1)
+    fun aWebsitesStory_opensOnItsSite_fromTop_andThenFromRead() {
+        openNews()
+        compose.onNodeWithTag("news-tab-top").assertIsSelected()
+        compose.onAllNodesWithTag("news-tab-my-sites").assertCountEquals(0)
+        compose.onNodeWithTag("news-sites").assertIsDisplayed()
+        // The front page story keeps its comments button; the website's has none.
+        compose.onAllNodesWithTag("news-item-0-comments", useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithTag("news-item-1-comments", useUnmergedTree = true).assertCountEquals(0)
         assertNull(startedUrl())
 
-        tap("news-item-0")
+        tap("news-item-1")
         assertOnSiteOnly()
         // Opened, so read: it leaves the list.
         compose.awaitCondition { compose.onAllNodes(siteRow).fetchSemanticsNodes().isEmpty() }
@@ -194,8 +194,8 @@ abstract class MySitesShell(
 
     @Test
     fun aWebsitesStory_opensOnItsSite_fromReadLater() {
-        openMySites()
-        tap("news-item-0-save")
+        openNews()
+        tap("news-item-1-save")
         tap("nav-library")
         tapSiteRow()
         assertOnSiteOnly()
@@ -203,7 +203,7 @@ abstract class MySitesShell(
 
     @Test
     fun aWebsitesStory_inForYou_carriesTheSourcesName_andOpensOnItsSite() {
-        openMySites()
+        openNews()
         tap("nav-${Routes.FOR_YOU}")
         // Nothing learned yet: the sources take turns, Hacker News first.
         compose.awaitNode(hasTestTag("foryou-item-1") and hasContentDescription(verge.name, substring = true))
@@ -214,21 +214,53 @@ abstract class MySitesShell(
     @Test
     fun openingAWebsitesStory_leavesNoOtherDiscussionInThePanel() {
         if (!hasDiscussion) return
-        openMySites()
-        tap("news-item-1")
+        openNews()
+        tap("news-item-0")
         compose.awaitNode(hasTestTag("discussion-title"))
 
-        tap("news-item-0")
+        tap("news-item-1")
         assertEquals(URL, startedUrl())
         compose.awaitCondition { compose.onAllNodesWithTag("discussion-title").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test
-    fun aHackerNewsStory_behavesAsInTheOtherFeeds() {
-        openMySites()
-        tap("news-item-1")
+    fun aHackerNewsStory_behavesAsWithoutSites() {
+        openNews()
+        tap("news-item-0")
         compose.awaitNode(hasTestTag(if (hasDiscussion) "discussion-title" else "reader-share"))
         assertNull(startedUrl())
+    }
+
+    @Test
+    fun theSitesFilter_listsTheSources_andNarrowsToOne() {
+        openNews()
+        tap("news-sites")
+        compose.awaitNode(hasTestTag("news-source-${verge.id}"))
+        // The sheet slides in; the clock only runs when the test says so.
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag("news-source-all").assertIsSelected()
+        compose.onNodeWithTag("news-source-hn").assertIsDisplayed()
+        tap("news-source-${verge.id}")
+        compose.awaitCondition {
+            compose.onAllNodes(hasText("A front page story", substring = true)).fetchSemanticsNodes().isEmpty()
+        }
+        compose.awaitText("A story of a website")
+    }
+
+    @Test
+    fun withNoSourceLeft_theListOffersSources() {
+        runBlocking {
+            for (id in listOf(Source.HN_ID, verge.id)) {
+                val row = checkNotNull(database.sourceDao().get(id))
+                database.sourceDao().upsert(row.copy(enabled = false))
+            }
+        }
+        compose.setContent { Code7Theme(dynamicColor = false) { AppRoot() } }
+        compose.awaitText("No sites to show")
+        compose.onNode(hasText("Sources") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick) {
+            assertTrue(it())
+        }
+        compose.awaitNode(hasTestTag("source-${verge.id}"))
     }
 }
 
@@ -242,14 +274,14 @@ private class InMemoryPreferences : DataStore<Preferences> {
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [UiTestDevice.SDK], qualifiers = UiTestDevice.PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class MySitesPhoneTest : MySitesShell(hasDiscussion = false)
+class SiteStoriesPhoneTest : SiteStoriesShell(hasDiscussion = false)
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [UiTestDevice.SDK], qualifiers = UiTestDevice.TABLET_PORTRAIT)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class MySitesTallTest : MySitesShell(hasDiscussion = true)
+class SiteStoriesTallTest : SiteStoriesShell(hasDiscussion = true)
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [UiTestDevice.SDK], qualifiers = UiTestDevice.TABLET_LANDSCAPE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class MySitesExpandedTest : MySitesShell(hasDiscussion = true)
+class SiteStoriesExpandedTest : SiteStoriesShell(hasDiscussion = true)

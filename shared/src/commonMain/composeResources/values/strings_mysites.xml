@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The fourth News tab, shown once a source besides Hacker News is on -->
-    <string name="mysites_tab">My sites</string>
-    <!-- First chip of that tab -->
-    <string name="mysites_chip_all">All</string>
-    <string name="mysites_empty_title">No stories yet</string>
-    <string name="mysites_empty_subtitle">Your sites have nothing to show. Pull down to check again.</string>
-    <string name="mysites_all_read_subtitle">Pull down to check for new stories, or pick another site.</string>
-    <string name="mysites_error_title">Couldn\'t reach your sites</string>
-    <string name="mysites_error_subtitle">None of them answered. Check your connection and try again.</string>
     <!-- On the line under a story of a website, which opens there and not in the app -->
     <string name="mysites_opens_on_site">opens on site</string>
     <!-- Accessibility: the story row of a website. %1$s is the headline, %2$s the site\'s name -->

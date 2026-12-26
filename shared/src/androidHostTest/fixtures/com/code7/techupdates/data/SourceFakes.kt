@@ -10,6 +10,8 @@ import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.Story
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
@@ -128,6 +130,29 @@ class FakeSourceDiscovery(
         inputs += input
         return result
     }
+}
+
+/** Answers every check with [result], once [answer] is completed if there is one. */
+class FakeSiteCheck(
+    var result: SiteCheckResult = SiteCheckResult.READABLE,
+    var answer: CompletableDeferred<Unit>? = null,
+) : SiteCheck {
+    /** The story addresses of every check. */
+    val checks = mutableListOf<List<String>>()
+    var cancelled = 0
+
+    override suspend fun check(storyUrls: List<String>): SiteCheckResult {
+        checks += storyUrls
+        try {
+            answer?.await()
+        } catch (e: CancellationException) {
+            cancelled++
+            throw e
+        }
+        return result
+    }
+
+    override suspend fun recheck(sourceId: String): SiteCheckResult = result
 }
 
 class FakeHiddenSites(

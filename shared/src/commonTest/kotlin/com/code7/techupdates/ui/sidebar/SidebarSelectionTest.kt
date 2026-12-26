@@ -59,12 +59,8 @@ class SidebarSelectionTest {
     }
 
     @Test
-    fun mySites_highlightsNoTopic_andIsListedOnlyWhenThere() {
-        val selection =
-            sidebarSelection(Routes.NEWS, FeedTab.MY_SITES, "AI", "", LibraryTab.LATER, showMySites = true)
-        assertEquals(FeedTab.MY_SITES, selection.feed)
-        assertNull(selection.topicId)
-        assertEquals(FeedTab.entries, FeedTab.visible(selection.showMySites))
-        assertEquals(listOf(FeedTab.TOP, FeedTab.LATEST, FeedTab.WEEK), FeedTab.visible(false))
+    fun theFeeds_areTheThreeTabs_andASavedMySitesTabIsTop() {
+        assertEquals(listOf(FeedTab.TOP, FeedTab.LATEST, FeedTab.WEEK), FeedTab.entries)
+        assertEquals(FeedTab.TOP, FeedTab.fromId("sites"))
     }
 }
