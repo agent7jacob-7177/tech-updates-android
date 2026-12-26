@@ -205,10 +205,9 @@ abstract class SiteStoriesShell(
     fun aWebsitesStory_inForYou_carriesTheSourcesName_andOpensOnItsSite() {
         openNews()
         tap("nav-${Routes.FOR_YOU}")
-        compose.awaitNode(hasTestTag("foryou-item-0"))
-        // Its neutral popularity puts it above the front page story's 10 points.
-        compose.awaitNode(hasTestTag("foryou-item-0") and hasContentDescription(verge.name, substring = true))
-        tap("foryou-item-0")
+        // Nothing learned yet: the sources take turns, Hacker News first.
+        compose.awaitNode(hasTestTag("foryou-item-1") and hasContentDescription(verge.name, substring = true))
+        tap("foryou-item-1")
         assertOnSiteOnly()
     }
 

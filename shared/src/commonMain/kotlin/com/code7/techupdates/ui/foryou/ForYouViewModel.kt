@@ -51,9 +51,9 @@ import kotlinx.coroutines.withContext
  * kept up to date in the background so that the next load is quick. [computeDispatcher] runs
  * training and ranking.
  *
- * The stored stories of the sources that are on ([feedStories]) are candidates too. A feed has no points,
- * so each of them ranks as if it had [Source.FEED_NEUTRAL_POINTS]. Loading here fetches no feed. Hacker News
- * stories of [hiddenSites] are left out.
+ * The stored stories of the websites that are on ([feedStories]) are candidates too; then [ForYouMix] measures
+ * popularity inside each source and gives each a share of the picks. With Hacker News stories alone the ranking is
+ * the web app's. Loading here fetches no feed. Hacker News stories of [hiddenSites] are left out.
  */
 class ForYouViewModel(
     private val source: CandidateSource,
@@ -63,7 +63,7 @@ class ForYouViewModel(
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val models: ModelCache = ModelCache(computeDispatcher),
     private val feedStories: FeedStories? = null,
-    sourceSettings: SourceSettings? = null,
+    private val sourceSettings: SourceSettings? = null,
     private val hiddenSites: HiddenSites? = null,
 ) : ViewModel() {
     private data class State(
@@ -164,13 +164,20 @@ class ForYouViewModel(
                 ?.hidden
                 ?.first()
                 .orEmpty()
-        val pool =
-            fetchPool(forYouRequests(interests, nowEpochSec()))
-                .let { all ->
-                    all
-                        .filterNot { isOnHiddenSite(it.url, hidden) }
-                        .withFeedStories(feedStories, nowEpochSec() - FEED_MAX_AGE_SEC)
-                }
+        val hackerNews =
+            fetchPool(forYouRequests(interests, nowEpochSec())).filterNot { isOnHiddenSite(it.url, hidden) }
+        val sites =
+            siteCandidates(
+                stories = feedStories?.siteStories?.first().orEmpty(),
+                since = nowEpochSec() - FEED_MAX_AGE_SEC,
+                hackerNews = hackerNews,
+                order =
+                    sourceSettings
+                        ?.sources
+                        ?.first()
+                        .orEmpty()
+                        .map { it.id },
+            )
         // Read again: signals may have arrived while fetching.
         val data = learner.snapshot()
         val ready = data.positives >= Ranking.MIN_SIGNALS
@@ -181,12 +188,18 @@ class ForYouViewModel(
                 positives = data.positives,
                 interests = model?.let { withContext(computeDispatcher) { it.interests() } }.orEmpty(),
             )
-        if (pool.isEmpty()) return State(Content.Error, insights)
+        if (hackerNews.isEmpty() && sites.isEmpty()) return State(Content.Error, insights)
         val excluded = library.readIds().first() + library.laterIds().first()
         val picks =
             withContext(computeDispatcher) {
-                val candidates = pool.filter { it.id !in excluded && it.matches(filter) }
-                Ranking.rank(candidates, model, Story::toItem) { it.rankingPoints }
+                fun List<Story>.wanted() = filter { it.id !in excluded && it.matches(filter) }
+                val news = hackerNews.wanted()
+                val lanes = sites.map { it.wanted() }.filter { it.isNotEmpty() }
+                if (lanes.isEmpty()) {
+                    Ranking.rank(news, model, Story::toItem, Story::points)
+                } else {
+                    ForYouMix.mix(listOf(news.sortedByDescending { it.points }) + lanes, model)
+                }
             }
         return State(Content.Loaded(picks, nowEpochSec()), insights)
     }
@@ -264,26 +277,28 @@ class ForYouViewModel(
     }
 }
 
-/** This Hacker News pool and then the feed stories from [since] on at other addresses, newest first. */
-private suspend fun List<Story>.withFeedStories(
-    source: FeedStories?,
+/**
+ * The [stories] of each website from [since] on, newest first, the websites in [order]. One at the address of a
+ * [hackerNews] candidate, or of another site's story, is left out.
+ */
+private fun siteCandidates(
+    stories: List<Story>,
     since: Long,
-): List<Story> {
-    // The Hacker News front page of "My sites" is left out: the pool has its own.
-    val feeds =
-        source
-            ?.stories
-            ?.first()
-            .orEmpty()
-            .filter { it.isFeedStory && it.createdAtEpochSec >= since }
-    if (feeds.isEmpty()) return this
-    val listed = mapNotNullTo(HashSet()) { story -> story.url?.let(::addressKey) }
-    return this + feeds.filterNot { story -> story.url?.let(::addressKey) in listed }
+    hackerNews: List<Story>,
+    order: List<String>,
+): List<List<Story>> {
+    val listed = hackerNews.mapNotNullTo(HashSet()) { story -> story.url?.let(::addressKey) }
+    val bySource =
+        stories
+            .filter { it.createdAtEpochSec >= since }
+            .filter { story -> story.url?.let { listed.add(addressKey(it)) } != false }
+            .groupBy { it.sourceId }
+    return bySource.keys
+        .sortedBy { order.indexOf(it) }
+        .map { id -> bySource.getValue(id).sortedByDescending { it.createdAtEpochSec } }
 }
 
 private val Story.isHackerNews: Boolean get() = !isFeedStory
-
-private val Story.rankingPoints: Int get() = if (isFeedStory) Source.FEED_NEUTRAL_POINTS else points
 
 private fun Story.matches(filter: ForYouFilter): Boolean {
     val topic = Topic.byId(filter.topicId)?.match
