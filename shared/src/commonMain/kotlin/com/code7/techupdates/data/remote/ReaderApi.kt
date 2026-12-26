@@ -21,7 +21,7 @@ enum class ReaderFailure {
     /** HTTP 429: the free reader service is throttling us. */
     RATE_LIMITED,
 
-    /** HTTP 451: the site doesn't allow reader copies. */
+    /** HTTP 451 or 403 ("domain blocked"): the site doesn't allow reader copies. */
     BLOCKED,
 
     /** HTTP 5xx or another non-2xx status. */
@@ -135,6 +135,7 @@ class ReaderApi(
         const val MARKER = "Markdown Content:"
         private const val MILLIS_PER_SECOND = 1000L
         private val HTTP_OK_RANGE = 200..299
+        private const val HTTP_FORBIDDEN = 403
         private const val HTTP_TOO_MANY_REQUESTS = 429
         private const val HTTP_UNAVAILABLE_FOR_LEGAL_REASONS = 451
 
@@ -166,7 +167,7 @@ class ReaderApi(
         fun failureFor(status: Int): ReaderFailure =
             when (status) {
                 HTTP_TOO_MANY_REQUESTS -> ReaderFailure.RATE_LIMITED
-                HTTP_UNAVAILABLE_FOR_LEGAL_REASONS -> ReaderFailure.BLOCKED
+                HTTP_FORBIDDEN, HTTP_UNAVAILABLE_FOR_LEGAL_REASONS -> ReaderFailure.BLOCKED
                 else -> ReaderFailure.SERVER
             }
     }

@@ -5,7 +5,8 @@ import com.code7.techupdates.domain.Story
 /** User actions on the library screen. */
 data class LibraryActions(
     val onSelectTab: (LibraryTab) -> Unit = {},
-    val onOpen: (Story) -> Unit = {},
+    /** [Boolean]: the card's [StoryCardUi.opensInReader]. */
+    val onOpen: (Story, Boolean) -> Unit = { _, _ -> },
     val onOpenComments: (Story) -> Unit = {},
     val onToggleLater: (Story) -> Unit = {},
     val onMarkRead: (Story) -> Unit = {},

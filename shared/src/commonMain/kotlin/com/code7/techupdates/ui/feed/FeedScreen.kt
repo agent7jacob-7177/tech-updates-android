@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
-import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.feed_all_read_subtitle
@@ -63,6 +62,7 @@ import com.code7.techupdates.ui.components.rememberSwipeActionsState
 import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
 import com.code7.techupdates.ui.discussion.KeepPickedRowVisible
+import com.code7.techupdates.ui.discussion.openWithoutDiscussion
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.delay
@@ -97,19 +97,22 @@ fun FeedRoute(
                 onRetry = viewModel::retry,
                 onLoadMore = viewModel::loadMore,
                 onCardShown = viewModel::onCardShown,
-                onOpen = { story ->
-                    if (story.opensOnSiteUntilV3) {
-                        currentPanel?.onClear?.invoke()
-                        viewModel.onOpen(story)
-                        story.url?.let(platform::openInBrowser)
-                        return@FeedActions
-                    }
+                onOpen = { story, inReader ->
+                    val handled =
+                        story.openWithoutDiscussion(
+                            inReader,
+                            currentPanel,
+                            viewModel::onOpen,
+                            onOpenStory,
+                            platform::openInBrowser,
+                        )
+                    if (handled) return@FeedActions
                     // With the panel a tap shows the discussion, with what a comments tap records, not an open.
                     currentPanel?.let {
                         viewModel.onOpenComments(story)
                         it.onPick(story.id)
                     } ?: run {
-                        viewModel.onOpen(story)
+                        viewModel.onOpen(story, true)
                         onOpenStory(story.id)
                     }
                 },
@@ -287,7 +290,7 @@ private fun StoryList(
                     StoryRow(
                         card = card,
                         nowEpochSec = content.nowEpochSec,
-                        onOpen = { actions.onOpen(card.story) },
+                        onOpen = { actions.onOpen(card.story, card.opensInReader) },
                         onOpenComments = { actions.onOpenComments(card.story) },
                         onToggleLater = { actions.onToggleLater(card.story) },
                         modifier = Modifier.riseIn(index),

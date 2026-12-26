@@ -2,6 +2,7 @@
 <resources>
     <!-- Story row -->
     <string name="story_row_description">%1$s · %2$s · %3$s points · %4$s comments</string>
+    <string name="story_row_site_description">%1$s · %2$s</string>
     <string name="story_row_open">Open story</string>
     <string name="story_row_open_comments">Open comments</string>
     <!-- Points with the up arrow, e.g. "▲ 828" -->

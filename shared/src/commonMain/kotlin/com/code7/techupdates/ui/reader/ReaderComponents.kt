@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.dropLeadingImage
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.card_points
@@ -73,7 +74,7 @@ internal fun ReaderArticle(
     endActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     var columnWidth by remember { mutableIntStateOf(0) }
-    val hero = rememberReaderHero(story.originalUrl, scrollState, columnWidth)
+    val hero = rememberReaderHero(story.originalUrl.takeIf { story.opensInReader }, scrollState, columnWidth)
     Column(Modifier.riseIn(0).onSizeChanged { columnWidth = it.width }) {
         hero?.Picture()
         Text(
@@ -108,12 +109,15 @@ private fun Byline(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        BylineText(
-            text = stringResource(Res.string.story_row_points, story.points.toString()),
-            description = pluralStringResource(Res.plurals.card_points, story.points, story.points),
-            style = MaterialTheme.typography.metaStrong,
-            color = if (reader.isHot) colors.hot else colors.onSurface,
-        )
+        // A feed has no points.
+        if (!story.isFeedStory) {
+            BylineText(
+                text = stringResource(Res.string.story_row_points, story.points.toString()),
+                description = pluralStringResource(Res.plurals.card_points, story.points, story.points),
+                style = MaterialTheme.typography.metaStrong,
+                color = if (reader.isHot) colors.hot else colors.onSurface,
+            )
+        }
         if (story.author.isNotEmpty()) {
             BylineText(story.author, stringResource(Res.string.reader_by_author, story.author), meta)
         }

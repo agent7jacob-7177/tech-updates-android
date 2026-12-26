@@ -27,7 +27,6 @@ import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.hackerNewsOn
-import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.recommender.Ranking
 import com.code7.techupdates.ui.foryou.LearnerData
 import com.code7.techupdates.ui.foryou.ModelCache
@@ -256,15 +255,17 @@ class FeedViewModel(
     }
 
     /**
-     * A card was tapped: keep it for the reader and record an OPEN signal. A feed story goes to its site, which
-     * marks it read as the reader's "Continue on <site>" does.
+     * A card was tapped: record an OPEN signal and keep a story that [opensInReader] for the reader. One that opens
+     * on its site is marked read, as the reader's "Continue on <site>" does.
      */
-    fun onOpen(story: Story) {
-        // A feed story is never opened by its id, so there is nothing to keep it for.
-        if (!story.opensOnSiteUntilV3) stories.remember(story)
+    fun onOpen(
+        story: Story,
+        opensInReader: Boolean,
+    ) {
+        if (opensInReader) stories.remember(story)
         viewModelScope.launch {
             learner.record(SignalKind.OPEN, story)
-            if (story.opensOnSiteUntilV3) {
+            if (!opensInReader) {
                 library.markRead(story, ReadHow.CONTINUE)?.let { events.send(FeedEvent.MarkedRead(it)) }
             }
         }

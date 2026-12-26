@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
-import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_bookmark
 import com.code7.techupdates.resources.ic_bookmark_filled
@@ -67,6 +66,7 @@ import com.code7.techupdates.ui.common.rememberPlatformActions
 import com.code7.techupdates.ui.components.SegmentedControl
 import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
 import com.code7.techupdates.ui.discussion.KeepPickedRowVisible
+import com.code7.techupdates.ui.discussion.openWithoutDiscussion
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.UndoSnackbarHost
 import com.code7.techupdates.ui.feed.showUndo
@@ -112,19 +112,22 @@ fun LibraryRoute(
         remember(viewModel, platform) {
             LibraryActions(
                 onSelectTab = viewModel::selectTab,
-                onOpen = { story ->
-                    if (story.opensOnSiteUntilV3) {
-                        currentPanel?.onClear?.invoke()
-                        viewModel.onOpen(story)
-                        story.url?.let(platform::openInBrowser)
-                        return@LibraryActions
-                    }
+                onOpen = { story, inReader ->
+                    val handled =
+                        story.openWithoutDiscussion(
+                            inReader,
+                            currentPanel,
+                            viewModel::onOpen,
+                            onOpenStory,
+                            platform::openInBrowser,
+                        )
+                    if (handled) return@LibraryActions
                     // With the panel a tap shows the discussion, with what a comments tap records, not an open.
                     currentPanel?.let {
                         viewModel.onOpenComments(story)
                         it.onPick(story.id)
                     } ?: run {
-                        viewModel.onOpen(story)
+                        viewModel.onOpen(story, true)
                         onOpenStory(story.id)
                     }
                 },

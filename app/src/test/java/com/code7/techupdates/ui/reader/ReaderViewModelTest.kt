@@ -2,10 +2,13 @@ package com.code7.techupdates.ui.reader
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.code7.techupdates.data.FakeFeedStories
+import com.code7.techupdates.data.FakeSourceSettings
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
+import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.MainDispatcherRule
 import com.code7.techupdates.ui.feed.story
@@ -52,6 +55,65 @@ class ReaderViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    // ---- a followed site's story
+
+    private val lobsters = StarterSources.all.single { it.id == "lobsters" }
+    private val siteStory =
+        story("f:lobsters:1", url = "https://elsewhere.test/a").copy(sourceId = "lobsters", points = 0, numComments = 0)
+
+    private fun siteViewModel(
+        feeds: FakeFeedStories = FakeFeedStories(listOf(siteStory)),
+        sources: FakeSourceSettings = FakeSourceSettings(),
+        id: String = siteStory.id,
+    ) = ReaderViewModel(
+        id,
+        stories,
+        library,
+        articles,
+        learner,
+        nowMillis = { now },
+        feedStories = feeds,
+        sourceSettings = sources,
+    )
+
+    @Test
+    fun siteStory_loadsFromItsFeed_afterProcessDeath_andNeverAsksHackerNews() =
+        runTest {
+            articles.result = Result.success(longArticle)
+            siteViewModel().uiState.test {
+                val state = awaitUntil { it.ready != null }
+                assertEquals(lobsters.name, state.story?.siteName)
+                assertEquals("elsewhere.test", state.story?.domain)
+                assertEquals("https://elsewhere.test/a", state.browserUrl)
+            }
+            assertEquals(listOf("https://elsewhere.test/a"), articles.requests)
+            assertEquals(0, stories.fetches)
+        }
+
+    @Test
+    fun siteStory_ofASiteThatRefuses_showsTheNote_andAsksForNoCopy() =
+        runTest {
+            val sources = FakeSourceSettings()
+            sources.setReadsInApp("lobsters", false)
+            siteViewModel(sources = sources).uiState.test {
+                val body = awaitUntil { it.ready != null }.ready!!
+                assertEquals(ReaderNote.BLOCKED, body.note)
+                assertFalse(body.canBeFinished)
+            }
+            assertTrue(articles.requests.isEmpty())
+        }
+
+    @Test
+    fun siteStory_thatIsGone_failsWithoutAHackerNewsFallback() =
+        runTest {
+            siteViewModel(feeds = FakeFeedStories()).uiState.test {
+                val state = awaitUntil { it.storyFailed }
+                assertTrue(state.isSiteStory)
+                assertEquals("", state.browserUrl)
+            }
+            assertEquals(0, stories.fetches)
+        }
 
     // ---- resolving the story
 

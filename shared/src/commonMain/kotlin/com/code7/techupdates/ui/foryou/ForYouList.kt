@@ -143,7 +143,7 @@ private fun PickRow(
         StoryRow(
             card = card,
             nowEpochSec = picks.updatedAtEpochSec,
-            onOpen = { actions.onOpen(card.story) },
+            onOpen = { actions.onOpen(card.story, card.opensInReader) },
             onOpenComments = { actions.onOpenComments(card.story) },
             onToggleLater = { actions.onToggleLater(card.story) },
             modifier = Modifier.riseIn(index),

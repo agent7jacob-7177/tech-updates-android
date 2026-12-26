@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.domain.Story
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.FakeLibrary
 import com.code7.techupdates.ui.feed.FeedEvent
@@ -60,11 +61,22 @@ class ForYouBrowseViewModelTest {
     fun cards_recordOpens_andImpressionsUnlessSaved() {
         library.later.value = setOf("saved")
         val vm = viewModel()
-        vm.onOpen(story("7"))
+        vm.onOpen(story("7"), true)
         vm.onCardShown(story("8"))
         vm.onCardShown(story("saved"))
         assertEquals(listOf(SignalKind.OPEN to "7"), learner.recorded)
         assertEquals(listOf("8"), learner.impressionIds)
+    }
+
+    @Test
+    fun openingAReadableFeedStory_keepsItForTheReader_andLeavesItUnread() {
+        val kept = mutableListOf<Story>()
+        val vm = ForYouBrowseViewModel(library, learner, savedState, remember = { kept += it })
+        val site = story("f:lobsters:1").copy(sourceId = "lobsters")
+        vm.onOpen(site, true)
+        vm.onOpen(story("7"), true)
+        assertEquals(listOf(site), kept)
+        assertTrue(library.readHows.isEmpty())
     }
 
     @Test
@@ -125,11 +137,11 @@ class ForYouBrowseViewModelTest {
             val site = story("f:verge:1").copy(sourceId = "verge")
             val vm = viewModel()
             vm.uiEvents.test {
-                vm.onOpen(site)
+                vm.onOpen(site, false)
                 assertEquals(site, (awaitItem() as FeedEvent.MarkedRead).receipt.story)
                 assertEquals(listOf(site.id to ReadHow.CONTINUE), library.readHows)
 
-                vm.onOpen(story("7"))
+                vm.onOpen(story("7"), true)
                 expectNoEvents()
                 assertEquals(1, library.readHows.size)
             }

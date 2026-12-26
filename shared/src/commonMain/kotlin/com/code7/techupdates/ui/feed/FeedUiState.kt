@@ -56,7 +56,7 @@ data class StoryCardUi(
     val why: List<String> = emptyList(),
     /** Feed stories: the name of the source, shown instead of [domain] (which then is the source's site). */
     val sourceName: String? = null,
-    /** [com.code7.techupdates.domain.opensInReader]; the rows do not read it until task V3. */
+    /** [com.code7.techupdates.domain.opensInReader]: false for a story that opens on its site. */
     val opensInReader: Boolean = story.opensInReader(null),
 ) {
     val faviconUrl: String get() = "https://icons.duckduckgo.com/ip3/$domain.ico"

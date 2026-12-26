@@ -8,16 +8,20 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.code7.techupdates.AppGraph
 import com.code7.techupdates.data.ArticleSource
+import com.code7.techupdates.data.FeedStories
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.StoryLookup
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
 import com.code7.techupdates.domain.Reading
+import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.domain.markdownPlainText
 import com.code7.techupdates.domain.resolveMarkdownUrls
 import com.code7.techupdates.domain.stripHtml
@@ -30,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -38,8 +43,10 @@ import kotlinx.coroutines.launch
 /**
  * Reader for one story (port of JS `showReader`, `getArticle`, `tidyArticle`, `updateReadingTime`
  * and the reader's `markRead` triggers). The story comes from the feed cache, the library, or the
- * network (deep links); article text comes from the persistent article cache or the Jina reader, self
- * posts show their own text. A cached article is shown at once, without a Loading state.
+ * network (deep links). A followed site's story comes from the feed cache, [feedStories] or the library, never
+ * from Hacker News, and one whose site does not allow reader copies is not asked for one. Article text comes from
+ * the persistent article cache or the Jina reader, self posts show their own text. A cached article is shown at once,
+ * without a Loading state.
  * [nowMillis] is the clock for the mark-as-read delay and `timeAgo`.
  */
 @Suppress("TooManyFunctions") // one entry point per user action
@@ -50,6 +57,9 @@ class ReaderViewModel(
     private val articles: ArticleSource,
     private val learner: LearnerStore,
     private val nowMillis: () -> Long = ::currentTimeMillis,
+    private val feedStories: FeedStories? = null,
+    /** Names a feed story's site and says whether it allows reader copies. */
+    private val sourceSettings: SourceSettings? = null,
 ) : ViewModel() {
     private val content = MutableStateFlow(ReaderUiState(storyId, nowEpochSec = nowEpochSec()))
     private val events = Channel<ReaderEvent>(Channel.BUFFERED)
@@ -155,16 +165,13 @@ class ReaderViewModel(
         content.update { it.copy(storyFailed = false) }
         loadJob =
             viewModelScope.launch {
-                val story =
-                    stories.story(storyId)
-                        ?: library.savedStory(storyId)
-                        ?: stories.fetchStory(storyId).getOrNull()
+                val story = resolveStory()
                 if (story == null) {
                     content.update { it.copy(storyFailed = true) }
                     return@launch
                 }
                 stories.remember(story)
-                val reader = ReaderStory(story)
+                val reader = ReaderStory(story, sourceOf(story))
                 openedAt = nowMillis()
                 // A self post or a cached article is shown together with the story: no Loading state.
                 val instant = instantBody(reader)?.let(::readyBody)
@@ -181,12 +188,31 @@ class ReaderViewModel(
             }
     }
 
+    private suspend fun resolveStory(): Story? =
+        stories.story(storyId)
+            ?: if (content.value.isSiteStory) {
+                feedStories?.story(storyId) ?: library.savedStory(storyId)
+            } else {
+                library.savedStory(storyId) ?: stories.fetchStory(storyId).getOrNull()
+            }
+
+    private suspend fun sourceOf(story: Story): Source? =
+        if (story.isFeedStory) {
+            sourceSettings?.sources?.first()?.firstOrNull { it.id == story.sourceId }
+        } else {
+            null
+        }
+
     /** The body when it needs no network: a self post's text, or an article from the cache. */
     private suspend fun instantBody(reader: ReaderStory): Pair<ReaderBody.Ready, Int>? {
         val story = reader.story
         val textWords = Reading.wordCount(stripHtml(story.storyText))
-        val url = reader.originalUrl ?: return ReaderBody.Ready(storyHtml = story.storyText) to textWords
-        return articles.cached(url)?.let { articleBody(story, url, it, textWords) }
+        val url = reader.originalUrl
+        return when {
+            !reader.opensInReader -> ReaderBody.Ready(note = ReaderNote.BLOCKED) to 0
+            url == null -> ReaderBody.Ready(storyHtml = story.storyText) to textWords
+            else -> articles.cached(url)?.let { articleBody(story, url, it, textWords) }
+        }
     }
 
     private suspend fun loadBody(reader: ReaderStory) {
@@ -252,6 +278,8 @@ class ReaderViewModel(
                         library = container.libraryRepository,
                         articles = container.articleRepository,
                         learner = container.learnerStore,
+                        feedStories = container.feedStories,
+                        sourceSettings = container.sourceSettings,
                     )
                 }
             }

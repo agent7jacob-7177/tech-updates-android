@@ -301,7 +301,7 @@ class LibraryViewModelTest {
     @Test
     fun onOpen_remembersStoryAndRecordsOpen() =
         viewModel().test { vm, _ ->
-            vm.onOpen(story("1"))
+            vm.onOpen(story("1"), true)
             vm.onOpenComments(story("2"))
             assertEquals(setOf("1", "2"), source.remembered.keys)
             assertEquals(listOf(SignalKind.OPEN to "1"), learner.recorded)
@@ -312,7 +312,7 @@ class LibraryViewModelTest {
         val site = story("f:verge:1").copy(sourceId = "verge")
         library.save(site)
         viewModel().test { vm, events ->
-            vm.onOpen(site)
+            vm.onOpen(site, false)
             val event = events.awaitItem() as LibraryEvent.MarkedRead
             assertEquals(listOf(site.id to ReadHow.CONTINUE), library.readHows)
             assertTrue(library.later.value.isEmpty())
@@ -324,9 +324,20 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun openingAReadableFeedStory_keepsItForTheReader_andDoesNotMarkItRead() {
+        val site = story("f:lobsters:1").copy(sourceId = "lobsters")
+        viewModel().test { vm, events ->
+            vm.onOpen(site, true)
+            events.expectNoEvents()
+            assertEquals(site, source.story(site.id))
+            assertTrue(library.readHows.isEmpty())
+        }
+    }
+
+    @Test
     fun openingAHackerNewsStory_doesNotMarkItRead() =
         viewModel().test { vm, events ->
-            vm.onOpen(story("1"))
+            vm.onOpen(story("1"), true)
             events.expectNoEvents()
             assertTrue(library.readHows.isEmpty())
         }

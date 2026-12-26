@@ -92,6 +92,22 @@ class BackgroundSourcesTest {
         }
 
     @Test
+    fun oneRun_downloadsTheArticlesOfASiteThatOpensInTheReader() =
+        runBlocking {
+            val container = container()
+            StarterSources.makers.forEach { container.sourceSettings.setEnabled(it.id, false) }
+            val lobsters = StarterSources.all.single { it.id == "lobsters" }
+            val feed = FEED.replace(ARTICLE, "https://elsewhere.test/article")
+            feeds.responses[lobsters.feedUrl] =
+                FeedResponse.Fetched(lobsters.feedUrl, feed.encodeToByteArray(), "text/xml", FeedValidators())
+            container.sourceSettings.setEnabled(lobsters.id, true)
+
+            container.articlePrefetcher.run()
+
+            assertEquals(listOf("https://r.jina.ai/https://elsewhere.test/article"), articleRequests)
+        }
+
+    @Test
     fun withHackerNewsRemoved_aRunNeverAsksIt() =
         runBlocking {
             val container = container()
