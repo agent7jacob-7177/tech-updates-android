@@ -1,7 +1,7 @@
 # Regression suite: critical user journeys
 
-Twelve journeys through the app on Android and iOS. Run all of them before a release. Run the five
-**smoke** journeys (R1 to R5) on every build.
+Twelve journeys through the app on Android and iOS, and ten for Sources (S1 to S10). Run all of them before a
+release. Run the five **smoke** journeys (R1 to R5) on every build.
 
 The UI is shared Compose code (`shared/src/commonMain`), so the steps are the same on both platforms
 unless a platform note says otherwise.
@@ -33,20 +33,23 @@ unless a platform note says otherwise.
   "Read article" button (`discussion-open-article`). Panel tags: `discussion-panel`, `discussion-empty`,
   `discussion-header`, `discussion-title`, `discussion-share`, `discussion-close`; the thread keeps `comment-item-<n>`.
 - **Online** data is the live Hacker News (Algolia) API, the Jina reader (`r.jina.ai`) and DuckDuckGo
-  favicons. No account or API key. Live titles and counts change, so check behaviour, not exact text. The
+  favicons, plus the feeds of the maker's two blogs, followed on a fresh install. No account or API key. Live titles
+  and counts change, so check behaviour, not exact text. The
   reader can be rate limited; a "reader service is busy" note is correct behaviour, not a failed run.
 - **Fixtures** for automated runs: `FakeAppRule` (`app/src/androidTest`) and `NavigationTest`
   (`app/src/test`) run the real app on canned HTTP with an in-memory database.
 
 ## Running the regression flows
 
-All twelve journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r12-...`), one set
-for Android and iOS, plus three tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
-R6 to R12 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
-The Sources flows (`s1-...` to `s5-...`, `tablet-sources`) are described under [Sources](#sources-s1-to-s5).
+All journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r12-...` and `s1-...`
+to `s10-...`), one set for Android and iOS, plus five tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
+R6 to R12 and S1 to S10 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
+The Sources flows (`s1-...` to `s10-...`, `tablet-sources`) are described under [Sources](#sources-s1-to-s10).
+R3, R5, R7, `tablet-panel` and `tablet-sheet` count Hacker News rows by their place in Top, so they switch the maker's
+blogs off first (`subflows/hn-only.yaml`).
 On iOS the flows start the app with `-slowMessages true`, which keeps
 messages with an Undo button up for a minute: Maestro needs about 10 s to read the screen there, a message normally lasts 4 s.
-A full iOS run takes about an hour.
+A full iOS run of R1 to R12 took about an hour before the Sources flows were added.
 
 ```sh
 curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/bin/maestro, needs a JDK
@@ -58,7 +61,7 @@ curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/b
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ~/.maestro/bin/maestro test .maestro/ --include-tags smoke      # R1 to R5
-scripts/regression.sh android full                              # all twelve, one re-run per failure
+scripts/regression.sh android full                              # R1 to R12 and S1 to S10, one re-run per failure
 ~/.maestro/bin/maestro test .maestro/r3-save-and-mark-read.yaml  # one journey
 ```
 
@@ -108,8 +111,6 @@ If Maestro does not accept `booted`, pass the simulator's UDID (`xcrun simctl li
 ```sh
 scripts/regression.sh <android|ios> <smoke|full|tablet> [--device <id>]
 ```
-
-A full run takes about 10 minutes.
 
 Checks that a device is online (`adb devices` / `xcrun simctl list devices booted`), warms the Maestro driver
 up, runs `.maestro` filtered by the suite tag, re-runs each failed flow once on its own, and prints a
@@ -177,7 +178,9 @@ Test names are `Class.method` (`Class.*` means the whole class). "Screenshot" na
 6. Error state: fresh install, go offline, open the app. Go online and tap **Retry**.
 
 **Expected**
-- Skeleton rows, then ranked stories with title, source, points and comment count. No crash.
+- Skeleton rows, then stories: Hacker News ones with title, source, points and comment count, the maker's blog posts
+  among them under their blog's name. The "Sites" chip is the first chip. Rank numbers only while Hacker News alone is
+  listed. No crash.
 - Each tab shows its own list. The next page loads at the bottom without duplicate stories.
 - Refresh keeps the current rows visible while it loads.
 - News keeps the selected feed when you come back to it, and after a cold restart.
@@ -499,36 +502,53 @@ switch has no effect.
 - `ArticlePrefetcherTest.*`; `PrefetchWorkerTest.*`; `BackgroundFetchSchedulerTest.*`
 - Not covered: a real scheduled run on either platform; the iOS scheduler has no tests
 
-## Sources (S1 to S5)
+## Sources (S1 to S10)
 
-docs/SOURCES_PLAN.md. S1 to S3 and `tablet-sources` switch the maker's blogs off (`subflows/own-sites-off.yaml`) before
-adding the test feed. All are tagged `full`; `tablet-sources` is tagged `tablet`.
+docs/SOURCES_V2_PLAN.md (and docs/SOURCES_PLAN.md where it says nothing else). All are tagged `full`; `tablet-sources`
+is tagged `tablet`. Most switch Hacker News and the maker's blogs off, so that the test feed is in sight.
 
 | Flow | What it checks |
 |---|---|
-| `s1-switch-sites` | My sites tab on a fresh install (the maker's blogs are on by default), which the flow then switches off; a site off and on; Hacker News off, on and off in My sites (live) |
-| `s2-open-on-site` | A feed story opens its own page in the in-app browser, and is then under Library > Read |
-| `s3-add-rename-remove` | Add a website, rename it (chip and rows), remove it |
+| `s1-switch-sites` | No My sites tab; the test feed alone in Top; with nothing on, "No sites to show" and its button to Sources; the site and Hacker News on again, mixed in Top |
+| `s2-read-site-story` | A site's story opens in the reader without a comments button; offline after a cold restart from News and Library (Android); "Continue on" marks it read |
+| `s3-add-rename-remove` | Add a website, rename it (rows), remove it |
 | `s4-no-feed` | "No feed found" for `example.com`, with nothing to add |
 | `s5-hide-site` | Press and hold, hide a site (live), Show it again in Sources |
-| `tablet-sources` | The same menu and hiding in the wide window; a feed story clears the discussion panel |
+| `s6-remove-restore-hn` | Remove Hacker News: not in Top, Latest, This week or For you after a cold restart; the saved story keeps its discussion; add it again |
+| `s7-refused-site` | A feed whose pages the check counts as refused ("Add anyway", "Opens on its own site"), and The Verge: both open in the browser |
+| `s8-site-filter` | The "Sites" filter: one site, Hacker News alone, all; the pick holds across the tabs |
+| `s9-for-you-site` | A site's stories among the For you picks, before and after it has learned from three of them |
+| `s10-maker-blogs` | The newest post of each of the maker's blogs opens in the reader with its whole text (live) |
+| `tablet-sources` | The story menu and hiding in the wide window; the panel keeps its story under the "Sites" filter; a site's story opens full screen and clears the panel |
 
-- The website the flows add is `.maestro/feed/feed.xml`, read over https from this repository: the app takes no
-  other addresses, so there is no local server. `subflows/add-feed.yaml` pins the commit that wrote the file;
-  `-e FEED_URL=...` reads another copy. Change the address there when the file changes.
+- The websites the flows add are `.maestro/feed/feed.xml` and `refused.xml`, read over https from this repository: the
+  app takes no other addresses, so there is no local server. Their entries have no dates, so they count as new on the
+  day they are added. `subflows/add-feed.yaml` and `s7-refused-site.yaml` pin the commit that wrote them (`refused.xml`
+  pins `empty.txt` the same way); `-e FEED_URL=...` and `-e REFUSED_URL=...` read other copies. A feed's home page must
+  not be that of a followed site, or the app says it is already there.
+- The refusal is a page of ours with almost no text. The sites the plan measured as refused are not stable: on
+  2026-12-25 TechCrunch and Wired loaded and Tom's Hardware was blocked for a few minutes.
+- Android: the "Sites" sheet is a window of its own, where test ids (`news-source-<id>`) do not reach Maestro, so
+  `subflows/pick-site.yaml` picks by the row's name.
+- Android: the flows close the in-app browser with its own button; Back did not always leave it.
 - `scripts/regression.sh android` switches Chrome's first-run page off before the run (emulators only).
 - A second refresh sending `If-None-Match`, and a 304 keeping the stories, is not a flow: the app refreshes at
   most every 30 minutes. `ConditionalRefreshOkHttpTest` and `ConditionalRefreshDarwinTest` run the real engines
   against a server in the test process.
-- **iOS, closing the in-app browser:** `s2-open-on-site` and `tablet-sources` tap the tabs after closing it. With
+- **iOS, closing the in-app browser:** `s2-read-site-story` and `s7-refused-site` tap the tabs after closing it. With
   Safari's default transition the app reported its accessibility frames about 100 pt too far left afterwards (VoiceOver
   hit the wrong tab), so `PlatformActions.ios.kt` presents the browser over the app instead. Keep it that way.
+- **iOS:** iOS drops a tap made while a page is still moving, so keep `waitForAnimationToEnd` between a scroll and the
+  next tap. The Sources flows of this page have not run on iOS yet.
 
-**Upgrade check** (database 4 to 5, Android emulator): build `main` and the new branch on one machine, then
-`scripts/upgrade-check.sh main.apk new.apk --device <serial>`. It uninstalls the app, saves, reads and teaches
-with the old build (`scripts/upgrade/seed.yaml`), installs the new one over it, and compares Read later, Read and
-the learning tables row by row. iOS has no script: run the two flows by hand around `xcrun simctl install`, giving
-`verify.yaml` the saved and read titles as `-e LATER=... -e READ=...`.
+**Upgrade check** (Android emulator): build the old and the new branch on one machine, then
+`scripts/upgrade-check.sh old.apk new.apk --device <serial>`, once with `main` (database 4) and once with the last
+version 5 build (the parent of commit 8368236) as the old one. It uninstalls the app, saves, reads and teaches with the
+old build (`scripts/upgrade/seed.yaml`; on a version 5 build also a hidden site, Hacker News off, LWN on and the test
+feed, `seed-sources.yaml`), installs the new one over it, and compares Read later, Read, the learning tables and, from
+version 5, the stored sources and hidden sites row by row. The maker's blogs must be followed and on afterwards. iOS
+has no script: run the two flows by hand around `xcrun simctl install`, giving `verify.yaml` the saved and read titles
+as `-e LATER=... -e READ=...`.
 
 ## Automation gaps
 

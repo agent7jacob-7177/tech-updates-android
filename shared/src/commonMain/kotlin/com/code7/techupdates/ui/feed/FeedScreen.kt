@@ -279,7 +279,8 @@ private fun StoryList(
         val listState = rememberLazyListState()
         KeepPickedRowVisible(listState)
         // A refresh can bring rows that belong above the ones shown first.
-        StayAtStart(listState, content.cards.firstOrNull()?.story?.id)
+        val firstStory = content.cards.firstOrNull()?.story
+        StayAtStart(listState, firstStory?.id)
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
