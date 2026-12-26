@@ -317,15 +317,15 @@ class FeedStoryRepositoryTest {
         }
 
     @Test
-    fun hackerNewsStartsOff_andTheUsersChoiceIsKept() =
+    fun hackerNewsStartsOn_andTheUsersChoiceIsKept() =
         runBlocking {
             frontPage.stories = listOf(Story("1", "front", null, "pg", 1, 0, Times.START, null))
             on(verge)
             serve(verge, entry("v1"))
             repo.refresh()
 
-            assertEquals(listOf("v1"), titles())
-            assertEquals(0, frontPage.loads)
+            assertEquals(listOf("front", "v1"), titles())
+            assertEquals(1, frontPage.loads)
 
             suspend fun hnIsOn() =
                 repository()
@@ -333,10 +333,10 @@ class FeedStoryRepositoryTest {
                     .first()
                     .first { it.id == Source.HN_ID }
                     .enabled
-            on(Source.HackerNews)
             assertTrue(hnIsOn())
             repo.setEnabled(Source.HN_ID, false)
             assertFalse(hnIsOn())
+            assertEquals(listOf("v1"), titles())
         }
 
     @Test
@@ -437,6 +437,9 @@ class FeedStoryRepositoryTest {
 
             assertNull(db.sourceDao().get(custom.id))
             assertTrue(db.feedItemDao().forSource(custom.id).isEmpty())
+            repo.remove(verge.id)
+            assertEquals(emptyList<String>(), titles())
+            assertTrue(db.feedItemDao().forSource(verge.id).isEmpty())
         }
 
     @Test
@@ -518,7 +521,7 @@ class FeedStoryRepositoryTest {
             val all = repo.sources.first()
 
             assertEquals(listOf("hn") + StarterSources.all.map { it.id } + custom.id + "c-2", all.map { it.id })
-            assertEquals(listOf("lwn", custom.id, "c-2"), all.filter { it.enabled }.map { it.id })
+            assertEquals(listOf("hn", "lwn", custom.id, "c-2"), all.filter { it.enabled }.map { it.id })
             assertNotNull(db.sourceDao().get("lwn"))
         }
 
@@ -549,7 +552,7 @@ class FeedStoryRepositoryTest {
         }
 
     @Test
-    fun onlyAddedSitesCanBeRenamedOrRemoved_andRemovingDropsTheirStories() =
+    fun onlyAddedSitesCanBeRenamed_andRemovingDropsTheSitesStories() =
         runBlocking {
             on(verge)
             repo.add(custom)
@@ -559,7 +562,6 @@ class FeedStoryRepositoryTest {
 
             repo.rename(verge.id, "Other")
             repo.rename(custom.id, "  ")
-            repo.remove(verge.id)
             repo.setEnabled("unknown", true)
             assertEquals(
                 "The Verge",

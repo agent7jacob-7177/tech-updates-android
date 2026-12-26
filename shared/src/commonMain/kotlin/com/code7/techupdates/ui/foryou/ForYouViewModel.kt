@@ -20,7 +20,7 @@ import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.forYouRequests
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.recommender.Ranked
 import com.code7.techupdates.recommender.Ranking
 import com.code7.techupdates.ui.feed.byId
@@ -275,15 +275,15 @@ private suspend fun List<Story>.withFeedStories(
             ?.stories
             ?.first()
             .orEmpty()
-            .filter { it.opensOnSite && it.createdAtEpochSec >= since }
+            .filter { it.isFeedStory && it.createdAtEpochSec >= since }
     if (feeds.isEmpty()) return this
     val listed = mapNotNullTo(HashSet()) { story -> story.url?.let(::addressKey) }
     return this + feeds.filterNot { story -> story.url?.let(::addressKey) in listed }
 }
 
-private val Story.isHackerNews: Boolean get() = !opensOnSite
+private val Story.isHackerNews: Boolean get() = !isFeedStory
 
-private val Story.rankingPoints: Int get() = if (opensOnSite) Source.FEED_NEUTRAL_POINTS else points
+private val Story.rankingPoints: Int get() = if (isFeedStory) Source.FEED_NEUTRAL_POINTS else points
 
 private fun Story.matches(filter: ForYouFilter): Boolean {
     val topic = Topic.byId(filter.topicId)?.match

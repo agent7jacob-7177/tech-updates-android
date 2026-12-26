@@ -10,6 +10,7 @@ import com.code7.techupdates.data.LibraryRepository
 import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadStory
 import com.code7.techupdates.data.RoomLearnerStore
+import com.code7.techupdates.data.RoomSourceSettings
 import com.code7.techupdates.data.SavedStory
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.feedStoryId
@@ -59,7 +60,7 @@ class MigrationTest {
                 assertEquals("Story 1", saved?.story?.title)
                 app.articleDao().upsert(ArticleEntity("https://example.com/1", "Hello", 5, 5))
                 assertEquals("Hello", app.articleDao().fresh("https://example.com/1", 0)?.markdown)
-                assertEquals(5, app.openHelper.readableDatabase.version)
+                assertEquals(6, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
@@ -94,21 +95,21 @@ class MigrationTest {
                 app.moderationDao().block(BlockedAuthorEntity("pg", 2))
                 assertEquals(listOf(42L), app.moderationDao().hiddenIds().first())
                 assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
-                assertEquals(5, app.openHelper.readableDatabase.version)
+                assertEquals(6, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
 
     @Test
-    fun migrate1To5_runsAllMigrations() =
+    fun migrate1To6_runsAllMigrations() =
         runTest {
             createFromSchema(version = 1).close()
             val app = openCurrent()
             try {
                 app.moderationDao().block(BlockedAuthorEntity("pg", 2))
                 assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
-                assertEquals(5, app.openHelper.readableDatabase.version)
+                assertEquals(6, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
@@ -137,14 +138,14 @@ class MigrationTest {
                 )
                 assertNull(app.articleImageDao().get("https://example.com/b")?.imageUrl)
                 assertEquals(2, app.articleImageDao().count())
-                assertEquals(5, app.openHelper.readableDatabase.version)
+                assertEquals(6, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
 
     @Test
-    fun migrate4To5_keepsReadLaterHistoryAndLearning() =
+    fun migrate4To6_keepsReadLaterHistoryAndLearning() =
         runTest {
             createFromSchema(version = 4).use { db -> db.fillVersion4() }
 
@@ -173,14 +174,14 @@ class MigrationTest {
                 assertEquals(emptyList<SourceEntity>(), app.sourceDao().observeAll().first())
                 assertEquals(emptyList<FeedItemEntity>(), app.feedItemDao().observeAll().first())
                 assertEquals(emptyList<HiddenSiteEntity>(), app.hiddenSiteDao().observeAll().first())
-                assertEquals(5, app.openHelper.readableDatabase.version)
+                assertEquals(6, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
 
     @Test
-    fun migrate4To5_storesFeedStoriesWithTheirSource() =
+    fun migrate4To6_storesFeedStoriesWithTheirSource() =
         runTest {
             createFromSchema(version = 4).use { db -> db.fillVersion4() }
 
@@ -199,6 +200,58 @@ class MigrationTest {
                         ?.story
                         ?.sourceId,
                 )
+            } finally {
+                app.close()
+            }
+        }
+
+    @Test
+    fun migrate5To6_keepsSourcesAndTheUsersChoices() =
+        runTest {
+            createFromSchema(version = 5).use { db ->
+                val columns = "id, name, site_url, feed_url, kind, enabled, added_at, etag"
+                db.execSQL(
+                    "INSERT INTO sources ($columns) VALUES " +
+                        "('hn', 'Hacker News', 'https://news.ycombinator.com', '', 'HN', 0, 1, NULL), " +
+                        "('lwn', 'LWN', 'https://lwn.net', 'https://lwn.net/headlines/rss', 'STARTER', 1, 2, 'v1'), " +
+                        "('nasa', 'NASA', 'https://www.nasa.gov', 'https://www.nasa.gov/feed/', " +
+                        "'STARTER', 0, 3, NULL), " +
+                        "('c-1', 'Mine', 'https://example.com', 'https://example.com/feed', 'CUSTOM', 1, 4, NULL)",
+                )
+                db.execSQL(
+                    "INSERT INTO feed_items (story_id, source_id, title, url, author, published_at) " +
+                        "VALUES ('f:lwn:1', 'lwn', 'Story', 'https://lwn.net/1', '', 5)",
+                )
+                db.execSQL("INSERT INTO hidden_sites (domain, hidden_at) VALUES ('example.org', 6)")
+            }
+
+            val app = openCurrent()
+            try {
+                val rows = app.sourceDao().all()
+                assertEquals(listOf("hn", "lwn", "nasa", "c-1"), rows.map { it.id })
+                assertEquals(listOf(false, false, false, false), rows.map { it.removed })
+                assertEquals(listOf(null, null, null, null), rows.map { it.readsInApp })
+                assertEquals("v1", rows[1].etag)
+                assertEquals("Story", app.feedItemDao().get("f:lwn:1")?.title)
+                assertEquals(
+                    listOf("example.org"),
+                    app
+                        .hiddenSiteDao()
+                        .observeAll()
+                        .first()
+                        .map { it.domain },
+                )
+
+                // What the app makes of them: the stored choices hold, the other starters are only suggested.
+                val settings = RoomSourceSettings(app) { 100 }
+                val followed = settings.followed.first()
+                assertEquals(listOf("hn", "lwn", "nasa", "c-1"), followed.map { it.id })
+                assertEquals(listOf(false, true, false, true), followed.map { it.enabled })
+                assertEquals(
+                    listOf("verge", "lobsters", "eff", "conversation"),
+                    settings.suggested.first().map { it.id },
+                )
+                assertEquals(6, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }

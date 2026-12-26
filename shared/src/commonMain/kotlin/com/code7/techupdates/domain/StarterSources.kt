@@ -1,11 +1,11 @@
 package com.code7.techupdates.domain
 
-/** The starter set offered in Sources (docs/SOURCES_PLAN.md), all off until the user switches them on. */
+/** The starter set offered in Sources (docs/SOURCES_PLAN.md), suggested until the user follows them. */
 object StarterSources {
     val all: List<Source> =
         listOf(
             starter(
-                "verge",
+                Source.VERGE_ID,
                 "The Verge",
                 "https://www.theverge.com",
                 "https://www.theverge.com/rss/index.xml",

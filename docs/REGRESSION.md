@@ -505,7 +505,7 @@ docs/SOURCES_PLAN.md. All are tagged `full`; `tablet-sources` is tagged `tablet`
 
 | Flow | What it checks |
 |---|---|
-| `s1-switch-sites` | No My sites tab on a fresh install; a site off and on; Hacker News on and off in My sites (live) |
+| `s1-switch-sites` | No My sites tab on a fresh install (Hacker News is on by default); a site off and on; Hacker News off, on and off in My sites (live) |
 | `s2-open-on-site` | A feed story opens its own page in the in-app browser, and is then under Library > Read |
 | `s3-add-rename-remove` | Add a website, rename it (chip and rows), remove it |
 | `s4-no-feed` | "No feed found" for `agent7jacob.com`, with nothing to add |

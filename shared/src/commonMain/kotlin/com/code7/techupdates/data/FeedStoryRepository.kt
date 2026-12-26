@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -127,7 +128,7 @@ class FeedStoryRepository private constructor(
 
     override suspend fun refresh(force: Boolean): Result<Unit> =
         withContext(dispatcher) {
-            val on = settings.current().filter { it.enabled }
+            val on = settings.sources.first().filter { it.enabled }
             if (!on.showsMySites()) return@withContext Result.success(Unit)
             val outcomes =
                 coroutineScope {

@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.domainOf
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.domain.safeUrl
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_bookmark
@@ -81,7 +81,7 @@ private fun StoryMenu(
     onHideSite: (String) -> Unit,
 ) {
     val story = card.story
-    val site = if (story.opensOnSite) "" else domainOf(story.url)
+    val site = if (story.isFeedStory) "" else domainOf(story.url)
     val platform = rememberPlatformActions()
     val chooser = stringResource(Res.string.reader_share_chooser)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(true)) {

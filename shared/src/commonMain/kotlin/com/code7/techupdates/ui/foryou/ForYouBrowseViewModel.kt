@@ -15,7 +15,7 @@ import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.ui.feed.FeedEvent
 import com.code7.techupdates.ui.feed.FeedViewModel
 import kotlinx.coroutines.FlowPreview
@@ -100,7 +100,7 @@ class ForYouBrowseViewModel(
     fun onOpen(story: Story) {
         viewModelScope.launch {
             learner.record(SignalKind.OPEN, story)
-            if (story.opensOnSite) {
+            if (story.opensOnSiteUntilV3) {
                 library.markRead(story, ReadHow.CONTINUE)?.let { events.send(FeedEvent.MarkedRead(it)) }
             }
         }

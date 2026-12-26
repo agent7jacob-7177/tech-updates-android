@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.code7.techupdates.data.ReadReceipt
-import com.code7.techupdates.domain.opensOnSite
+import com.code7.techupdates.domain.opensOnSiteUntilV3
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.feed_all_read_subtitle
@@ -98,7 +98,7 @@ fun FeedRoute(
                 onLoadMore = viewModel::loadMore,
                 onCardShown = viewModel::onCardShown,
                 onOpen = { story ->
-                    if (story.opensOnSite) {
+                    if (story.opensOnSiteUntilV3) {
                         currentPanel?.onClear?.invoke()
                         viewModel.onOpen(story)
                         story.url?.let(platform::openInBrowser)

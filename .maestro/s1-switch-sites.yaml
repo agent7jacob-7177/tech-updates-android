@@ -10,6 +10,9 @@ tags:
 
 - runFlow: subflows/open-sources.yaml
 - runFlow: subflows/add-feed.yaml
+# Hacker News starts on; off, so that its live front page does not push the test feed out of sight.
+- tapOn:
+    id: "source-hn"
 - takeScreenshot: s1-sources
 
 # Off: the tab goes. On again: it is back.
@@ -25,7 +28,7 @@ tags:
 - runFlow: subflows/open-my-sites.yaml
 - assertVisible: ".*Paper lighthouse learns to blink twice.*"
 - assertVisible: ".*Teapot compiler reaches version nine.*"
-# Hacker News starts off there.
+# Hacker News is switched off.
 - assertNotVisible:
     id: "news-source-hn"
 - takeScreenshot: s1-my-sites

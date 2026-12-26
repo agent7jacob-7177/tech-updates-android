@@ -13,6 +13,9 @@ onFlowComplete:
 - runFlow: subflows/hide-and-show.yaml
 
 - runFlow: subflows/open-sources.yaml
+# Hacker News starts on; off, so that its live front page does not push the test feed out of sight.
+- tapOn:
+    id: "source-hn"
 - runFlow: subflows/add-feed.yaml
 - takeScreenshot: tablet-sources
 - runFlow: subflows/sources-to-news.yaml
