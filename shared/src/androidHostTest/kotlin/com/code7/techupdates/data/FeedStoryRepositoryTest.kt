@@ -32,6 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -105,6 +106,9 @@ class FeedStoryRepositoryTest {
             enabled = true,
         )
 
+    /** The maker's blogs are on by default; off here, so that each test has only the sources it names. */
+    @Before fun makersOff() = runBlocking { StarterSources.makers.forEach { repo.setEnabled(it.id, false) } }
+
     @After fun tearDown() = db.close()
 
     private fun repository(
@@ -167,6 +171,28 @@ class FeedStoryRepositoryTest {
             assertEquals(SourceStatus(now, failing = false), status(verge))
             assertEquals(SourceStatus(Times.START, failing = true), status(lobsters))
             assertEquals(SourceStatus(now, failing = false), status(lwn))
+        }
+
+    @Test
+    fun onAFreshInstall_theMakersBlogsAreFetchedWithoutBeingTouched() =
+        runBlocking {
+            // Undo the setup: no rows at all.
+            db.clearAllTables()
+            val (notes, news) = StarterSources.makers
+            serve(notes, entry("n1", Times.START - 10))
+            serve(news, entry("a1", Times.START - 20))
+
+            assertTrue(repo.refresh().isSuccess)
+
+            assertEquals(listOf("n1", "a1"), titles())
+            assertEquals(SourceStatus(Times.START, failing = false), status(notes))
+            assertEquals(0, asked(verge))
+
+            repo.remove(news.id)
+            now += Times.HALF_HOUR
+            repo.refresh()
+            assertEquals(listOf("n1"), titles())
+            assertEquals(1, asked(news))
         }
 
     @Test
@@ -520,7 +546,13 @@ class FeedStoryRepositoryTest {
 
             val all = repo.sources.first()
 
-            assertEquals(listOf("hn") + StarterSources.all.map { it.id } + custom.id + "c-2", all.map { it.id })
+            assertEquals(
+                listOf("hn") +
+                    (StarterSources.makers + StarterSources.all).map {
+                        it.id
+                    } + custom.id + "c-2",
+                all.map { it.id },
+            )
             assertEquals(listOf("hn", "lwn", custom.id, "c-2"), all.filter { it.enabled }.map { it.id })
             assertNotNull(db.sourceDao().get("lwn"))
         }

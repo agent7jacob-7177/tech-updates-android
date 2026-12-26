@@ -1,0 +1,8 @@
+# On the Sources screen: switches off the maker's blogs, on by default, so that their live stories do not push the
+# test feed out of sight.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "source-jacobbennyjohn"
+- tapOn:
+    id: "source-agent7"

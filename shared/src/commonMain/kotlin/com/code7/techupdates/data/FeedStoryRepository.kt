@@ -204,7 +204,7 @@ class FeedStoryRepository private constructor(
         source: Source,
         force: Boolean,
     ): Boolean? {
-        val row = sourceDao.get(source.id)
+        val row = settings.storedRow(source.id)
         val started = nowEpochSec()
         if (row == null || !row.enabled || !row.isDue(started, force)) return null
         // Without stored stories a 304 would leave the source empty.

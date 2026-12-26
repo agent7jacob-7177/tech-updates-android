@@ -245,8 +245,12 @@ class MigrationTest {
                 // What the app makes of them: the stored choices hold, the other starters are only suggested.
                 val settings = RoomSourceSettings(app) { 100 }
                 val followed = settings.followed.first()
-                assertEquals(listOf("hn", "lwn", "nasa", "c-1"), followed.map { it.id })
-                assertEquals(listOf(false, true, false, true), followed.map { it.enabled })
+                // The maker's blogs arrive once, switched on.
+                assertEquals(
+                    listOf("hn", "jacobbennyjohn", "agent7", "lwn", "nasa", "c-1"),
+                    followed.map { it.id },
+                )
+                assertEquals(listOf(false, true, true, true, false, true), followed.map { it.enabled })
                 assertEquals(
                     listOf("verge", "lobsters", "eff", "conversation"),
                     settings.suggested.first().map { it.id },

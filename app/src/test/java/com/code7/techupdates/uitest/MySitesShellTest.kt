@@ -23,6 +23,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.TechUpdatesApp
 import com.code7.techupdates.androidAppContainer
+import com.code7.techupdates.data.FakeFeedFetcher
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.local.AppDatabase
@@ -92,6 +93,12 @@ abstract class MySitesShell(
             database.sourceDao().upsert(
                 SourceEntity(hn.id, hn.name, hn.siteUrl, hn.feedUrl, hn.kind.name, enabled = true, addedAt = now),
             )
+            // The maker's blogs start on; this user has switched them off.
+            StarterSources.makers.forEach {
+                database.sourceDao().upsert(
+                    SourceEntity(it.id, it.name, it.siteUrl, it.feedUrl, it.kind.name, enabled = false, addedAt = now),
+                )
+            }
             // Just fetched, so no refresh goes to the network.
             database.sourceDao().upsert(
                 SourceEntity(
@@ -119,6 +126,7 @@ abstract class MySitesShell(
                 createDatabase = { database },
                 createSettingsDataStore = { InMemoryPreferences() },
                 createPageSnapshots = { PageSnapshots.None },
+                createFeedApi = { FakeFeedFetcher() },
                 createPrefetchScheduler = { PrefetchScheduler {} },
             )
     }

@@ -24,6 +24,8 @@ import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.icon_back
+import com.code7.techupdates.resources.sources_about_maker_news
+import com.code7.techupdates.resources.sources_about_maker_notes
 import com.code7.techupdates.resources.sources_add
 import com.code7.techupdates.resources.sources_failing_never
 import com.code7.techupdates.resources.sources_failing_since
@@ -104,6 +106,16 @@ class SourcesScreenTest {
         text(Res.string.sources_hn_alone).assertExists()
         source("hn").assertIsOn()
         StarterSources.all.forEach { source(it.id).assertIsOff() }
+    }
+
+    @Test
+    fun theMakersBlogs_sayWhoseTheyAre_andStartOn() {
+        settings.sources.value = listOf(Source.HackerNews) + StarterSources.makers + StarterSources.all
+        launch()
+        source("jacobbennyjohn").assertIsOn()
+        source("agent7").assertIsOn()
+        text(Res.string.sources_about_maker_notes).assertExists()
+        text(Res.string.sources_about_maker_news).assertExists()
     }
 
     @Test

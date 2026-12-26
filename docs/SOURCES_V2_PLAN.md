@@ -11,6 +11,16 @@ on `main`, until he names the release. Where this page and `docs/SOURCES_PLAN.md
 4. The learning covers added sites and their stories.
 5. When a site does not let the app load its stories, the user is told while adding it.
 
+## The maker's blogs (Jacob, 2026-12-25)
+- Two bundled sources: "Jacob Benny John" (jacobbennyjohn.com) and "Agent 7" (agent7jacob.com), each with the Atom
+  feed `/blog/feed.xml` (full text). Their stories open in the reader, by the rules below.
+- Followed and on for a fresh install, next to Hacker News; the other starters stay suggested. Each can be switched
+  off, removed and restored like every source; a removed one never comes back by itself after an update.
+- An existing install gets each once, switched on; every stored choice is kept. A user who had already added one of
+  them as their own website keeps only theirs, and removing it does not bring up the bundled one.
+- Their descriptions in Sources say whose they are: "Notes from the maker of this app" and "News from the maker of
+  this app".
+
 ## Rules
 - **Hacker News is one source among the others.** On for a fresh install, so the app is never empty at first. It can be
   switched off or removed; then no list, For you search or background download asks Hacker News for stories. Saved and

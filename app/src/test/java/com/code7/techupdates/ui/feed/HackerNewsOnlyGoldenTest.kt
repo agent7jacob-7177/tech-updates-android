@@ -13,6 +13,7 @@ import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedType
+import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.hackerNewsOn
 import io.ktor.client.engine.mock.MockEngine
@@ -97,6 +98,8 @@ class HackerNewsOnlyGoldenTest {
                 )
             val fetcher = FakeFeedFetcher()
             feeds = FeedStoryRepository(database, fetcher, gated, nowEpochSec = { NOW })
+            // The maker's blogs are on by default.
+            StarterSources.makers.forEach { feeds.setEnabled(it.id, false) }
             val vm =
                 FeedViewModel(
                     gated,

@@ -1,6 +1,7 @@
 package com.code7.techupdates.data
 
 import com.code7.techupdates.data.local.AppDatabase
+import com.code7.techupdates.data.local.SourceDao
 import com.code7.techupdates.data.local.SourceEntity
 import com.code7.techupdates.data.local.inTransaction
 import com.code7.techupdates.domain.Source
@@ -71,7 +72,7 @@ internal class RoomSourceSettings(
 
                 else -> {
                     val added = source.copy(name = cappedName(source.name), kind = SourceKind.CUSTOM, enabled = true)
-                    dao.upsert(added.toRow())
+                    dao.upsert(added.toRow(nowEpochSec()))
                     AddSourceResult.ADDED
                 }
             }
@@ -81,7 +82,7 @@ internal class RoomSourceSettings(
         sourceId: String,
         name: String,
     ) = database.inTransaction {
-        val row = customRow(sourceId)
+        val row = dao.get(sourceId)?.takeIf { it.kind == SourceKind.CUSTOM.name }
         if (row != null && name.isNotBlank()) dao.upsert(row.copy(name = cappedName(name.trim()).trim()))
     }
 
@@ -90,6 +91,7 @@ internal class RoomSourceSettings(
             val row = rowOf(sourceId) ?: return@inTransaction
             if (row.kind == SourceKind.CUSTOM.name) {
                 dao.delete(sourceId)
+                dao.removeBundledTwin(row.feedUrl, nowEpochSec())
             } else {
                 // The row stays to say so. A `Retry-After` still counts if the source is restored.
                 dao.upsert(
@@ -106,10 +108,24 @@ internal class RoomSourceSettings(
             database.feedItemDao().deleteForSource(sourceId)
         }
 
+    /**
+     * The row of [sourceId], stored first if a bundled source has none yet: a fetch keeps its times and
+     * `Retry-After` there. Null for an unknown id.
+     */
+    suspend fun storedRow(sourceId: String): SourceEntity? =
+        database.inTransaction {
+            dao.get(sourceId) ?: rowOf(sourceId)?.also { dao.upsert(it) }
+        }
+
     /** The stored row, or for a bundled source without one the row that says the same as none. */
     private suspend fun rowOf(sourceId: String): SourceEntity? =
         dao.get(sourceId)
-            ?: catalogue.firstOrNull { it.id == sourceId }?.let { it.toRow().copy(removed = it.removedWithoutRow) }
+            ?: catalogue.firstOrNull { it.id == sourceId }?.let {
+                it
+                    .toRow(
+                        nowEpochSec(),
+                    ).copy(removed = it.removedWithoutRow)
+            }
 
     private fun bySubscription(followed: Boolean): Flow<List<Source>> =
         dao
@@ -121,33 +137,36 @@ internal class RoomSourceSettings(
                     removed != followed
                 }
             }.distinctUntilChanged()
-
-    private suspend fun customRow(sourceId: String): SourceEntity? =
-        dao.get(sourceId)?.takeIf { it.kind == SourceKind.CUSTOM.name }
-
-    private fun Source.toRow() =
-        SourceEntity(
-            id,
-            name,
-            siteUrl,
-            feedUrl,
-            kind.name,
-            enabled,
-            addedAt = nowEpochSec(),
-            readsInApp = readsInApp,
-        )
 }
 
-private val catalogue = listOf(Source.HackerNews) + StarterSources.all
+private fun Source.toRow(addedAt: Long) =
+    SourceEntity(id, name, siteUrl, feedUrl, kind.name, enabled, addedAt = addedAt, readsInApp = readsInApp)
 
-/** Without a row Hacker News is followed and a starter only suggested. */
-private val Source.removedWithoutRow: Boolean get() = kind == SourceKind.STARTER
+/**
+ * The user had added a followed-by-default site themselves, which stood in for the bundled one. Removing it must
+ * not bring the bundled one up.
+ */
+private suspend fun SourceDao.removeBundledTwin(
+    feedUrl: String,
+    now: Long,
+) {
+    val twin = StarterSources.makers.firstOrNull { addressKey(it.feedUrl) == addressKey(feedUrl) } ?: return
+    if (get(twin.id) == null) upsert(twin.toRow(now).copy(enabled = false, removed = true))
+}
+
+private val catalogue = listOf(Source.HackerNews) + StarterSources.makers + StarterSources.all
+
+/** Without a row a source that is on by default is followed, and any other starter only suggested. */
+private val Source.removedWithoutRow: Boolean get() = kind == SourceKind.STARTER && !enabled
 
 private fun sourcesOf(rows: List<SourceEntity>): List<Source> {
     val byId = rows.associateBy { it.id }
+    val own = rows.filter { it.kind == SourceKind.CUSTOM.name }.map { addressKey(it.feedUrl) }.toSet()
     val bundled =
-        catalogue.map {
+        catalogue.mapNotNull {
             val row = byId[it.id]
+            // A site the user added themselves is not listed, or switched on, a second time.
+            if (row == null && it in StarterSources.makers && addressKey(it.feedUrl) in own) return@mapNotNull null
             it.copy(enabled = row?.enabled ?: it.enabled, readsInApp = row?.readsInApp)
         }
     val added =

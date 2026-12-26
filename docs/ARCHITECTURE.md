@@ -140,12 +140,18 @@ are done; hiding a site (S8) is described below as planned.
   `isHackerNews(storyId)` (digits only), `feedStoryId(sourceId, guidOrLink)` = `f:<sourceId>:<16 hex>`,
   `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
   so it never changes.
-- `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off.
+- `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off; `StarterSources.makers`: the maker's blogs
+  (`jacobbennyjohn`, `agent7`; kind STARTER), on.
+- **The maker's blogs** (task 2624): without a row they are followed and on, so a fresh install and an update both
+  show them once, with no migration; `remove` leaves a row with `removed`, which keeps them away. `FeedStoryRepository`
+  stores the row of a bundled source before its first fetch. A CUSTOM row with the same feed address (`addressKey`)
+  stands in for the bundled one while that has no row, and removing it stores the bundled one as removed. So a fresh
+  install has My sites, and refreshes these two feeds there and in the background run.
 - **Hacker News starts on** (v2, replacing task 2564), the starters off. A `sources` row overrides the default, so a
   stored choice is kept. With none on, the Settings row says "Choose sites to follow". The Hacker News row in Sources
   says whether its front page is mixed into My sites, waits for another site, or is off.
-- **Followed and suggested** (v2): bundled means Hacker News and the starters. A bundled source without a row is
-  followed if it is Hacker News and suggested if it is a starter. So a starter the user switched on, or on and off
+- **Followed and suggested** (v2): bundled means Hacker News, the maker's blogs and the starters. A bundled source
+  without a row is followed if it is on by default (Hacker News, the maker's blogs) and suggested otherwise. So a starter the user switched on, or on and off
   again, stays followed. `remove` works for every source (a bundled one keeps its row with `removed`), `restore`
   brings a bundled one back, switched on. Added sites are always followed.
 - **Opens in the reader** (v2), one rule: `Story.opensInReader(source)`; `Source.storiesOpenInReader` is the same for
@@ -248,7 +254,7 @@ and dates, but:
 Repository side, `data/Sources.kt`:
 ```kotlin
 interface SourceSettings {
-    val sources: Flow<List<Source>>                 // every one: HN, starters in catalogue order, added oldest first
+    val sources: Flow<List<Source>>                 // every one: HN, maker's blogs, starters in catalogue order, added oldest first
     val followed: Flow<List<Source>>                // on or off; same order
     val suggested: Flow<List<Source>>               // bundled and not followed; fresh install: the six starters
     val statuses: Flow<Map<String, SourceStatus>>   // SourceStatus(lastSuccessAtEpochSec: Long?, failing: Boolean)
@@ -316,7 +322,7 @@ sources is off it, and a build of `main` (version 4) does not open a version 5 d
 | `feed_items` | `FeedItemEntity` | `story_id`, `source_id` (indexed), `title`, `url`, `author`, `published_at` |
 | `hidden_sites` | `HiddenSiteEntity` | `domain`, `hidden_at` |
 
-Times are epoch seconds. A starter has a row only once it was switched, removed or checked; its name and URLs come from the
+Times are epoch seconds. A starter has a row only once it was switched, removed or checked (a maker's blog also once fetched); its name and URLs come from the
 catalogue. Hacker News may have a row for `enabled`.
 
 ```kotlin

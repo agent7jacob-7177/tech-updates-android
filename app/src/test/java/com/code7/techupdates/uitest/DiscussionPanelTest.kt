@@ -49,6 +49,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.TechUpdatesApp
 import com.code7.techupdates.androidAppContainer
+import com.code7.techupdates.data.FakeFeedFetcher
 import com.code7.techupdates.data.PageSnapshots
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.local.AppDatabase
@@ -118,6 +119,7 @@ class DiscussionPanelTest {
                 createDatabase = { database },
                 createSettingsDataStore = { InMemoryPreferences() },
                 createPageSnapshots = { PageSnapshots.None },
+                createFeedApi = { FakeFeedFetcher() },
                 createPrefetchScheduler = { PrefetchScheduler {} },
             )
     }

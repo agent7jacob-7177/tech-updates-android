@@ -44,6 +44,14 @@ class SourceTest {
     }
 
     @Test
+    fun makersBlogs_areOnAndOpenInTheReader() {
+        val makers = StarterSources.makers
+        assertEquals(listOf("Jacob Benny John", "Agent 7"), makers.map { it.name })
+        assertTrue(makers.all { it.enabled && it.kind == SourceKind.STARTER && it.storiesOpenInReader })
+        assertTrue(makers.all { it.feedUrl == it.siteUrl + "/blog/feed.xml" })
+    }
+
+    @Test
     fun mySites_needsAnotherSourceOn() {
         val atFirst = listOf(Source.HackerNews) + StarterSources.all
         assertFalse(atFirst.showsMySites())

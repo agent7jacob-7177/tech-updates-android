@@ -30,6 +30,43 @@ private fun item(body: String) = assertNotNull(parse(rss(body))).entries.single(
 private const val NOON = 1798203600L
 
 class FeedParserTest {
+    /** The shape of the maker's blogs: a feed-level author and full text as escaped HTML. Made-up content. */
+    @Test
+    fun fullTextAtomBlog() {
+        val xml =
+            """<?xml version="1.0" encoding="utf-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <title>Made-up Blog: notes</title>
+              <link href="https://example.org/blog/"/>
+              <link rel="self" href="https://example.org/blog/feed.xml"/>
+              <id>https://example.org/blog/</id>
+              <updated>2026-12-25T13:00:00Z</updated>
+              <author><name>A. Writer</name></author>
+              <entry>
+                <title>A made-up post (with brackets)</title>
+                <link href="https://example.org/blog/made-up/"/>
+                <id>https://example.org/blog/made-up/</id>
+                <published>2026-12-25T13:00:00Z</published>
+                <updated>2026-12-25T13:00:00Z</updated>
+                <content type="html">&lt;p&gt;Placeholder text &amp;ldquo;quoted&amp;rdquo;.&lt;/p&gt;</content>
+              </entry>
+            </feed>"""
+        val feed = assertNotNull(parse(xml))
+        assertEquals("Made-up Blog: notes", feed.title)
+        assertEquals(
+            listOf(
+                FeedEntry(
+                    guid = "https://example.org/blog/made-up/",
+                    title = "A made-up post (with brackets)",
+                    link = "https://example.org/blog/made-up/",
+                    author = "A. Writer",
+                    publishedAtEpochSec = NOON,
+                ),
+            ),
+            feed.entries,
+        )
+    }
+
     @Test
     fun theVerge() {
         val feed = assertNotNull(parse(StarterFeedFixtures.VERGE))
