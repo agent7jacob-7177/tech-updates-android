@@ -550,6 +550,20 @@ version 5, the stored sources and hidden sites row by row. The maker's blogs mus
 has no script: run the two flows by hand around `xcrun simctl install`, giving `verify.yaml` the saved and read titles
 as `-e LATER=... -e READ=...`.
 
+### Sources v2 run, 2026-12-25 (task 2622)
+
+Branch `sources-t2622` with `sources` at 2d7be6e, debug build, emulators on Linux (API 35 phone `tu_api35`, tablet
+`tu_tablet35`).
+
+| What | Result |
+|---|---|
+| R1 to R12, phone | 12 of 12 passed |
+| S1 to S10, phone | 10 of 10 passed |
+| Tablet flows | 5 of 5 passed |
+| Upgrade from `main` (database 4 to 6) | passed |
+| Upgrade from version 5 (5 to 6) | passed |
+| iPhone, iPad | not run |
+
 ## Automation gaps
 
 What "smoke on every build" still needs.
