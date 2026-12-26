@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A website that keeps its stories from the reader (.maestro/s7-refused-site.yaml): both entries are a page of
+     ours with almost no text, which the check while adding counts as refused. Invented headlines. -->
+<rss version="2.0">
+  <channel>
+    <title>Maestro Refusing Feed</title>
+    <link>https://agent7jacob.com/</link>
+    <description>Invented headlines for the regression flows of Code7 Tech Updates.</description>
+    <item>
+      <title>Locked bakery keeps its recipe indoors</title>
+      <link>https://raw.githubusercontent.com/agent7jacob-7177/tech-updates-android/aef860cf039bebb6fe9c2e90e7928c855f826d14/.maestro/feed/empty.txt?story=1</link>
+      <guid isPermaLink="false">maestro-refused-1</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Shy museum closes its windows</title>
+      <link>https://raw.githubusercontent.com/agent7jacob-7177/tech-updates-android/aef860cf039bebb6fe9c2e90e7928c855f826d14/.maestro/feed/empty.txt?story=2</link>
+      <guid isPermaLink="false">maestro-refused-2</guid>
+      <pubDate>Fri, 25 Dec 2026 11:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
