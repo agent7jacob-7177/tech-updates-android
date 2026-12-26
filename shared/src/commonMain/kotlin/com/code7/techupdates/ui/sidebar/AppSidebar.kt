@@ -129,12 +129,12 @@ private fun FeedsSection(
     actions: SidebarActions,
 ) {
     Section(stringResource(Res.string.sidebar_feeds)) {
-        FeedTab.visible(selection.showMySites).forEach { tab ->
+        FeedTab.entries.forEach { tab ->
             SidebarRow(
                 label = stringResource(tab.labelRes),
                 selected = selection.feed == tab,
                 onClick = { actions.onSelectFeed(tab) },
-                modifier = Modifier.testTag("news-tab-${tab.name.lowercase().replace('_', '-')}"),
+                modifier = Modifier.testTag("news-tab-${tab.name.lowercase()}"),
                 role = Role.Tab,
             )
         }

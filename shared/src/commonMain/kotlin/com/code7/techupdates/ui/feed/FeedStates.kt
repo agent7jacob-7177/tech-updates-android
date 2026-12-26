@@ -44,6 +44,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.feed_all_read_site_subtitle
 import com.code7.techupdates.resources.feed_all_read_subtitle
 import com.code7.techupdates.resources.feed_all_read_title
 import com.code7.techupdates.resources.feed_empty_subtitle
@@ -51,12 +52,13 @@ import com.code7.techupdates.resources.feed_empty_title
 import com.code7.techupdates.resources.feed_error_load_more
 import com.code7.techupdates.resources.feed_load_more
 import com.code7.techupdates.resources.feed_loading_latest
+import com.code7.techupdates.resources.feed_no_stories_site_title
+import com.code7.techupdates.resources.feed_no_stories_subtitle
+import com.code7.techupdates.resources.feed_no_stories_title
 import com.code7.techupdates.resources.feed_offline_banner
+import com.code7.techupdates.resources.feed_open_sources
 import com.code7.techupdates.resources.feed_retry
 import com.code7.techupdates.resources.ic_cloud_off
-import com.code7.techupdates.resources.mysites_all_read_subtitle
-import com.code7.techupdates.resources.mysites_empty_subtitle
-import com.code7.techupdates.resources.mysites_empty_title
 import com.code7.techupdates.ui.common.AdaptiveContainer
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.components.CountLine
@@ -225,24 +227,34 @@ private object Skeleton {
 /** Width fraction and height (dp) of each skeleton line: source, two title lines, meta. */
 private val SkeletonLines = listOf(0.4f to 11, 0.9f to 14, Skeleton.SecondTitleLine, 0.5f to 11)
 
-/** The message of a feed with no story: nothing yet, or everything read. */
+/** The message of a list with no story: a site with none yet, everything read, or nothing that matches. */
 @Composable
 internal fun FeedEmpty(
     content: FeedContent.Stories,
-    mySites: Boolean = false,
+    state: FeedUiState,
+    onOpenSources: () -> Unit,
 ) {
+    if (state.noStoriesYet) {
+        val site = state.sites.firstOrNull { it.id == state.sourceId }?.name
+        FeedMessage(
+            title =
+                if (site == null) {
+                    stringResource(Res.string.feed_no_stories_title)
+                } else {
+                    stringResource(Res.string.feed_no_stories_site_title, site)
+                },
+            message = stringResource(Res.string.feed_no_stories_subtitle),
+            actionLabel = stringResource(Res.string.feed_open_sources),
+            onAction = onOpenSources,
+        )
+        return
+    }
     val allRead = content.hiddenCount > 0
-    val title =
-        when {
-            allRead -> Res.string.feed_all_read_title
-            mySites -> Res.string.mysites_empty_title
-            else -> Res.string.feed_empty_title
-        }
+    val title = if (allRead) Res.string.feed_all_read_title else Res.string.feed_empty_title
     val message =
         when {
-            allRead && mySites -> Res.string.mysites_all_read_subtitle
+            allRead && state.sourceId.isNotEmpty() -> Res.string.feed_all_read_site_subtitle
             allRead -> Res.string.feed_all_read_subtitle
-            mySites -> Res.string.mysites_empty_subtitle
             else -> Res.string.feed_empty_subtitle
         }
     FeedMessage(title = stringResource(title), message = stringResource(message))

@@ -109,8 +109,8 @@ Every screen uses these. Do not restyle them inside a screen.
 | `StoryRow.kt` | `StoryRow(card, nowEpochSec, onOpen, onOpenComments, onToggleLater, modifier, rank: Int? = null)` | Replaces `StoryCard`. Rank column (2-digit mono number + heat bar) only when `rank != null`. Source line: favicon, domain (ellipsis), topic tag (Comfortable: right after the domain; Compact: at the end). Title (Comfortable 3 lines, Compact 1). Optional why-line. Meta line: points (hot colour at 300+), comments, age, author at the end, then in Comfortable the bookmark (Compact: bookmark column at the far end). Keeps the merged content description, the click labels and the `<testId>-save` / `-comments` tags. **Picture** (`StoryRowPicture.kt`, Comfortable and font scale below 1.5 only, never for posts without a URL): 76x54dp, 9dp corners, 1dp `outlineVariant` border, crop to fill, decoded at that size, 12dp right of the text. While the lookup or download runs the same space is left empty (the title does not move); with no picture, a failed load, a picture under 200x100px (`HeroImageSize`, shared with the article page) or pictures not allowed (`LocalHeroImages` null or off) the text uses the full width. Decorative: no description, not clickable (a tap opens the story), tag `<testId>-image`. Lookups run only while the row is composed. |
 | `HeatBar.kt` | `HeatBar(fraction, hot)` | 3x34dp track; `fraction = points / maxPointsInList`, capped at 1. |
 | `TopicTag.kt` | `TopicTag(topic)` | Outlined, mono 10sp, in `topicColor`. |
-| `SegmentedControl.kt` | `SegmentedControl(items: List<String>, selected: Int, onSelect, modifier, badges: List<String?> = emptyList())` | Tabs for the feed, the library and the settings choices. Each segment has role Tab and a selected state. |
-| `TopicChips.kt` | `TopicChips(selectedId, onSelect)` | One scrolling row; selected chip is inverted (`onSurface` fill). Topic dot in `topicColor`. |
+| `SegmentedControl.kt` | `SegmentedControl(items: List<String>, selected: Int, onSelect, modifier, badges: List<String?> = emptyList())` | Tabs for the feed, the library and the settings choices. Each segment has role Tab and a selected state. With three or more, labels that do not fit (large font) are set at 12.5sp, then two to a row. |
+| `TopicChips.kt` | `TopicChips(selectedId, onSelect, testPrefix, leading)` | One scrolling row, `leading` first (the "Sites" filter of News); selected chip is inverted (`onSurface` fill). Topic dot in `topicColor`. |
 | `CountLine.kt` | `CountLine(text: AnnotatedString)` | The mono status line under the chips ("2 results - last 7 days - sorted by points"). |
 | `AppBottomBar.kt` | `AppBottomBar(items, selectedRoute, onSelect)` | 4 items; the selected one has a 28x3dp indicator on the top edge and a `primary` icon. No pill. |
 | `Motion.kt` | `rememberReduceMotion()`, `Modifier.riseIn(index)` | |
@@ -118,7 +118,8 @@ Every screen uses these. Do not restyle them inside a screen.
 
 ## Sources
 
-Visual spec: `docs/design/sources/main.html` (`?only=N`), approved; product rules in `docs/SOURCES_PLAN.md`. Same
+Visual spec: `docs/design/sources/main.html` (`?only=N`), approved; product rules in `docs/SOURCES_PLAN.md`. For News,
+`docs/design/sources-v2/main.html` (`?only=0` and `1`) and `docs/SOURCES_V2_PLAN.md` replace it. Same
 tokens, type and components as above; no new colours and no publisher logos (site icons come from `Favicon`).
 
 | `?only=` | What | Task |
@@ -127,20 +128,18 @@ tokens, type and components as above; no new colours and no publisher logos (sit
 | 1, 4 | Sources screen: "Main source" (Hacker News), "More sites" (starters), "Your websites" (with a menu: rename, remove), "Add a website", the note that stories open on the site, "Hidden on Hacker News" with a "Show" text button per domain | S5 |
 | 2 | Add a website: address field, "Feed found" preview (name, host, story count, 3 latest titles with age), one primary button "Add <name>" | S7 |
 | 3 | No feed found: field outlined in `hot`, plain explanation, two numbered things to try, "Try again" | S7 |
-| 5, 6 | News tab "My sites" (dark, light): chips "All" and one per source that is on, then the list, newest first | S6 |
 | 7 | Long press on a Hacker News story: bottom sheet with Read later, Share, "Hide stories from <domain>" ("Undo any time in Settings, Sources") | S8 |
 
 - Source rows: site icon, name (14sp/600), description (`onSurfaceVariant`), switch at the end; 11dp between icon and
   text, at least 48dp high, one toggle for accessibility. A failing source's description says when it last worked.
-- Source chips are `TopicChips` styling (selected inverted); the tab is a fourth `SegmentedControl` segment, shown only
-  while `showsMySites()`.
+- News' "Sites" filter (`ui/feed/SiteFilter.kt`) is the first chip, outlined in `primary` with a chevron, from two
+  sources; it shows the picked site's name. Its sheet lists "All sites" and each source (site icon, name, a check on
+  the picked one).
 - Feed rows are `StoryRow` with the source's name in the source line (topic tag as usual), and a meta line of age,
   "opens on site" and author (omitted when empty). No points, comments, comments button, heat bar, rank or picture.
-  Hacker News rows in My sites are unchanged.
-- Four tabs use 12.5sp labels; when one does not fit its quarter (large font), they are laid out two to a row
-  (`SegmentedControl`).
-- My sites has no topics, rank or heat bar. Search there filters the listed headlines. On Expanded windows the chips
-  stay above the list and the sidebar lists "My sites" under Feeds.
+  A list with sites in it has no ranks or heat bars on any row.
+- Empty states are `FeedMessage` rows: "No sites to show" and "No stories yet" (or "No stories from <site> yet"),
+  each with a "Sources" button.
 - Hiding a site is also a custom accessibility action of the row, like the swipe actions.
 
 ## Wide windows

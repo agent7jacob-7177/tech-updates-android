@@ -34,6 +34,7 @@ internal fun NavGraphBuilder.listRoutes(
                 readFromReader = shell.readFromReader,
                 onReadFromReaderShown = shell.readShown,
                 panel = handle,
+                onOpenSources = { navController.navigate(Routes.SOURCES) { launchSingleTop = true } },
             )
         }
     }

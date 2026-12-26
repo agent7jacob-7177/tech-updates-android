@@ -39,9 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Topic
-import com.code7.techupdates.resources.Res
-import com.code7.techupdates.resources.mysites_chip_all
-import com.code7.techupdates.ui.feed.SourceChipUi
 import com.code7.techupdates.ui.feed.tagRes
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.topicColor
@@ -61,9 +58,12 @@ fun TopicChips(
     selectedId: String,
     onSelect: (String) -> Unit,
     testPrefix: String = "news",
+    /** A first chip that is not a topic, such as News' "Sites" filter. */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     ChipRow(listState) {
+        if (leading != null) item(key = "leading") { leading() }
         items(Topic.entries, key = { it.name }) { topic ->
             Chip(
                 label = stringResource(topic.tagRes),
@@ -76,29 +76,8 @@ fun TopicChips(
     }
 }
 
-/** The chips of "My sites": "All" (the id ""), then one per source; named `news-source-<id>` / `news-source-all`. */
 @Composable
-internal fun SourceChips(
-    sources: List<SourceChipUi>,
-    selectedId: String,
-    onSelect: (String) -> Unit,
-) {
-    val listState = rememberLazyListState()
-    val all = SourceChipUi("", stringResource(Res.string.mysites_chip_all))
-    ChipRow(listState) {
-        items(listOf(all) + sources, key = { it.id }) { source ->
-            Chip(
-                label = source.name,
-                isSelected = source.id == selectedId,
-                onClick = { onSelect(source.id) },
-                modifier = Modifier.testTag("news-source-${source.id.ifEmpty { "all" }}"),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChipRow(
+internal fun ChipRow(
     listState: LazyListState,
     content: LazyListScope.() -> Unit,
 ) {
