@@ -3,7 +3,9 @@ package com.code7.techupdates.data
 import com.code7.techupdates.data.remote.FeedFailure
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
+import com.code7.techupdates.domain.isFeedStory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 // Contracts of the sources feature (tasks 2486-2491); see "Sources" in docs/ARCHITECTURE.md.
 
@@ -88,6 +90,15 @@ interface FeedStories {
      * [force] ignores that age, but not a `Retry-After`. Fails only when every source tried failed.
      */
     suspend fun refresh(force: Boolean = false): Result<Unit>
+
+    /**
+     * The stored stories of the websites that are on, newest first, without Hacker News and without removing
+     * repeated addresses: what Top, Latest and This week mix with the Hacker News pages.
+     */
+    val siteStories: Flow<List<Story>> get() = stories.map { list -> list.filter { it.isFeedStory } }
+
+    /** [refresh] for the websites alone: Hacker News is not asked. */
+    suspend fun refreshSites(force: Boolean = false): Result<Unit> = refresh(force)
 
     /** A stored feed story, or null (also for every Hacker News id). */
     suspend fun story(id: String): Story?
