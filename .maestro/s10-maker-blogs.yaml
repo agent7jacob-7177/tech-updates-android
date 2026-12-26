@@ -1,0 +1,14 @@
+# S10. Both of the maker's blogs open in the reader with their text (live).
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow:
+    file: subflows/read-first-of-site.yaml
+    env:
+      NAME: "Jacob Benny John"
+- runFlow:
+    file: subflows/read-first-of-site.yaml
+    env:
+      NAME: "Agent 7"

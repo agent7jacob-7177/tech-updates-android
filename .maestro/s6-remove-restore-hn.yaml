@@ -1,0 +1,101 @@
+# S6. Remove Hacker News: no list shows it, after a cold restart too, while a saved story keeps its discussion.
+# Then add it again from Suggested sites (docs/SOURCES_V2_PLAN.md).
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+# The first place in Top is Hacker News'. Save it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - copyTextFrom:
+          text: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - copyTextFrom:
+          id: "news-item-0"
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: saved
+- tapOn:
+    id: "news-item-0-save"
+
+- runFlow: subflows/open-sources.yaml
+- tapOn:
+    id: "source-menu-hn"
+- tapOn: "Remove"
+- assertVisible: "Remove Hacker News\\?"
+- tapOn: "Remove"
+- scrollUntilVisible:
+    element:
+      id: "source-add-hn"
+- assertNotVisible:
+    id: "source-menu-hn"
+- takeScreenshot: s6-removed
+
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- assertNotVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- tapOn:
+    id: "news-tab-latest"
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- assertNotVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- tapOn:
+    id: "news-tab-week"
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertNotVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+- assertNotVisible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+- takeScreenshot: s6-for-you-without-hn
+
+# The saved story stays in the Library and its discussion opens.
+- tapOn:
+    id: "nav-library"
+- assertVisible: ${output.saved}
+- tapOn:
+    id: "later-item-0-comments"
+- extendedWaitUntil:
+    visible:
+      id: "comment-item-0"
+    timeout: 60000
+- takeScreenshot: s6-discussion
+- tapOn:
+    id: "comments-back"
+
+- runFlow: subflows/open-sources.yaml
+- scrollUntilVisible:
+    element:
+      id: "source-add-hn"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "source-add-hn"
+- extendedWaitUntil:
+    notVisible:
+      id: "source-add-hn"
+    timeout: 10000
+- runFlow: subflows/sources-to-news.yaml
+- tapOn:
+    id: "news-tab-top"
+- extendedWaitUntil:
+    visible: ".* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    timeout: 60000
+- takeScreenshot: s6-restored

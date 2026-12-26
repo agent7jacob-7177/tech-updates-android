@@ -53,6 +53,7 @@ import com.code7.techupdates.ui.common.BackHandler
 import com.code7.techupdates.ui.common.BottomEdgeContent
 import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.ReadFromReaderEffect
+import com.code7.techupdates.ui.common.StayAtStart
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.isExpandedWindow
 import com.code7.techupdates.ui.common.rememberPlatformActions
@@ -277,6 +278,9 @@ private fun StoryList(
     AdaptiveContainer(Modifier.fillMaxSize()) { sideMargin ->
         val listState = rememberLazyListState()
         KeepPickedRowVisible(listState)
+        // A refresh can bring rows that belong above the ones shown first.
+        val firstStory = content.cards.firstOrNull()?.story
+        StayAtStart(listState, firstStory?.id)
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,

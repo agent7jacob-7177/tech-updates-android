@@ -37,6 +37,11 @@ anything else fails the test. The demo files are test assets only (`assets.srcDi
 2560x1440 on its side with the discussion beside the list; use a tablet AVD for `tablet10`.
 Look at every PNG afterwards.
 
+The two blogs a fresh install follows (`StarterSources.makers`) stay followed in the invented world and have no posts
+there: no website answers on Android (`NoFeeds`), an empty feed on iOS. So the pictures hold no real post, and News
+looks as a fresh install does, with the "Sites" chip and without rank numbers (task 2622). The committed pictures are
+from before sources.
+
 ### iPhone and iPad (task 2236)
 
 `scripts/ios-screenshots.sh` (run by the `ios` workflow, see `docs/IOS_RELEASE.md`) starts the debug app with

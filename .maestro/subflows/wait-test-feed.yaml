@@ -1,0 +1,5 @@
+appId: com.code7.techupdates
+---
+- extendedWaitUntil:
+    visible: ".*Village clock adopts an open schedule · .*"
+    timeout: 60000

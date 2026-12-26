@@ -23,10 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.code7.techupdates.data.Discovery
 import com.code7.techupdates.data.remote.FeedFailure
 import com.code7.techupdates.domain.Source
-import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.resources.Res
-import com.code7.techupdates.resources.add_source_already_hn
-import com.code7.techupdates.resources.add_source_already_starter
 import com.code7.techupdates.resources.add_source_already_title
 import com.code7.techupdates.resources.add_source_already_yours
 import com.code7.techupdates.resources.add_source_failed_network
@@ -153,10 +150,6 @@ private fun failureText(reason: FeedFailure) =
 internal fun AlreadyThere(source: Source) {
     Notice(
         stringResource(Res.string.add_source_already_title),
-        when (source.kind) {
-            SourceKind.HN -> stringResource(Res.string.add_source_already_hn)
-            SourceKind.STARTER -> stringResource(Res.string.add_source_already_starter, source.name)
-            SourceKind.CUSTOM -> stringResource(Res.string.add_source_already_yours, source.name)
-        },
+        stringResource(Res.string.add_source_already_yours, source.name),
     )
 }

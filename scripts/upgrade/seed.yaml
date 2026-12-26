@@ -1,4 +1,5 @@
-# Run by scripts/upgrade-check.sh on the old build: teach For you with three stories, save one story, read one.
+# Run by scripts/upgrade-check.sh on the old build: teach For you with three stories, save one story, read one, and,
+# on a build that has Sources, store a choice of each kind there (seed-sources.yaml).
 appId: com.code7.techupdates
 ---
 - runFlow: ../../.maestro/subflows/fresh-start.yaml
@@ -61,3 +62,11 @@ appId: com.code7.techupdates
 - extendedWaitUntil:
     visible: "Ranking is on"
     timeout: 60000
+
+- tapOn:
+    id: "nav-settings"
+- runFlow:
+    when:
+      visible:
+        id: "settings-sources"
+    file: seed-sources.yaml

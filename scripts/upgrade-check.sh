@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Upgrade check on an Android emulator: install the old build, save, read and learn from a few stories, install
-# the new build over it and check that Read later, Read and For you are intact and nothing crashed.
+# the new build over it and check that Read later, Read, For you and, from a build with Sources, the stored choices
+# are intact and nothing crashed.
 # Usage: scripts/upgrade-check.sh <old.apk> <new.apk> [--device <id>]
 # Both APKs must be debug builds signed with the same key (build them on one machine). UNINSTALLS the app first.
 # Env: MAESTRO (maestro binary), OUT_DIR (default build/upgrade)
@@ -71,8 +72,13 @@ before, after = (sqlite3.connect(path) for path in sys.argv[1:3])
 versions = [db.execute("PRAGMA user_version").fetchone()[0] for db in (before, after)]
 print(f"Database version {versions[0]} -> {versions[1]}")
 ok = versions[1] > versions[0] or print("note: the version did not change")
-for table in ("read_later", "read_history", "learner_events", "impressions"):
-    columns = ", ".join(row[1] for row in before.execute(f"PRAGMA table_info({table})"))
+tables = ["read_later", "read_history", "learner_events", "impressions"]
+# A build with Sources (database 5) also has stored choices; refreshes may change the other columns of a site.
+stored = {"sources": "id, name, feed_url, kind, enabled", "hidden_sites": "domain, hidden_at"}
+if versions[0] >= 5:
+    tables += list(stored)
+for table in tables:
+    columns = stored.get(table) or ", ".join(row[1] for row in before.execute(f"PRAGMA table_info({table})"))
     old = set(before.execute(f"SELECT {columns} FROM {table}"))
     new = set(after.execute(f"SELECT {columns} FROM {table}"))
     # Looking at For you again may add impressions and raise their counts.
@@ -85,5 +91,10 @@ for table in ("read_later", "read_history", "learner_events", "impressions"):
     print(f"{table}: {len(old)} rows before, {len(new)} after, {len(missing)} lost or changed")
     if not old or missing:
         sys.exit(f"FAIL: {table}")
+# The maker's blogs come once, switched on: a row, if there is one yet, is on and not removed.
+blogs = after.execute("SELECT id, enabled, removed FROM sources WHERE id IN ('jacobbennyjohn', 'agent7')").fetchall()
+print(f"maker's blogs stored after the upgrade: {sorted(blogs)}")
+if any(not enabled or removed for _, enabled, removed in blogs):
+    sys.exit("FAIL: a blog is off or removed")
 PY
-echo "OK: Read later, Read and For you are intact after the upgrade"
+echo "OK: Read later, Read, For you and the stored choices are intact after the upgrade"

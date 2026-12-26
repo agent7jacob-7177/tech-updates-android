@@ -132,7 +132,7 @@ Approved plan and product rules: `docs/SOURCES_V2_PLAN.md`, and `docs/SOURCES_PL
 (their rules win over this section). Lands on the `sources` branch only. v2 tasks V1 (data and rules, task 2614),
 V2 (mixed lists, task 2615, "v2: mixed lists" below), V3 (reader, pictures and offline, task 2616), V4 (the check
 while adding a website, task 2617), V5 (News screens, task 2618, "v2: News screens" below) and V7 (For you, task 2620)
-are done. What they build on is under "v2: interfaces and file ownership" below. v1: S1 (types, catalogue,
+are done, and V9 (the regression, task 2622: `docs/REGRESSION.md`). What they build on is under "v2: interfaces and file ownership" below. v1: S1 (types, catalogue,
 interfaces), S2 (download and parser), S3 (database) and S4 (repository, refresh, merge), S5 (Settings row and Sources
 screen), S6 (My sites, removed again by V5), S7 (add a website) and S9 (For you, Library, background)
 and S8 (hiding a site) are done. The store and privacy texts for all of this are drafted in
@@ -254,6 +254,9 @@ and S8 (hiding a site) are done. The store and privacy texts for all of this are
 - Without stories, `FeedScreen` says which case it is: no source on (`noSource`), sites without a stored headline
   (`noStoriesYet`), both with a "Sources" button; else everything read, or nothing matching.
 - Coming to News calls `FeedViewModel.onShown`, which refreshes the sites that are due.
+- The "Sites" chip and refreshed stories arrive after the first frame, in front of what is shown. A lazy list would
+  keep its old first item in place and leave them out of sight, so the chip row and the News list, while at their
+  start, stay there (`ui/common/StayAtStart.kt`, task 2622).
 
 ### Interfaces
 Fetch and parse, `data/remote/Feeds.kt`:
@@ -341,7 +344,8 @@ interface HiddenSites { val hidden: Flow<List<String>>; suspend fun hide(domain:
     https link (else `NoFeed(unusableFeed = true)` when nothing better turns up), gives the whole search 60 s, and
     does not ask a host again before its `Retry-After` has passed.
   - HTML tags are read by `data/HtmlTag.kt`, shared with the preview pictures.
-  - `ui/sources/AddSource*` is the screen (`settings/sources/add`). It says when the site is already a source, and
+  - `ui/sources/AddSource*` is the screen (`settings/sources/add`). It says when the site is already under Your sites
+    (the same feed address or home page as a followed one), and
     after adding starts `FeedStories.refresh()` on `AppContainer.backgroundScope`.
   - Source names are at most `Source.MAX_NAME_CHARS` (60), from the feed and in Rename.
 - **The site check** (task 2617): `data/ReaderSiteCheck.kt`, exposed as `AppContainer.siteCheck`.
@@ -435,8 +439,7 @@ is `restore`d, not reported as already there.
 sites), Remove (every site, asks first) and "Check again" (not for Hacker News, The Verge or The Conversation); "Suggested sites" lists
 `suggested` with "Add" (`restore`, then `FeedStories.refresh()` on `backgroundScope`). A site with
 `!storiesOpenInReader` says it opens on its own site. "Check again" calls `SiteCheck.recheck(id)`.
-`SourcesViewModel.Factory` passes no `SiteCheck` yet, so the menu item is hidden until it passes
-`container.siteCheck` (needs V4).
+`SourcesViewModel.Factory` passes `container.siteCheck`; without a check the menu item is hidden.
 
 **V7, learning.** Uses `FeedStories.stories`, `SourceSettings.sources` and `hackerNewsOn` (no Hacker News search
 otherwise). Per-source popularity and the fair share live in `ui/foryou/`; `recommender/` does not change.

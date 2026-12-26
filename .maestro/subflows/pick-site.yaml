@@ -1,0 +1,11 @@
+# On News: narrows the lists with the "Sites" chip. NAME is the row's text in the sheet ("All sites" for every one).
+# By text: the sheet is its own window on Android, where its test ids (news-source-<id>) do not reach Maestro.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "news-sites"
+- extendedWaitUntil:
+    visible: "All sites"
+    timeout: 10000
+- tapOn:
+    text: "${NAME}"

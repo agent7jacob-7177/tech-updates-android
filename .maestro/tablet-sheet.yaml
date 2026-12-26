@@ -15,7 +15,7 @@ onFlowComplete:
 ---
 - setOrientation: ${TALL}
 - runFlow: subflows/fresh-start.yaml
-- runFlow: subflows/wait-feed.yaml
+- runFlow: subflows/hn-only.yaml
 
 # The strip: the four destinations with no labels of their own, no sidebar; the screen keeps its own controls.
 - assertVisible:

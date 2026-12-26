@@ -1,5 +1,5 @@
-# Tablet, wide window: Sources. The menu of a story and hiding a site; a feed story opens its site and clears the
-# discussion panel. See tablet-panel.yaml for the orientation.
+# Tablet, wide window: Sources. The menu of a story and hiding a site; a website in Top beside Hacker News and alone
+# through the "Sites" filter; its story opens in the reader full screen and clears the discussion panel. See tablet-panel.yaml for the orientation.
 appId: com.code7.techupdates
 env:
   WIDE: ${WIDE || "PORTRAIT"}
@@ -13,62 +13,51 @@ onFlowComplete:
 - runFlow: subflows/hide-and-show.yaml
 
 - runFlow: subflows/open-sources.yaml
-# Hacker News starts on; off, so that its live front page does not push the test feed out of sight.
 - tapOn:
-    id: "source-hn"
-- runFlow: subflows/own-sites-off.yaml
+    id: "source-jacobbennyjohn"
+- tapOn:
+    id: "source-agent7"
 - runFlow: subflows/add-feed.yaml
 - takeScreenshot: tablet-sources
 - runFlow: subflows/sources-to-news.yaml
 - tapOn:
     id: "news-tab-top"
-- runFlow: subflows/wait-feed.yaml
+- extendedWaitUntil:
+    visible: ".*Paper lighthouse learns to blink twice · .*"
+    timeout: 60000
 
-# A Hacker News story in the panel.
+# A Hacker News story in the panel. It has the first place in Top.
 - tapOn:
-    id: "news-item-1-comments"
+    id: "news-item-0-comments"
 - extendedWaitUntil:
     visible:
       id: "discussion-title"
     timeout: 60000
-- runFlow: subflows/open-my-sites.yaml
+# The site alone: the filter sits over the list in this window, and the panel keeps its story.
+- runFlow:
+    file: subflows/pick-site.yaml
+    env:
+      NAME: "Maestro Test Feed"
+- runFlow: subflows/wait-test-feed.yaml
 - assertVisible:
     id: "discussion-title"
-- takeScreenshot: tablet-my-sites
+- takeScreenshot: tablet-one-site
 
 - tapOn:
-    text: ".*Teapot compiler reaches version nine.*"
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "com.android.chrome:id/url_bar"
-            text: ".*agent7jacob\\.com.*"
-          timeout: 60000
+    text: ".*Teapot compiler reaches version nine · .*"
 - extendedWaitUntil:
-    visible: "Privacy policies.*"
+    visible:
+      id: "reader-share"
     timeout: 60000
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn: "Done|Close"
+- assertNotVisible:
+    id: "reader-comments"
+- takeScreenshot: tablet-site-reader
+- tapOn:
+    id: "reader-back"
 - extendedWaitUntil:
     visible:
       id: "discussion-empty"
     timeout: 20000
 - assertNotVisible:
     id: "discussion-title"
-- takeScreenshot: tablet-after-feed-story
-- tapOn:
-    id: "nav-library"
-- tapOn:
-    id: "library-tab-read"
-- assertVisible: ".*Teapot compiler reaches version nine.*"
+- takeScreenshot: tablet-after-site-story

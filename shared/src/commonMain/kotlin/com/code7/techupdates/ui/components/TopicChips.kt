@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.ui.common.StayAtStart
 import com.code7.techupdates.ui.feed.tagRes
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.topicColor
@@ -62,6 +63,8 @@ fun TopicChips(
     leading: (@Composable () -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
+    // The "Sites" chip comes once the sources are read, after the first frame.
+    StayAtStart(listState, leading != null)
     ChipRow(listState) {
         if (leading != null) item(key = "leading") { leading() }
         items(Topic.entries, key = { it.name }) { topic ->

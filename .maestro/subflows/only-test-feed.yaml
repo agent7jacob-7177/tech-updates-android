@@ -1,0 +1,11 @@
+# From a fresh install: the test feed as the only source that is on. Hacker News and the maker's blogs, on by
+# default, are switched off so that their live stories do not push it out of sight. Ends on News, Top.
+appId: com.code7.techupdates
+---
+- runFlow: open-sources.yaml
+- tapOn:
+    id: "source-hn"
+- runFlow: own-sites-off.yaml
+- runFlow: add-feed.yaml
+- runFlow: sources-to-news.yaml
+- runFlow: wait-test-feed.yaml
