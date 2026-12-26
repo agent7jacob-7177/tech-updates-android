@@ -116,4 +116,17 @@ class RoomLearnerStoreTest {
             assertTrue(store.events().first().isEmpty())
             assertTrue(store.impressions().first().isEmpty())
         }
+
+    @Test
+    fun reset_coversSiteStories() =
+        runTest {
+            val site = story("f:kitelog:1").copy(sourceId = "kitelog")
+            store.record(SignalKind.READ, site)
+            store.recordImpression(site.copy(id = "f:kitelog:2"))
+            val stored = store.events().first().single()
+            assertEquals("kitelog", stored.story.sourceId)
+            store.reset()
+            assertTrue(store.events().first().isEmpty())
+            assertTrue(store.impressions().first().isEmpty())
+        }
 }

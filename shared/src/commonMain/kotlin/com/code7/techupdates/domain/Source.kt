@@ -23,9 +23,6 @@ data class Source(
         /** The longest name a source is given, from its feed or by the user. */
         const val MAX_NAME_CHARS = 60
 
-        /** Feed stories have no points; "For you" ranks each as if it had this many (popularity about 0.5). */
-        const val FEED_NEUTRAL_POINTS = 30
-
         /** The Verge's feed terms require the direct link, so its stories never open in the reader. */
         const val VERGE_ID = "verge"
 
