@@ -136,6 +136,7 @@ class SourcesViewModel(
                     SourcesViewModel(
                         settings = container.sourceSettings,
                         hiddenSites = container.hiddenSites,
+                        siteCheck = container.siteCheck,
                         onAdded = { container.backgroundScope.launch { container.feedStories.refresh() } },
                     )
                 }
