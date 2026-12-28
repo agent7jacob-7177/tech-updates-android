@@ -132,7 +132,7 @@ jobs:
       contains(inputs.platforms || 'android,ios', 'ios') &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, macOS, ARM64, ios]
-    # Measured: smoke 26 min plus re-runs; docs/REGRESSION.md puts a full run at about an hour.
+    # Measured: smoke 30 min with the build, plus re-runs; docs/REGRESSION.md puts a full run at about an hour.
     timeout-minutes: ${{ (inputs.suite || 'smoke') == 'full' && 120 || 60 }}
     steps:
       - name: Clean workspace
