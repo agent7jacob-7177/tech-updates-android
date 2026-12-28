@@ -57,14 +57,13 @@ tags:
     text: ${output.article}
 
 # Pull down at the top of another story: closes without marking it read.
-- copyTextFrom:
-    text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-- runScript:
-    file: scripts/remember-title.js
+# The finished story left the list, so the next one has moved into its row.
+- runFlow:
+    file: subflows/find-story.yaml
     env:
       NAME: second
 - tapOn:
-    text: ${output.second}
+    id: "news-item-${output.row}"
 - extendedWaitUntil:
     visible:
       id: "reader-share"
@@ -82,7 +81,7 @@ tags:
 
 # The site button opens the original (a Custom Tab on Android) and counts the story as read.
 - tapOn:
-    text: ${output.second}
+    id: "news-item-${output.row}"
 - extendedWaitUntil:
     visible:
       id: "reader-primary"

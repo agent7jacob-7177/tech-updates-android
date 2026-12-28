@@ -1,0 +1,21 @@
+# R8: the first story from news-item-<output.row> on that links to an article, scrolled clear of the top bar.
+# Leaves its row number in output.row and its title in output.<NAME>.
+appId: com.code7.techupdates
+---
+- evalScript: ${output.found = 'no'}
+- repeat:
+    times: 10
+    while:
+      true: ${output.found != 'yes'}
+    commands:
+      # A row can sit off screen or under the top bar, where a tap does not reach it.
+      - scrollUntilVisible:
+          element:
+            id: "news-item-${output.row}"
+          direction: DOWN
+          centerElement: true
+          timeout: 60000
+      - copyTextFrom:
+          id: "news-item-${output.row}"
+      - runScript: ../scripts/pick-story.js
+- assertTrue: ${output.found == 'yes'}

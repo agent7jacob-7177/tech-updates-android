@@ -1,7 +1,7 @@
 # R8: open the next story with an article. output.suitable is 'yes' once one of 1 to 4 minutes is on screen.
 appId: com.code7.techupdates
 ---
-# Not the first try: leave the story that did not fit and scroll on. The first match may then sit under the top bar.
+# Not the first try: leave the story that did not fit.
 - runFlow:
     when:
       visible:
@@ -9,20 +9,13 @@ appId: com.code7.techupdates
     commands:
       - tapOn:
           id: "reader-back"
-      - swipe:
-          start: "50%, 75%"
-          end: "50%, 35%"
-          duration: 1500
-      - evalScript: ${output.row = 1}
-- copyTextFrom:
-    text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-    index: ${output.row}
-- runScript:
-    file: ../scripts/remember-title.js
+      - evalScript: ${output.row = output.row + 1}
+- runFlow:
+    file: find-story.yaml
     env:
       NAME: article
 - tapOn:
-    text: ${output.article}
+    id: "news-item-${output.row}"
 - extendedWaitUntil:
     visible:
       id: "reader-share"
