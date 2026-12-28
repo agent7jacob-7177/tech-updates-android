@@ -11,13 +11,11 @@ tags:
 - tapOn:
     id: "news-item-1-save"
 # Left swipe marks a story read and removes the row, so the next one moves up to news-item-2.
-- takeScreenshot: probe-r7-library-1
 # news-item-2
 - swipe:
     start: "85%,48%"
     end: "15%,48%"
 - waitForAnimationToEnd
-- takeScreenshot: probe-r7-library-2
 # news-item-2
 - swipe:
     start: "85%,48%"
@@ -41,7 +39,6 @@ tags:
       NAME: first
 
 # Read later: right marks read, Undo brings it back.
-- takeScreenshot: probe-r7-library-3
 # later-item-0
 - swipe:
     start: "15%,22%"
@@ -55,7 +52,6 @@ tags:
     id: "later-item-1"
 
 # Read later: left removes, Undo brings it back.
-- takeScreenshot: probe-r7-library-4
 # later-item-0
 - swipe:
     start: "85%,22%"
@@ -69,7 +65,6 @@ tags:
     id: "later-item-1"
 
 # Move one story to Read for good: Read now holds three.
-- takeScreenshot: probe-r7-library-5
 # later-item-0
 - swipe:
     start: "15%,22%"
@@ -88,7 +83,6 @@ tags:
       NAME: read
 
 # Read: left removes, Undo restores it. Right does nothing.
-- takeScreenshot: probe-r7-library-6
 # read-item-0
 - swipe:
     start: "85%,25%"
@@ -98,7 +92,6 @@ tags:
 - tapOn: "Undo"
 - assertVisible:
     text: ${output.read}
-- takeScreenshot: probe-r7-library-7
 # read-item-0
 - swipe:
     start: "15%,25%"
@@ -130,7 +123,6 @@ tags:
       visible:
         id: "read-item-0"
     commands:
-      - takeScreenshot: probe-r7-library-8
       # read-item-0
       - swipe:
           start: "85%,25%"
@@ -145,7 +137,6 @@ tags:
       visible:
         id: "later-item-0"
     commands:
-      - takeScreenshot: probe-r7-library-9
       # later-item-0
       - swipe:
           start: "85%,22%"
