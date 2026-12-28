@@ -69,13 +69,13 @@ tags:
 # Swipe one pick right (saved) and one left (read), undoing the left one once.
 # foryou-item-1
 - swipe:
-    start: "15%,52%"
-    end: "85%,52%"
+    start: "15%,53%"
+    end: "85%,53%"
 - waitForAnimationToEnd
 # foryou-item-2
 - swipe:
-    start: "85%,62%"
-    end: "15%,62%"
+    start: "85%,64%"
+    end: "15%,64%"
 - tapOn:
     text: "Undo"
 - assertVisible:

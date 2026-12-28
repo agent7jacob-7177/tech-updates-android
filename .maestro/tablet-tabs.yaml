@@ -110,8 +110,8 @@ onFlowComplete:
 - runFlow: subflows/wait-feed.yaml
 # news-item-0
 - swipe:
-    start: "28%,16%"
-    end: "60%,16%"
+    start: "28%,13%"
+    end: "60%,13%"
 - tapOn:
     id: "nav-library"
 - tapOn:
