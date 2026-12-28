@@ -110,6 +110,11 @@ scripts/regression.sh <android|ios> <smoke|full|tablet> [--device <id>]
 
 A full run takes about 10 minutes.
 
+In CI (`regression.yml`, `suite=full`, `platforms=android`, emulators on `ubuntu-latest`) the full Android job took
+20.5 minutes: 14 minutes for the phone (12 flows) and 6 minutes for the tablet (4 flows), each with its emulator boot,
+and the rest setup, including a 20 s APK build from a warm Gradle cache. Measured 2026-12-28, no re-runs
+([run](https://github.com/agent7jacob-7177/tech-updates-android/actions/runs/52371578425)).
+
 Checks that a device is online (`adb devices` / `xcrun simctl list devices booted`), warms the Maestro driver
 up, runs `.maestro` filtered by the suite tag, re-runs each failed flow once on its own, and prints a
 flow / first run / re-run / result table (also appended to `$GITHUB_STEP_SUMMARY` when set). `MAESTRO` overrides
