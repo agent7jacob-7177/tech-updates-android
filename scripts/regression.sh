@@ -73,14 +73,6 @@ if [ "$PLATFORM" = android ]; then
     agent7jacob-7177.github.io < /dev/null > /dev/null 2>&1 || true
 fi
 
-# Messages with an Undo button stay up 4 s, less than Maestro needs to read the screen on a slow emulator (CI).
-# This is Android's own "time to take action" setting; iOS has the slowMessages launch argument for it.
-if [ "$PLATFORM" = android ]; then
-  ui_timeout() { adb ${DEVICE:+-s "$DEVICE"} shell settings "$1" secure accessibility_interactive_ui_timeout_ms ${2:-} < /dev/null > /dev/null 2>&1 || true; }
-  ui_timeout put 30000
-  trap 'ui_timeout delete' EXIT
-fi
-
 # Warm-up: the first driver start is slow and flaky.
 for i in 1 2 3; do
   wait_device
