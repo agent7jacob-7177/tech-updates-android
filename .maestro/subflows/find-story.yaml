@@ -15,7 +15,20 @@ appId: com.code7.techupdates
           direction: DOWN
           centerElement: true
           timeout: 60000
-      - copyTextFrom:
-          id: "news-item-${output.row}"
+      # iOS puts the row's description on the tagged node itself, Android on a child of it.
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - copyTextFrom:
+                id: "news-item-${output.row}"
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - copyTextFrom:
+                text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+                childOf:
+                  id: "news-item-${output.row}"
       - runScript: ../scripts/pick-story.js
 - assertTrue: ${output.found == 'yes'}
