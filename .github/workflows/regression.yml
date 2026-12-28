@@ -122,6 +122,7 @@ jobs:
         with:
           name: regression-android-${{ inputs.suite || 'smoke' }}
           path: build/regression/**
+          include-hidden-files: true  # Maestro writes its screenshots and logs to artifacts/.maestro/
           retention-days: 14
           if-no-files-found: warn
 
@@ -201,5 +202,6 @@ jobs:
         with:
           name: regression-ios-${{ inputs.suite || 'smoke' }}
           path: build/regression/**
+          include-hidden-files: true  # Maestro writes its screenshots and logs to artifacts/.maestro/
           retention-days: 14
           if-no-files-found: warn
