@@ -1,8 +1,10 @@
 name: PR Regression
 
+# Maestro smoke suite on every pull request (task 881), Android only: iOS smoke takes about 30 minutes on the Mac
+# (#880), so iOS runs in the nightly full suite and before a release. Not a required check yet. Pushes to main are
+# left out until the burn-in (#882) has shown how often a flow fails without a code fault: a red run there raises
+# an alert.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 concurrency:
@@ -13,59 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  changes:
-    name: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      run: ${{ steps.diff.outputs.run }}
-    steps:
-      - name: Did shared/iOS code change?
-        id: diff
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          EVENT: ${{ github.event_name }}
-          PR: ${{ github.event.pull_request.number }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-          PATTERN: '^(shared/|iosApp/|docs/play/demo/|gradle/|[^/]*\.gradle\.kts$|gradle\.properties$|gradlew$|scripts/ios-screenshots\.sh$|scripts/ios-sim\.sh$|scripts/appstore-flatten\.sh$|scripts/flatten-png\.swift$|\.github/workflows/ios\.yml$)'
-          MODE: only-matching
-        run: |
-          set -euo pipefail
-          files=""
-          case "$EVENT" in
-            pull_request) files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename') ;;
-            push)
-              if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
-                files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename')
-                # the compare API lists at most 300 files: treat a bigger push as relevant
-                [ "$(printf '%s\n' "$files" | grep -c .)" -lt 300 ] || files=""
-              fi ;;
-          esac
-          if [ -z "$files" ]; then
-            run=true; why="no file list ($EVENT): run"
-          elif [ "$MODE" = only-matching ]; then
-            if printf '%s\n' "$files" | grep -Eq "$PATTERN"; then run=true; why="relevant files changed"; else run=false; why="no relevant files changed"; fi
-          else
-            if printf '%s\n' "$files" | grep -Evq "$PATTERN"; then run=true; why="non-docs files changed"; else run=false; why="docs-only change"; fi
-          fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          { echo "### changes: run=$run ($why)"; echo '```'; printf '%s\n' "$files" | head -50; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-
-  regression-android:
+  smoke:
     uses: ./.github/workflows/regression.yml
     with:
       suite: smoke
       platforms: android
-
-  regression-ios:
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
-    uses: ./.github/workflows/regression.yml
-    with:
-      suite: smoke
-      platforms: ios
