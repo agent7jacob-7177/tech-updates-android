@@ -28,8 +28,6 @@ on:
         required: true
         type: string
         default: android,ios
-  push:
-    branches: [t879]
 
 permissions:
   contents: read
@@ -37,7 +35,7 @@ permissions:
 jobs:
   regression-android:
     name: regression-android
-    if: github.event_name == 'push' || contains(inputs.platforms || 'android,ios', 'android')
+    if: contains(inputs.platforms || 'android,ios', 'android')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -100,7 +98,7 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm set-app-links-user-selection --user 0 --package com.code7.techupdates true agent7jacob-7177.github.io
-            OUT_DIR=build/regression/android-phone bash scripts/regression.sh android "${{ inputs.suite || 'smoke' }}" || { rc=$?; adb exec-out screencap -p > build/regression/android-phone/failure-screen.png || true; adb logcat -d -t 300 > build/regression/android-phone/logcat.txt || true; exit "$rc"; }
+            OUT_DIR=build/regression/android-phone bash scripts/regression.sh android "${{ inputs.suite || 'smoke' }}"
 
       - name: Run Maestro regression (Android tablet)
         if: ${{ !cancelled() && (inputs.suite || 'smoke') == 'full' }}
@@ -130,7 +128,6 @@ jobs:
   regression-ios:
     name: regression-ios
     if: >-
-      github.event_name != 'push' &&
       contains(inputs.platforms || 'android,ios', 'ios') &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, macOS, ARM64, ios]
