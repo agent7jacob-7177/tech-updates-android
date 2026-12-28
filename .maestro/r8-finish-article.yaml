@@ -6,42 +6,17 @@ tags:
 ---
 - runFlow: subflows/fresh-start.yaml
 
-# Open the first story that links to an article and read it for longer than the longest threshold (45 s).
-- copyTextFrom:
-    text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-- runScript:
-    file: scripts/remember-title.js
-    env:
-      NAME: article
-- tapOn:
-    text: ${output.article}
-- extendedWaitUntil:
-    visible:
-      id: "reader-share"
-    timeout: 60000
-# The reader service refuses some sites for a while: there is no article to finish then, so take the next one.
-- extendedWaitUntil:
-    visible: "Reading progress"
-    timeout: 60000
-- runFlow:
-    when:
-      visible: "Couldn't fetch the article text.*"
+# Open a story that links to an article of 1 to 4 minutes and read it for longer than the longest threshold (45 s).
+# Longer ones cannot be flicked to the end below (a 36 minute article was 14 % read after 20 flicks on iOS), and the
+# reader service refuses some sites for a while: take the next story until one fits.
+- evalScript: ${output.suitable = 'no'; output.row = 0}
+- repeat:
+    times: 8
+    while:
+      true: ${output.suitable != 'yes'}
     commands:
-      - tapOn:
-          id: "reader-back"
-      - copyTextFrom:
-          text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-          index: 1
-      - runScript:
-          file: scripts/remember-title.js
-          env:
-            NAME: article
-      - tapOn:
-          text: ${output.article}
-      - extendedWaitUntil:
-          visible: "Reading progress"
-          timeout: 60000
-      - assertNotVisible: "Couldn't fetch the article text.*"
+      - runFlow: subflows/open-short-article.yaml
+- assertTrue: ${output.suitable == 'yes'}
 # A plain wait: the text is never on screen, so this only runs out its timeout.
 - extendedWaitUntil:
     visible: "never shown, just waiting"
