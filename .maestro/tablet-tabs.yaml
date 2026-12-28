@@ -1,5 +1,7 @@
 # Tablet: each tab, the discussion panel and the reader open and work (R1, R2, R4, R7, R9, R10 tablet notes).
 # The column width itself is covered by the tablet_portrait_* and tablet_landscape_* screenshot goldens.
+# Row swipes give explicit points (70% of the row): Maestro's default swipe covers 40%, short of the app's 50% commit
+# threshold. The heights are those of the rows named above each swipe.
 appId: com.code7.techupdates
 env:
   # The orientation with the wide window: natural on tu_tablet35, a quarter turn on an iPad (scripts/regression.sh).
@@ -42,7 +44,7 @@ onFlowComplete:
     id: "comments-back"
 # A story with a link: a text post has no comments button in the reader.
 - copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
 - runScript:
     file: scripts/remember-title.js
     env:
@@ -106,10 +108,10 @@ onFlowComplete:
 - tapOn:
     id: "nav-news"
 - runFlow: subflows/wait-feed.yaml
+# news-item-0
 - swipe:
-    from:
-      id: "news-item-0"
-    direction: RIGHT
+    start: "28%,16%"
+    end: "60%,16%"
 - tapOn:
     id: "nav-library"
 - tapOn:

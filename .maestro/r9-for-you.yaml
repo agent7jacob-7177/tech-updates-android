@@ -1,4 +1,6 @@
 # R9. For you: teach, rank, reset.
+# Row swipes give explicit points (70% of the row): Maestro's default swipe covers 40%, short of the app's 50% commit
+# threshold. The heights are those of the rows named above each swipe.
 appId: com.code7.techupdates
 tags:
   - full
@@ -65,15 +67,15 @@ tags:
     timeout: 60000
 
 # Swipe one pick right (saved) and one left (read), undoing the left one once.
+# foryou-item-1
 - swipe:
-    from:
-      id: "foryou-item-1"
-    direction: RIGHT
+    start: "15%,52%"
+    end: "85%,52%"
 - waitForAnimationToEnd
+# foryou-item-2
 - swipe:
-    from:
-      id: "foryou-item-2"
-    direction: LEFT
+    start: "85%,62%"
+    end: "15%,62%"
 - tapOn:
     text: "Undo"
 - assertVisible:
