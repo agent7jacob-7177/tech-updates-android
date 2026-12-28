@@ -1,0 +1,22 @@
+name: PR Regression
+
+# Maestro smoke suite on every pull request (task 881), Android only: iOS smoke takes about 30 minutes on the Mac
+# (#880), so iOS runs in the nightly full suite and before a release. Not a required check yet. Pushes to main are
+# left out until the burn-in (#882) has shown how often a flow fails without a code fault: a red run there raises
+# an alert.
+on:
+  pull_request:
+
+concurrency:
+  group: pr-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    uses: ./.github/workflows/regression.yml
+    with:
+      suite: smoke
+      platforms: android
