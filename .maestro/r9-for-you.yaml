@@ -67,11 +67,13 @@ tags:
     timeout: 60000
 
 # Swipe one pick right (saved) and one left (read), undoing the left one once.
+- takeScreenshot: probe-r9-for-you-1
 # foryou-item-1
 - swipe:
     start: "15%,52%"
     end: "85%,52%"
 - waitForAnimationToEnd
+- takeScreenshot: probe-r9-for-you-2
 # foryou-item-2
 - swipe:
     start: "85%,62%"

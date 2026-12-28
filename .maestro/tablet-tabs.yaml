@@ -108,6 +108,7 @@ onFlowComplete:
 - tapOn:
     id: "nav-news"
 - runFlow: subflows/wait-feed.yaml
+- takeScreenshot: probe-tablet-tabs-1
 # news-item-0
 - swipe:
     start: "28%,16%"
