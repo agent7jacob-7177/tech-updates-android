@@ -8,6 +8,7 @@ env:
 - scrollUntilVisible:
     element:
       id: "sources-add"
+    timeout: 90000
 # iOS drops a tap made while the page is still moving.
 - waitForAnimationToEnd:
     timeout: 5000

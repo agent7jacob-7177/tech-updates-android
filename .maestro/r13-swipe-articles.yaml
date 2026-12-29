@@ -21,8 +21,20 @@ tags:
     env:
       NAME: second
 
+# On a tablet a row shows its discussion first, and the article opens from there.
+- evalScript: ${output.tablet = 'no'}
+- runFlow:
+    when:
+      visible:
+        id: "icon-strip|sidebar"
+    commands:
+      - evalScript: ${output.tablet = 'yes'}
 - tapOn:
     text: ${output.first}
+- runFlow:
+    when:
+      true: ${output.tablet == 'yes'}
+    file: subflows/article-from-discussion.yaml
 # The hint goes after 5 s, less than one look at the screen takes on iOS.
 - runFlow:
     when:
@@ -119,7 +131,11 @@ tags:
     env:
       NAME: last
 - tapOn:
-    text: ${output.top}
+    id: "later-item-0"
+- runFlow:
+    when:
+      true: ${output.tablet == 'yes'}
+    file: subflows/article-from-discussion.yaml
 - extendedWaitUntil:
     visible:
       id: "reader-save"

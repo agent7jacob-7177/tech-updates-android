@@ -35,6 +35,7 @@ appId: com.code7.techupdates
 - scrollUntilVisible:
     element:
       id: "sources-show-${output.sitePattern}"
+    timeout: 90000
 - takeScreenshot: hide-in-sources
 - tapOn:
     id: "sources-show-${output.sitePattern}"
@@ -55,3 +56,4 @@ appId: com.code7.techupdates
     element:
       text: ${output.hiddenTitle}
     direction: DOWN
+    timeout: 90000

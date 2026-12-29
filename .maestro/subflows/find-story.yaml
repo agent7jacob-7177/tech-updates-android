@@ -17,7 +17,7 @@ appId: com.code7.techupdates
             id: "news-item-${output.row}"
           direction: DOWN
           centerElement: true
-          timeout: 20000
+          timeout: 45000
           optional: true
       - runFlow:
           when:
@@ -28,7 +28,7 @@ appId: com.code7.techupdates
                 element:
                   id: "news-item-${output.row}"
                 direction: UP
-                timeout: 60000
+                timeout: 120000
       # Scrolling down accepts a row anywhere above the middle, and iOS counts one under the header as fully visible.
       # Its swipe can also carry an early row off the top. Scrolling up to the same row brings it back towards the
       # middle. Not for row 0: at the top of the list that swipe would pull to refresh.

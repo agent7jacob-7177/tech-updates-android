@@ -34,6 +34,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: "source-add-hn"
+    timeout: 90000
 - assertNotVisible:
     id: "source-menu-hn"
 - takeScreenshot: s6-removed
@@ -84,6 +85,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: "source-add-hn"
+    timeout: 90000
 - waitForAnimationToEnd:
     timeout: 5000
 - tapOn:

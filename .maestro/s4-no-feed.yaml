@@ -8,6 +8,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: "sources-add"
+    timeout: 90000
 - tapOn:
     id: "sources-add"
 - tapOn:

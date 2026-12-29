@@ -1,0 +1,9 @@
+# Tablet: from the discussion of the tapped row to its article.
+appId: com.code7.techupdates
+---
+- extendedWaitUntil:
+    visible:
+      id: "discussion-open-article"
+    timeout: 60000
+- tapOn:
+    id: "discussion-open-article"

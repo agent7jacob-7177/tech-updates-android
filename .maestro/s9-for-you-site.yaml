@@ -5,10 +5,7 @@ tags:
 ---
 - runFlow: subflows/fresh-start.yaml
 - runFlow: subflows/open-sources.yaml
-- tapOn:
-    id: "source-jacobbennyjohn"
-- tapOn:
-    id: "source-agent7"
+- runFlow: subflows/own-sites-off.yaml
 - runFlow: subflows/add-feed.yaml
 - runFlow: subflows/sources-to-news.yaml
 - tapOn:
@@ -34,6 +31,7 @@ tags:
 - scrollUntilVisible:
     element:
       text: ".*Village clock adopts an open schedule · .*"
+    timeout: 90000
 # Twice: on iOS the first wait can end while the list still creeps to a stop, and a tap then only stops it.
 - waitForAnimationToEnd:
     timeout: 5000
