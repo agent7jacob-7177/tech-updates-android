@@ -43,6 +43,9 @@ unless a platform note says otherwise.
 All twelve journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r12-...`), one set
 for Android and iOS, plus three tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
 R6 to R12 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
+The reader service refuses some sites for a while, so R5 takes stories one after the other until one has text (up to
+8) and R8 until one is 2 to 4 minutes long (up to 15). `reader service refused every story` means none had any text:
+the service is at fault, or the app no longer loads articles.
 The tablet flows have not been run on a Mac yet. On iOS the flows start the app with `-slowMessages true`, which keeps
 messages with an Undo button up for a minute: Maestro needs about 10 s to read the screen there, a message normally lasts 4 s.
 A full iOS run in CI takes about 11 minutes when every flow passes at once, and much longer when flows fail (times below).

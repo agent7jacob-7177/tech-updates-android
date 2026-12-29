@@ -1,4 +1,5 @@
-# R8: open the next story with an article. output.suitable is 'yes' once one of 2 to 4 minutes is on screen.
+# R5, R8: open the next story with an article. output.suitable is 'yes' once one of MINUTES min is on screen (a regex).
+# output.anyText is 'yes' once any story showed a reading time: a refused one has none.
 appId: com.code7.techupdates
 ---
 # Not the first try: leave the story that did not fit.
@@ -26,6 +27,16 @@ appId: com.code7.techupdates
     timeout: 60000
 - runFlow:
     when:
-      visible: "[2-4] min read"
+      visible: "${MINUTES} min read"
     commands:
-      - evalScript: ${output.suitable = 'yes'}
+      - evalScript: ${output.suitable = 'yes'; output.anyText = 'yes'}
+# Looked at only until one story has had text, and found at once on a story that has.
+- runFlow:
+    when:
+      true: ${output.anyText != 'yes'}
+    commands:
+      - runFlow:
+          when:
+            visible: "[0-9]+ min read"
+          commands:
+            - evalScript: ${output.anyText = 'yes'}

@@ -9,14 +9,18 @@ tags:
 # Open a story that links to an article of 2 to 4 minutes and read it for longer than the longest threshold (45 s).
 # A 1 minute one can fit on one screen, where the first flick pulls past the end and closes the reader. Longer ones
 # cannot be flicked to the end below (a 36 minute article was 14 % read after 20 flicks on iOS), and the reader service
-# refuses some sites for a while: take the next story until one fits.
-- evalScript: ${output.suitable = 'no'; output.row = 0}
+# refuses some sites for a while: take the next story until one fits, up to 15.
+- evalScript: ${output.suitable = 'no'; output.row = 0; output.anyText = 'no'}
 - repeat:
-    times: 8
+    times: 15
     while:
       true: ${output.suitable != 'yes'}
     commands:
-      - runFlow: subflows/open-short-article.yaml
+      - runFlow:
+          file: subflows/open-short-article.yaml
+          env:
+            MINUTES: "[2-4]"
+- runScript: scripts/check-reader.js
 - assertTrue: ${output.suitable == 'yes'}
 # A plain wait: the text is never on screen, so this only runs out its timeout.
 - extendedWaitUntil:
