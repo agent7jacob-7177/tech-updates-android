@@ -9,12 +9,26 @@ appId: com.code7.techupdates
       true: ${output.found != 'yes'}
     commands:
       # A row can sit off screen or under the list header, where a tap does not reach it.
+      # The row can also be above the screen: the feed is reordered once when News is shown again, and the list keeps
+      # its first visible story, which then has a higher row number. So look down first (looking up first would pull
+      # to refresh at the top), then up, which stops as soon as the row shows.
       - scrollUntilVisible:
           element:
             id: "news-item-${output.row}"
           direction: DOWN
           centerElement: true
-          timeout: 60000
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: "news-item-${output.row}"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: "news-item-${output.row}"
+                direction: UP
+                timeout: 60000
       # Scrolling down accepts a row anywhere above the middle, and iOS counts one under the header as fully visible.
       # Its swipe can also carry an early row off the top. Scrolling up to the same row brings it back towards the
       # middle. Not for row 0: at the top of the list that swipe would pull to refresh.
