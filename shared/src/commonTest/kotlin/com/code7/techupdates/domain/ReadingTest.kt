@@ -95,6 +95,32 @@ class ReadingTest {
     }
 
     @Test
+    fun resolveMarkdownUrls_allowsOneLevelOfBracketsInALabel() {
+        val base = "https://example.com/"
+        assertEquals("[a [1] b](https://example.com/x)", resolveMarkdownUrls("[a [1] b](/x)", base))
+        assertEquals("[[1]](https://example.com/x)", resolveMarkdownUrls("[[1]](/x)", base))
+        assertEquals("[a [b [c]] d](/x)", resolveMarkdownUrls("[a [b [c]] d](/x)", base))
+        assertEquals("[open [a](https://example.com/x)", resolveMarkdownUrls("[open [a](x)", base))
+    }
+
+    @Test
+    fun resolveMarkdownUrls_readsAngleAddressesAndDropsTitles() {
+        val base = "https://example.com/post/"
+        assertEquals("[a](https://example.com/post/x)", resolveMarkdownUrls("[a](<x>)", base))
+        assertEquals("[a](https://example.com/x)", resolveMarkdownUrls("[a]( /x \"Title (1)\" )", base))
+        assertEquals("[a](https://example.com/x)", resolveMarkdownUrls("[a](\n</x> \"T\")", base))
+    }
+
+    @Test
+    fun resolveMarkdownUrls_leavesImagesAndNonLinksAlone() {
+        val base = "https://example.com/"
+        val image = "![a [1]](https://other.example/i.png)"
+        assertEquals(image, resolveMarkdownUrls(image, base))
+        val text = "[a] (x) [b](x y) [c](x \"unclosed) [d]"
+        assertEquals(text, resolveMarkdownUrls(text, base))
+    }
+
+    @Test
     fun resolveUrl_withoutBase_keepsOnlyAbsoluteHttp() {
         assertEquals("https://a.example/x", resolveUrl("https://a.example/x", null))
         assertNull(resolveUrl("/relative", null))
