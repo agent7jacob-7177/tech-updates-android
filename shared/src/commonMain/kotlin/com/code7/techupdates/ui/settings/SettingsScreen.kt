@@ -80,6 +80,8 @@ import com.code7.techupdates.ui.common.BottomEdgeContent
 import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.contentWidth
 import com.code7.techupdates.ui.common.rememberPlatformActions
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.DynamicColor
 import com.code7.techupdates.ui.theme.PreviewUiMode
@@ -130,6 +132,8 @@ fun SettingsRoute(
                 onSelectDensity = viewModel::selectDensity,
                 onShowImagesChange = viewModel::setShowImages,
                 onImagesWifiOnlyChange = viewModel::setImagesWifiOnly,
+                onSoundsChange = viewModel::setSounds,
+                onVibrationChange = viewModel::setVibration,
                 onBackgroundDownloadChange = viewModel::setBackgroundDownload,
                 onMobileDataChange = viewModel::setDownloadOnMobileData,
                 onRequestReset = viewModel::requestReset,
@@ -150,11 +154,12 @@ internal object CardIndex {
     const val SOURCES = 0
     const val APPEARANCE = 1
     const val IMAGES = 2
-    const val DOWNLOADS = 3
-    const val FOR_YOU = 4
-    const val COMMENTS = 5
-    const val CONTACT = 6
-    const val ABOUT = 7
+    const val SOUND_AND_TOUCH = 3
+    const val DOWNLOADS = 4
+    const val FOR_YOU = 5
+    const val COMMENTS = 6
+    const val CONTACT = 7
+    const val ABOUT = 8
 }
 
 @Composable
@@ -188,6 +193,7 @@ fun SettingsScreen(
                         NewsSection(state.sourceNames, actions.onOpenSources)
                         AppearanceSection(state, actions)
                         ImagesSection(state, actions)
+                        SoundAndTouchSection(state, actions)
                         DownloadsSection(state, actions)
                     }
                     ForYouSection(actions.onRequestReset)
@@ -211,26 +217,35 @@ private fun AppearanceSection(
     state: SettingsUiState,
     actions: SettingsActions,
 ) {
+    val feedback = LocalTouchFeedback.current
+    // Choosing what is already chosen is silent.
+    val select = { index: Int, selected: Int -> if (index != selected) feedback.play(FeedbackEvent.SELECT) }
     SectionLabel(stringResource(Res.string.settings_section_appearance))
     SettingsCard(CardIndex.APPEARANCE) {
         ChoiceBlock(
             title = stringResource(Res.string.settings_theme),
             items = ThemeMode.entries.map { stringResource(it.labelRes) },
             selected = state.themeMode.ordinal,
-            onSelect = { actions.onSelectTheme(ThemeMode.entries[it]) },
+            onSelect = {
+                select(it, state.themeMode.ordinal)
+                actions.onSelectTheme(ThemeMode.entries[it])
+            },
             testIds = ThemeMode.entries.map { "settings-theme-${it.name.lowercase()}" },
         )
         // Only Android has wallpaper colours; elsewhere the row would only say what is missing.
         if (DynamicColor.offered) {
             CardDivider()
-            DynamicColorRow(state, actions.onDynamicColorChange)
+            DynamicColorRow(state, selecting(actions.onDynamicColorChange))
         }
         CardDivider()
         ChoiceBlock(
             title = stringResource(Res.string.settings_density),
             items = Density.entries.map { stringResource(it.labelRes) },
             selected = state.density.ordinal,
-            onSelect = { actions.onSelectDensity(Density.entries[it]) },
+            onSelect = {
+                select(it, state.density.ordinal)
+                actions.onSelectDensity(Density.entries[it])
+            },
             testIds = Density.entries.map { "settings-density-${it.name.lowercase()}" },
         ) {
             DensityPreview(state.density, Modifier.padding(top = 4.dp, bottom = 5.dp))
@@ -278,7 +293,7 @@ private fun DownloadsSection(
             title = stringResource(Res.string.settings_background_download),
             summary = stringResource(Res.string.settings_background_download_summary),
             checked = state.backgroundDownload,
-            onChange = actions.onBackgroundDownloadChange,
+            onChange = selecting(actions.onBackgroundDownloadChange),
             modifier = Modifier.testTag("settings-background-download"),
         )
         CardDivider()
@@ -287,7 +302,7 @@ private fun DownloadsSection(
             summary = stringResource(Res.string.settings_mobile_data_summary),
             checked = state.backgroundDownload && state.downloadOnMobileData,
             enabled = state.backgroundDownload,
-            onChange = actions.onMobileDataChange,
+            onChange = selecting(actions.onMobileDataChange),
             modifier = Modifier.testTag("settings-mobile-data"),
         )
     }

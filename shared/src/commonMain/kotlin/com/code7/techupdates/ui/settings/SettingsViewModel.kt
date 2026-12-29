@@ -10,6 +10,7 @@ import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.local.AppearanceSettings
 import com.code7.techupdates.data.local.BackgroundFetchSettings
+import com.code7.techupdates.data.local.FeedbackSettings
 import com.code7.techupdates.data.local.ImageSettings
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
@@ -25,8 +26,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Settings / About: theme, dynamic colour, density, background downloads, and resetting the "For you"
- * learner (JS `Learner.reset`). The background job follows the stored switches (`syncBackgroundFetch`).
+ * Settings / About: theme, dynamic colour, density, sounds and vibration, background downloads, and resetting
+ * the "For you" learner (JS `Learner.reset`). The background job follows the stored switches
+ * (`syncBackgroundFetch`).
  *
  * One function per settings action and one constructor seam per kind of setting, hence the suppressions.
  */
@@ -40,6 +42,7 @@ class SettingsViewModel(
     private val dynamicColorSupported: Boolean,
     private val versionLabel: String,
     sources: SourceSettings,
+    private val feedback: FeedbackSettings,
 ) : ViewModel() {
     private val confirmingReset = MutableStateFlow(false)
     private val showingBlocked = MutableStateFlow(false)
@@ -80,6 +83,8 @@ class SettingsViewModel(
                 showImages = pictures.show,
                 imagesWifiOnly = pictures.wifiOnly,
             )
+        }.combine(feedback.feedback) { base, touch ->
+            base.copy(soundsOn = touch.sounds, vibrationOn = touch.vibration)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -105,6 +110,14 @@ class SettingsViewModel(
 
     fun setImagesWifiOnly(enabled: Boolean) {
         viewModelScope.launch { images.setImagesWifiOnly(enabled) }
+    }
+
+    fun setSounds(enabled: Boolean) {
+        viewModelScope.launch { feedback.setSounds(enabled) }
+    }
+
+    fun setVibration(enabled: Boolean) {
+        viewModelScope.launch { feedback.setVibration(enabled) }
     }
 
     fun setBackgroundDownload(enabled: Boolean) {
@@ -161,6 +174,7 @@ class SettingsViewModel(
                         dynamicColorSupported = DynamicColor.supported,
                         versionLabel = container.versionLabel,
                         sources = container.sourceSettings,
+                        feedback = container.settings,
                     )
                 }
             }

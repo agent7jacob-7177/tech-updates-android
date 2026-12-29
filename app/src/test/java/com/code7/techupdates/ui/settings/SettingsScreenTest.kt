@@ -1,5 +1,7 @@
 package com.code7.techupdates.ui.settings
 
+import android.os.Vibrator
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -26,10 +28,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.code7.techupdates.AppLinks
 import com.code7.techupdates.data.FakeSourceSettings
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
+import com.code7.techupdates.data.local.FeedbackPrefs
 import com.code7.techupdates.data.local.ImagePrefs
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
@@ -59,6 +63,7 @@ import com.code7.techupdates.resources.settings_section_appearance
 import com.code7.techupdates.resources.settings_section_downloads
 import com.code7.techupdates.resources.settings_section_for_you
 import com.code7.techupdates.resources.settings_section_images
+import com.code7.techupdates.resources.settings_section_sound_touch
 import com.code7.techupdates.resources.settings_source
 import com.code7.techupdates.resources.settings_theme_dark
 import com.code7.techupdates.resources.settings_theme_light
@@ -67,6 +72,11 @@ import com.code7.techupdates.resources.settings_unblock_description
 import com.code7.techupdates.resources.settings_version_footer
 import com.code7.techupdates.resources.sources_none_on
 import com.code7.techupdates.ui.comments.FakeModeration
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.FeedbackSwitches
+import com.code7.techupdates.ui.feedback.LocalFeedbackSwitches
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
+import com.code7.techupdates.ui.feedback.TouchFeedback
 import com.code7.techupdates.ui.foryou.FakeLearnerData
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
@@ -81,6 +91,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -98,9 +109,20 @@ class SettingsScreenTest {
     private val learner = FakeLearnerData()
     private val background = FakeBackgroundFetch()
     private val images = FakeImages()
+    private val touch = FakeFeedback()
     private val moderation = FakeModeration()
     private val sources = FakeSourceSettings()
     private var sourcesOpened = 0
+    private val switches = FeedbackSwitches()
+    private val played = mutableListOf<FeedbackEvent>()
+
+    /** The switches as the player would see them at each play. */
+    private val switchesAtPlay = mutableListOf<Pair<Boolean, Boolean>>()
+    private val recording =
+        TouchFeedback {
+            played += it
+            switchesAtPlay += switches.sounds to switches.vibration
+        }
 
     private fun viewModel(dynamicColorSupported: Boolean) =
         SettingsViewModel(
@@ -112,12 +134,18 @@ class SettingsScreenTest {
             dynamicColorSupported,
             versionLabel = "v1.2.3 (4)",
             sources = sources,
+            feedback = touch,
         )
 
     private fun launch(dynamicColorSupported: Boolean = true) {
         val viewModel = viewModel(dynamicColorSupported)
         compose.setContent {
-            Code7Theme(dynamicColor = false) { SettingsRoute(viewModel, onOpenSources = { sourcesOpened++ }) }
+            CompositionLocalProvider(
+                LocalTouchFeedback provides recording,
+                LocalFeedbackSwitches provides switches,
+            ) {
+                Code7Theme(dynamicColor = false) { SettingsRoute(viewModel, onOpenSources = { sourcesOpened++ }) }
+            }
         }
         compose.waitForIdle()
     }
@@ -226,6 +254,7 @@ class SettingsScreenTest {
         listOf(
             Res.string.settings_section_appearance,
             Res.string.settings_section_images,
+            Res.string.settings_section_sound_touch,
             Res.string.settings_section_downloads,
             Res.string.settings_section_for_you,
             Res.string.settings_contact,
@@ -279,6 +308,112 @@ class SettingsScreenTest {
         assertEquals(ImagePrefs(show = false, wifiOnly = true), images.images.value)
         compose.onNodeWithTag("settings-show-images").performClick()
         compose.onNodeWithTag("settings-images-wifi-only").assertIsEnabled().assertIsOn()
+    }
+
+    private fun click(tag: String) {
+        compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.waitForIdle()
+        // Past the limit for the same event, so that a second one is not mistaken for the first.
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun soundAndTouch_startsOn_andStoredValuesShow() {
+        launch()
+        compose.onNodeWithTag("settings-sounds").performScrollTo().assertIsOn()
+        compose.onNodeWithTag("settings-vibration").performScrollTo().assertIsOn()
+        touch.feedback.value = FeedbackPrefs(sounds = false, vibration = false)
+        compose.waitForIdle()
+        compose.onNodeWithTag("settings-sounds").assertIsOff()
+        compose.onNodeWithTag("settings-vibration").assertIsOff()
+        assertEquals(emptyList<FeedbackEvent>(), played)
+    }
+
+    @Test
+    fun soundsSwitch_isSilentOff_andSelectsOnWithTheSwitchApplied() {
+        switches.sounds = true
+        launch()
+        click("settings-sounds")
+        assertEquals(emptyList<FeedbackEvent>(), played)
+        assertEquals(false, switches.sounds)
+        assertEquals(FeedbackPrefs(sounds = false, vibration = true), touch.feedback.value)
+        click("settings-sounds")
+        assertEquals(listOf(FeedbackEvent.SELECT), played)
+        assertEquals(listOf(true to false), switchesAtPlay)
+        assertEquals(FeedbackPrefs(sounds = true, vibration = true), touch.feedback.value)
+    }
+
+    @Test
+    fun vibrationSwitch_isSilentOff_andSelectsOnWithTheSwitchApplied() {
+        switches.vibration = true
+        launch()
+        click("settings-vibration")
+        assertEquals(emptyList<FeedbackEvent>(), played)
+        assertEquals(false, switches.vibration)
+        assertEquals(FeedbackPrefs(sounds = true, vibration = false), touch.feedback.value)
+        click("settings-vibration")
+        assertEquals(listOf(FeedbackEvent.SELECT), played)
+        assertEquals(listOf(false to true), switchesAtPlay)
+        assertEquals(FeedbackPrefs(sounds = true, vibration = true), touch.feedback.value)
+    }
+
+    @Test
+    fun vibrationRow_isHiddenWithoutAVibrator() {
+        val vibrator = ApplicationProvider.getApplicationContext<android.content.Context>()
+        shadowOf(vibrator.getSystemService(Vibrator::class.java)).setHasVibrator(false)
+        launch()
+        compose.onNodeWithTag("settings-sounds").assertExists()
+        compose.onNodeWithTag("settings-vibration").assertDoesNotExist()
+    }
+
+    @Test
+    fun choices_selectOnlyWhenTheValueChanges() {
+        launch()
+        compose.onNodeWithTag("settings-theme-system").performClick()
+        compose.onNodeWithTag("settings-density-comfortable").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<FeedbackEvent>(), played)
+        click("settings-theme-dark")
+        assertEquals(listOf(FeedbackEvent.SELECT), played)
+        click("settings-theme-dark")
+        assertEquals(listOf(FeedbackEvent.SELECT), played)
+        click("settings-density-compact")
+        assertEquals(List(2) { FeedbackEvent.SELECT }, played)
+        click("settings-density-compact")
+        assertEquals(List(2) { FeedbackEvent.SELECT }, played)
+    }
+
+    @Test
+    fun otherSwitches_selectEachWay_andDisabledOnesAreSilent() {
+        launch()
+        val tags =
+            listOf(
+                "settings-dynamic-color",
+                "settings-images-wifi-only",
+                "settings-show-images",
+                "settings-mobile-data",
+                "settings-background-download",
+            )
+        tags.forEachIndexed { index, tag ->
+            click(tag)
+            assertEquals(tag, List(index + 1) { FeedbackEvent.SELECT }, played)
+        }
+        // Both depend on a switch that is now off.
+        click("settings-images-wifi-only")
+        click("settings-mobile-data")
+        assertEquals(List(tags.size) { FeedbackEvent.SELECT }, played)
+        click("settings-show-images")
+        assertEquals(List(tags.size + 1) { FeedbackEvent.SELECT }, played)
+    }
+
+    @Test
+    fun rowsThatAreNoChoice_areSilent() {
+        launch()
+        click("settings-sources")
+        click("settings-reset")
+        dialogButton(Res.string.settings_cancel).performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<FeedbackEvent>(), played)
     }
 
     @Test

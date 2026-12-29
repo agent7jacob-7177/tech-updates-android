@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.code7.techupdates.data.FakeSourceSettings
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
+import com.code7.techupdates.data.local.FeedbackPrefs
 import com.code7.techupdates.data.local.ImagePrefs
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
@@ -35,6 +36,7 @@ class SettingsViewModelTest {
     private val learner = CountingLearner()
     private val background = FakeBackgroundFetch()
     private val images = FakeImages()
+    private val touch = FakeFeedback()
     private val moderation = FakeModeration()
     private val sources = FakeSourceSettings()
 
@@ -48,6 +50,7 @@ class SettingsViewModelTest {
             dynamicSupported,
             versionLabel = "v1.2.3 (4)",
             sources = sources,
+            feedback = touch,
         )
 
     private suspend fun ReceiveTurbine<SettingsUiState>.awaitUntil(
@@ -183,6 +186,37 @@ class SettingsViewModelTest {
                 vm.setShowImages(false)
                 awaitUntil { !it.showImages }
                 assertEquals(ImagePrefs(show = false, wifiOnly = false), images.images.value)
+            }
+        }
+
+    @Test
+    fun soundAndVibration_showStoredValues() =
+        runTest {
+            touch.feedback.value = FeedbackPrefs(sounds = false, vibration = false)
+            viewModel().uiState.test {
+                val state = awaitUntil { !it.isLoading }
+                assertFalse(state.soundsOn)
+                assertFalse(state.vibrationOn)
+            }
+        }
+
+    @Test
+    fun soundAndVibrationSetters_persistAndUpdateState() =
+        runTest {
+            val vm = viewModel()
+            vm.uiState.test {
+                val first = awaitUntil { !it.isLoading }
+                assertTrue(first.soundsOn)
+                assertTrue(first.vibrationOn)
+                vm.setSounds(false)
+                awaitUntil { !it.soundsOn }
+                assertEquals(FeedbackPrefs(sounds = false, vibration = true), touch.feedback.value)
+                vm.setVibration(false)
+                awaitUntil { !it.vibrationOn }
+                assertEquals(FeedbackPrefs(sounds = false, vibration = false), touch.feedback.value)
+                vm.setSounds(true)
+                awaitUntil { it.soundsOn }
+                assertEquals(FeedbackPrefs(sounds = true, vibration = false), touch.feedback.value)
             }
         }
 

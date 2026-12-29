@@ -1,0 +1,8 @@
+<resources>
+    <!-- Settings, "Sound and touch" -->
+    <string name="settings_section_sound_touch">Sound and touch</string>
+    <string name="settings_sounds">Sounds</string>
+    <string name="settings_sounds_summary">Soft sounds as you browse, save and read</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_vibration_summary">Light taps with each step</string>
+</resources>

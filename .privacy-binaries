@@ -11,3 +11,16 @@ shared/src/commonMain/composeResources/files/sounds/unsaved.wav
 # Goldens of the swipe hint: preview story, no real data (task 3118).
 app/src/test/screenshots/reader_swipe_hint_dark.png
 app/src/test/screenshots/reader_swipe_hint_light.png
+# Settings goldens re-recorded with the "Sound and touch" section, test data only (task 3117).
+app/src/test/screenshots/settings_blocked_users_dark.png
+app/src/test/screenshots/settings_blocked_users_light.png
+app/src/test/screenshots/settings_compact_dark.png
+app/src/test/screenshots/settings_compact_light.png
+app/src/test/screenshots/settings_dark.png
+app/src/test/screenshots/settings_light.png
+app/src/test/screenshots/settings_no_dynamic_color_dark.png
+app/src/test/screenshots/settings_no_dynamic_color_light.png
+app/src/test/screenshots/tablet_landscape_settings.png
+app/src/test/screenshots/tablet_landscape_settings_dark.png
+app/src/test/screenshots/tablet_portrait_settings.png
+app/src/test/screenshots/tablet_portrait_settings_dark.png
