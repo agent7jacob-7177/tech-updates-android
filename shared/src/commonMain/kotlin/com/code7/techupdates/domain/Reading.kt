@@ -73,7 +73,48 @@ fun tidyMarkdown(
 }
 
 private val Image = Regex("""!\[([^\]]*)]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)""")
-private val Link = Regex("""(?<!!)\[((?:[^\[\]]|\[[^\]]*])*)]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)""")
+
+/** What follows a link's label: `](address "title")`. */
+private val LinkTarget = Regex("""]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)""")
+
+/**
+ * The index of the `]` that ends a link label starting at [from], or -1. A label may hold one level of
+ * `[…]`. Scanned by hand: as a repeated regex group it recurses per character on Kotlin/Native and
+ * overflows the stack on a long article.
+ */
+private fun labelEnd(
+    md: String,
+    from: Int,
+): Int {
+    var i = from
+    while (i in md.indices && md[i] != ']') {
+        // indexOf's -1 leaves the range, which ends the scan.
+        i = if (md[i] == '[') md.indexOf(']', i + 1).takeIf { it >= 0 }?.plus(1) ?: -1 else i + 1
+    }
+    return if (i in md.indices) i else -1
+}
+
+/** Replaces each `[label](address)` that is not an image with [replacement]. */
+private fun replaceLinks(
+    md: String,
+    replacement: (label: String, address: String) -> String,
+): String =
+    buildString {
+        var copied = 0
+        val lastClose = md.lastIndexOf(']')
+        var open = md.indexOf('[')
+        while (open in 0 until lastClose) {
+            val close = if (md.getOrNull(open - 1) == '!') -1 else labelEnd(md, open + 1)
+            val target = if (close < 0) null else LinkTarget.matchAt(md, close)
+            if (target != null) {
+                appendRange(md, copied, open)
+                append(replacement(md.substring(open + 1, close), target.groupValues[1]))
+                copied = target.range.last + 1
+            }
+            open = md.indexOf('[', if (target != null) copied else open + 1)
+        }
+        appendRange(md, copied, md.length)
+    }
 
 /** Resolves [raw] against [baseUrl] and keeps it only if it is http(s) (JS `safeUrl(new URL(raw, base))`). */
 fun resolveUrl(
@@ -116,9 +157,7 @@ fun resolveMarkdownUrls(
             val src = resolveUrl(m.groupValues[2], baseUrl) ?: return@replace ""
             "![${m.groupValues[1]}]($src)"
         }
-    return Link.replace(withImages) { m ->
-        val text = m.groupValues[1]
-        val raw = m.groupValues[2]
+    return replaceLinks(withImages) { text, raw ->
         val href = if (raw.startsWith("#")) null else resolveUrl(raw, baseUrl)
         if (href == null) text else "[$text]($href)"
     }
