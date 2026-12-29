@@ -1,0 +1,31 @@
+# R8: open the next story with an article. output.suitable is 'yes' once one of 2 to 4 minutes is on screen.
+appId: com.code7.techupdates
+---
+# Not the first try: leave the story that did not fit.
+- runFlow:
+    when:
+      visible:
+        id: "reader-back"
+    commands:
+      - tapOn:
+          id: "reader-back"
+      - evalScript: ${output.row = output.row + 1}
+- runFlow:
+    file: find-story.yaml
+    env:
+      NAME: article
+- tapOn:
+    id: "news-item-${output.row}"
+- extendedWaitUntil:
+    visible:
+      id: "reader-share"
+    timeout: 60000
+# Shown once the article has loaded or failed.
+- extendedWaitUntil:
+    visible: "Reading progress"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "[2-4] min read"
+    commands:
+      - evalScript: ${output.suitable = 'yes'}
