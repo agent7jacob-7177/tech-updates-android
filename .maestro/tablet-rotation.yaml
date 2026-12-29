@@ -61,8 +61,11 @@ onFlowComplete:
     visible:
       id: "news-item-[0-9]+"
     timeout: 30000
+# The list is still scrolled down from before the turns: tap a row that is on screen. A Hacker News story with a link
+# (a site's post has no discussion). The second match: the first can be partly under the header.
 - tapOn:
-    id: "news-item-1"
+    text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    index: 1
 # The wide window shows the discussion in the panel first, the tall one in the sheet (with the icon strip, and no
 # empty state); the article button opens the reader from either.
 - extendedWaitUntil:

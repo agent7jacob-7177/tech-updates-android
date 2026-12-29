@@ -108,10 +108,10 @@ onFlowComplete:
 - tapOn:
     id: "nav-news"
 - runFlow: subflows/wait-feed.yaml
-# news-item-0
+# The first row under the header and the "Sites" filter (the maker's blogs are on): at 13% the finger was on the filter.
 - swipe:
-    start: "28%,13%"
-    end: "60%,13%"
+    start: "28%,20%"
+    end: "60%,20%"
 - tapOn:
     id: "nav-library"
 - tapOn:
