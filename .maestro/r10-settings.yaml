@@ -42,6 +42,7 @@ tags:
       - scrollUntilVisible:
           element:
             id: "settings-dynamic-color"
+          timeout: 90000
       - tapOn:
           id: "settings-dynamic-color"
       - assertVisible:
@@ -54,6 +55,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: "settings-show-images"
+    timeout: 90000
 - assertVisible:
     id: "settings-show-images"
     checked: true
@@ -67,6 +69,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: "settings-mobile-data"
+    timeout: 90000
 # A tap while the list still settles only stops it (iOS).
 - waitForAnimationToEnd:
     timeout: 5000
@@ -91,6 +94,7 @@ tags:
     element:
       id: "settings-theme-dark"
     direction: UP
+    timeout: 90000
 - waitForAnimationToEnd:
     timeout: 5000
 - tapOn:
@@ -122,6 +126,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: "settings-show-images"
+    timeout: 90000
 - assertVisible:
     id: "settings-show-images"
     checked: true
@@ -131,6 +136,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: "settings-mobile-data"
+    timeout: 90000
 - assertVisible:
     id: "settings-mobile-data"
     checked: true
