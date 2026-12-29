@@ -1,0 +1,142 @@
+# R13. Swipe between articles: next, previous, the ends of the list, and Back to the list.
+# Swipes go across the title, clear of code blocks (which scroll by themselves) and of the screen's edges.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- runFlow: subflows/hn-only.yaml
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    index: 0
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: first
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    index: 1
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: second
+
+- tapOn:
+    text: ${output.first}
+# The hint goes after 5 s, less than one look at the screen takes on iOS.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "reader-swipe-hint"
+          timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "reader-save"
+    timeout: 60000
+- assertVisible:
+    text: ${output.first}
+- tapOn:
+    id: "reader-save"
+
+# Left: the next article. Right: back to the one before. Right again: the first one springs back.
+- runFlow:
+    file: subflows/swipe-next.yaml
+- extendedWaitUntil:
+    visible:
+      text: ${output.second}
+    timeout: 60000
+- assertNotVisible:
+    text: ${output.first}
+- assertNotVisible:
+    id: "reader-swipe-hint"
+- tapOn:
+    id: "reader-save"
+- runFlow:
+    file: subflows/swipe-previous.yaml
+- extendedWaitUntil:
+    visible:
+      text: ${output.first}
+    timeout: 60000
+- assertNotVisible:
+    text: ${output.second}
+- runFlow:
+    file: subflows/swipe-previous.yaml
+- assertVisible:
+    text: ${output.first}
+- assertVisible:
+    id: "reader-back"
+
+# Back closes the reader on a page that was swiped to. On iOS that is the button: the swipe from the left edge is a
+# manual check, since iOS does not take Maestro's touches for edge swipes (Apple's own edge recognizer ignores them).
+- runFlow:
+    file: subflows/swipe-next.yaml
+- extendedWaitUntil:
+    visible:
+      text: ${output.second}
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "reader-back"
+- extendedWaitUntil:
+    visible:
+      id: "nav-library"
+    timeout: 30000
+- assertNotVisible:
+    id: "reader-back"
+
+# Library: Read later holds both articles, saved from their own pages, and its order has two ends.
+- tapOn:
+    id: "nav-library"
+- tapOn:
+    id: "library-tab-later"
+- assertVisible:
+    id: "later-item-1"
+- assertNotVisible:
+    id: "later-item-2"
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    index: 0
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: top
+- copyTextFrom:
+    text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    index: 1
+- runScript:
+    file: scripts/remember-title.js
+    env:
+      NAME: last
+- tapOn:
+    text: ${output.top}
+- extendedWaitUntil:
+    visible:
+      id: "reader-save"
+    timeout: 60000
+- runFlow:
+    file: subflows/swipe-next.yaml
+- extendedWaitUntil:
+    visible:
+      text: ${output.last}
+    timeout: 60000
+- runFlow:
+    file: subflows/swipe-next.yaml
+- assertVisible:
+    text: ${output.last}
+- assertNotVisible:
+    text: ${output.top}
+- tapOn:
+    id: "reader-back"
+- assertVisible:
+    id: "later-item-1"
