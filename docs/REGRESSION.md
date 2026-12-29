@@ -177,6 +177,8 @@ story's title by text, not through the row's id: Android puts the row descriptio
 | R10 | Settings persist and apply | | offline is enough | flow (system theme and links manual) |
 | R11 | Open a web reader link | | online | flow, Android only |
 | R12 | Background download, then read offline | | both | switches only; scheduled run manual |
+| R13 | Swipe between articles | | online | flow (iOS edge swipe manual) |
+| R14 | Sound and vibration switches | | offline is enough | flow (sound and touch manual) |
 
 ## Journeys
 
