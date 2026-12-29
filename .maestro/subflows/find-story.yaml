@@ -1,0 +1,47 @@
+# R8: the first story from news-item-<output.row> on that links to an article, scrolled clear of the top bar.
+# Leaves its row number in output.row and its title in output.<NAME>.
+appId: com.code7.techupdates
+---
+- evalScript: ${output.found = 'no'}
+- repeat:
+    times: 10
+    while:
+      true: ${output.found != 'yes'}
+    commands:
+      # A row can sit off screen or under the list header, where a tap does not reach it.
+      - scrollUntilVisible:
+          element:
+            id: "news-item-${output.row}"
+          direction: DOWN
+          centerElement: true
+          timeout: 60000
+      # Scrolling down accepts a row anywhere above the middle, and iOS counts one under the header as fully visible.
+      # Its swipe can also carry an early row off the top. Scrolling up to the same row brings it back towards the
+      # middle. Not for row 0: at the top of the list that swipe would pull to refresh.
+      - runFlow:
+          when:
+            true: ${output.row > 0}
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: "news-item-${output.row}"
+                direction: UP
+                centerElement: true
+                timeout: 60000
+      # iOS puts the row's description on the tagged node itself, Android on a child of it.
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - copyTextFrom:
+                id: "news-item-${output.row}"
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - copyTextFrom:
+                text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+                childOf:
+                  id: "news-item-${output.row}"
+      - runScript: ../scripts/pick-story.js
+- assertTrue: ${output.found == 'yes'}
