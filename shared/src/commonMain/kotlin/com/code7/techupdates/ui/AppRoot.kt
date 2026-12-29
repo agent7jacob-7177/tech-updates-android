@@ -43,6 +43,7 @@ import com.code7.techupdates.ui.components.AppBottomBar
 import com.code7.techupdates.ui.components.BottomBarItem
 import com.code7.techupdates.ui.discussion.closeOnEscape
 import com.code7.techupdates.ui.reader.ReaderRoute
+import com.code7.techupdates.ui.reader.ReadingOrders
 import com.code7.techupdates.ui.settings.SettingsRoute
 import com.code7.techupdates.ui.sources.AddSourceRoute
 import com.code7.techupdates.ui.sources.SourcesRoute
@@ -89,6 +90,9 @@ fun AppRoot(
     var enteringForYou by rememberSaveable { mutableStateOf(false) }
     // A story the reader marked read as it closed; the list it went back to shows the Undo snackbar.
     var readFromReader by remember { mutableStateOf<ReadReceipt?>(null) }
+    val orders = remember { ReadingOrders() }
+    // From the panel or the sheet: in the order of the list beside it.
+    val openArticle = { id: String -> navController.openReader(id, orders.around(openRoute, id)) }
     val selectDestination = { route: String ->
         if (route == Routes.FOR_YOU && destination?.route != route) enteringForYou = true
         navController.navigateTopLevel(route)
@@ -118,6 +122,7 @@ fun AppRoot(
                 panel = panel,
                 openRoute = openRoute,
                 selectDestination = selectDestination,
+                onOpenArticle = openArticle,
                 content = {
                     AppContent(
                         navController = navController,
@@ -129,13 +134,14 @@ fun AppRoot(
                         readFromReader = readFromReader,
                         onReadFromReader = { readFromReader = it },
                         panel = panel.bridge,
+                        orders = orders,
                         deepLinkStoryId = deepLinkStoryId,
                         onDeepLinkHandled = onDeepLinkHandled,
                         startRoute = startRoute,
                     )
                 },
             )
-            if (tall) DiscussionSheetSlot(panel) { navController.navigate(Routes.story(it)) }
+            if (tall) DiscussionSheetSlot(panel, openArticle)
         }
     }
 }
@@ -151,6 +157,7 @@ private fun AppContent(
     readFromReader: ReadReceipt?,
     onReadFromReader: (ReadReceipt?) -> Unit,
     panel: PanelBridge,
+    orders: ReadingOrders,
     deepLinkStoryId: String?,
     onDeepLinkHandled: () -> Unit,
     startRoute: String?,
@@ -170,6 +177,7 @@ private fun AppContent(
             readFromReader = readFromReader,
             onReadFromReader = onReadFromReader,
             panel = panel,
+            orders = orders,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         )
         // After NavHost in the same (sub)composition, so the graph is set when this runs.
@@ -206,6 +214,7 @@ private fun AppNavHost(
     readFromReader: ReadReceipt?,
     onReadFromReader: (ReadReceipt?) -> Unit,
     panel: PanelBridge,
+    orders: ReadingOrders,
     modifier: Modifier = Modifier,
 ) {
     val readShown = { onReadFromReader(null) }
@@ -214,7 +223,11 @@ private fun AppNavHost(
         startDestination = Routes.NEWS,
         modifier = modifier,
     ) {
-        listRoutes(navController, ListShellState(enteringForYou, onForYouEntered, readFromReader, readShown), panel)
+        listRoutes(
+            navController,
+            ListShellState(enteringForYou, onForYouEntered, readFromReader, readShown, orders),
+            panel,
+        )
         composable(
             route = Routes.STORY,
             arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.StringType }),
@@ -255,6 +268,23 @@ internal fun NavHostController.navigateTopLevel(route: String) =
         launchSingleTop = true
         restoreState = true
     }
+
+/**
+ * Opens the reader on [storyId] with its own copy of [order], the ids it swipes between (empty: just this story). The
+ * copy is in the entry's saved state, so it outlives a rotation and the process and nothing that happens in the list
+ * changes it.
+ */
+internal fun NavHostController.openReader(
+    storyId: String,
+    order: List<String>,
+) {
+    navigate(Routes.story(storyId))
+    if (order.isNotEmpty()) currentBackStackEntry?.savedStateHandle?.set(Routes.KEY_ORDER, ArrayList(order))
+}
+
+/** The [openReader] order of this reader entry; empty for a reader that was opened without one. */
+internal val NavBackStackEntry.readingOrder: List<String>
+    get() = savedStateHandle.get<List<String>>(Routes.KEY_ORDER).orEmpty()
 
 /** The discussion's story header: back to the reader it came from, or a new reader for that story. */
 internal fun NavHostController.openReaderFromComments(storyId: String) {

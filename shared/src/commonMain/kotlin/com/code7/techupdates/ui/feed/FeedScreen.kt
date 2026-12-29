@@ -68,6 +68,7 @@ import com.code7.techupdates.ui.components.riseIn
 import com.code7.techupdates.ui.discussion.DiscussionPanelHandle
 import com.code7.techupdates.ui.discussion.KeepPickedRowVisible
 import com.code7.techupdates.ui.discussion.openWithoutDiscussion
+import com.code7.techupdates.ui.reader.ReportReadingOrder
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.delay
@@ -85,6 +86,7 @@ fun FeedRoute(
     viewModel: FeedViewModel = viewModel(factory = FeedViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ReportReadingOrder((state.content as? FeedContent.Stories)?.cards.orEmpty())
     val snackbarHostState = remember { SnackbarHostState() }
     FeedEventsEffect(viewModel.uiEvents, snackbarHostState, viewModel::undoToggleLater, viewModel::undoMarkRead)
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)

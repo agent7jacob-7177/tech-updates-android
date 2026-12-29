@@ -27,9 +27,9 @@ internal fun NavGraphBuilder.listRoutes(
 ) {
     composable(Routes.NEWS) {
         val handle = panel.handleFor(Routes.NEWS)
-        WithPickedStory(handle) {
+        WithPickedStory(handle, shell.orders, Routes.NEWS) {
             FeedRoute(
-                onOpenStory = { navController.navigate(Routes.story(it)) },
+                onOpenStory = { navController.openReader(it, shell.orders.around(Routes.NEWS, it)) },
                 onOpenComments = { navController.navigate(Routes.comments(it)) },
                 readFromReader = shell.readFromReader,
                 onReadFromReaderShown = shell.readShown,
@@ -40,10 +40,10 @@ internal fun NavGraphBuilder.listRoutes(
     }
     composable(Routes.FOR_YOU) { entry ->
         val handle = panel.handleFor(Routes.FOR_YOU)
-        WithPickedStory(handle) {
+        WithPickedStory(handle, shell.orders, Routes.FOR_YOU) {
             ForYouRoute(
                 browseViewModel = sharedViewModel(navController, entry, ForYouBrowseViewModel.Factory),
-                onOpenStory = { navController.navigate(Routes.story(it)) },
+                onOpenStory = { navController.openReader(it, shell.orders.around(Routes.FOR_YOU, it)) },
                 onOpenComments = { navController.navigate(Routes.comments(it)) },
                 tabEntered = shell.enteringForYou,
                 onTabEnteredHandled = shell.onForYouEntered,
@@ -55,10 +55,10 @@ internal fun NavGraphBuilder.listRoutes(
     }
     composable(Routes.LIBRARY) { entry ->
         val handle = panel.handleFor(Routes.LIBRARY)
-        WithPickedStory(handle) {
+        WithPickedStory(handle, shell.orders, Routes.LIBRARY) {
             LibraryRoute(
                 viewModel = sharedViewModel(navController, entry, LibraryViewModel.Factory),
-                onOpenStory = { navController.navigate(Routes.story(it)) },
+                onOpenStory = { navController.openReader(it, shell.orders.around(Routes.LIBRARY, it)) },
                 onOpenComments = { navController.navigate(Routes.comments(it)) },
                 readFromReader = shell.readFromReader,
                 onReadFromReaderShown = shell.readShown,
