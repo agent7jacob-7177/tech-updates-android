@@ -1,6 +1,6 @@
 # Regression suite: critical user journeys
 
-Twelve journeys through the app on Android and iOS, and ten for Sources (S1 to S10). Run all of them before a
+Fourteen journeys through the app on Android and iOS, and ten for Sources (S1 to S10). Run all of them before a
 release. Run the five **smoke** journeys (R1 to R5) on every build.
 
 The UI is shared Compose code (`shared/src/commonMain`), so the steps are the same on both platforms
@@ -41,11 +41,11 @@ unless a platform note says otherwise.
 
 ## Running the regression flows
 
-All journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r12-...` and `s1-...`
+All journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r14-...` and `s1-...`
 to `s10-...`), one set for Android and iOS, plus five tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
-R6 to R12 and S1 to S10 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
+R6 to R14 and S1 to S10 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
 The Sources flows (`s1-...` to `s10-...`, `tablet-sources`) are described under [Sources](#sources-s1-to-s10).
-R3, R5, R7, `tablet-panel` and `tablet-sheet` count Hacker News rows by their place in Top, so they switch the maker's
+R3, R5, R7, R8, R13, `tablet-panel` and `tablet-sheet` count Hacker News rows by their place in Top, so they switch the maker's
 blogs off first (`subflows/hn-only.yaml`).
 On iOS the flows start the app with `-slowMessages true`, which keeps
 messages with an Undo button up for a minute: Maestro needs about 10 s to read the screen there, a message normally lasts 4 s.
@@ -61,7 +61,7 @@ curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/b
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ~/.maestro/bin/maestro test .maestro/ --include-tags smoke      # R1 to R5
-scripts/regression.sh android full                              # R1 to R12 and S1 to S10, one re-run per failure
+scripts/regression.sh android full                              # R1 to R14 and S1 to S10, one re-run per failure
 ~/.maestro/bin/maestro test .maestro/r3-save-and-mark-read.yaml  # one journey
 ```
 
@@ -519,6 +519,38 @@ switch has no effect.
 **Covered by**
 - `ArticlePrefetcherTest.*`; `PrefetchWorkerTest.*`; `BackgroundFetchSchedulerTest.*`
 - Not covered: a real scheduled run on either platform; the iOS scheduler has no tests
+
+### R13. Swipe between articles
+
+**Data:** online. Fresh install, the maker's blogs off (`subflows/hn-only.yaml`).
+
+**Steps**
+1. Open the first story, save it, swipe left, save the second, swipe right, and swipe right again.
+2. Swipe left and go back. In Library, open the first saved story, swipe left, and swipe left again.
+3. By hand on an iPhone: on an article you swiped to, swipe in from the left edge of the screen.
+
+**Expected**
+- Left opens the next article of the list, right the one before; the first and the last spring back.
+- Save acts on the article in view. An article opened from a web link does not swipe (R11).
+- The swipe from the edge goes back to the list, not to the article before.
+
+**Covered by**
+- `r13-swipe-articles`; `r11-web-link`
+- Not covered: the iOS edge swipe. iOS does not take Maestro's touches for edge swipes, on the simulator either
+
+### R14. Sound and vibration switches
+
+**Steps**
+1. In Settings, switch Sounds off, restart the app and look again.
+2. By hand on a phone: change tabs, save, open and swipe articles, with the phone normal, on silent and with music on.
+
+**Expected**
+- Both switches are on at first and keep what you chose. No Vibration switch on an iPad.
+- One short sound and a light tap per action, no sound on silent, and the music goes on.
+
+**Covered by**
+- `r14-sound-settings`; `TouchFeedbackPlayerTest.*`
+- Not covered: what is heard and felt
 
 ## Sources (S1 to S10)
 

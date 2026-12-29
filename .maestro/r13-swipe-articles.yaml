@@ -69,7 +69,8 @@ tags:
 - assertVisible:
     id: "reader-back"
 
-# Back closes the reader, also with pages on both sides. On iOS that is the swipe from the left edge.
+# Back closes the reader on a page that was swiped to. On iOS that is the button: the swipe from the left edge is a
+# manual check, since iOS does not take Maestro's touches for edge swipes (Apple's own edge recognizer ignores them).
 - runFlow:
     file: subflows/swipe-next.yaml
 - extendedWaitUntil:
@@ -85,10 +86,8 @@ tags:
     when:
       platform: iOS
     commands:
-      - swipe:
-          start: "0%, 50%"
-          end: "90%, 50%"
-          duration: 400
+      - tapOn:
+          id: "reader-back"
 - extendedWaitUntil:
     visible:
       id: "nav-library"

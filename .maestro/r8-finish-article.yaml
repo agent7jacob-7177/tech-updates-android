@@ -5,6 +5,8 @@ tags:
   - full
 ---
 - runFlow: subflows/fresh-start.yaml
+# The rows are read as Hacker News stories, and a post of the maker's blogs has no points.
+- runFlow: subflows/hn-only.yaml
 
 # Open a story that links to an article of 2 to 4 minutes and read it for longer than the longest threshold (45 s).
 # A 1 minute one can fit on one screen, where the first flick pulls past the end and closes the reader. Longer ones
