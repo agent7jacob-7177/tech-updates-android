@@ -34,7 +34,7 @@ onFlowComplete:
           file: subflows/open-short-article.yaml
           env:
             MINUTES: "[0-9]+"
-- runScript: scripts/check-reader.js
+- runFlow: subflows/check-reader.yaml
 - assertTrue: ${output.suitable == 'yes'}
 - assertNotVisible: "Couldn't fetch the article text.*"
 # A short swipe: on an article that fits on one screen, 192 dp or more pulls past its end and closes the reader.

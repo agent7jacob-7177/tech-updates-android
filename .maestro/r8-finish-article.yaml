@@ -20,7 +20,7 @@ tags:
           file: subflows/open-short-article.yaml
           env:
             MINUTES: "[2-4]"
-- runScript: scripts/check-reader.js
+- runFlow: subflows/check-reader.yaml
 - assertTrue: ${output.suitable == 'yes'}
 # A plain wait: the text is never on screen, so this only runs out its timeout.
 - extendedWaitUntil:
