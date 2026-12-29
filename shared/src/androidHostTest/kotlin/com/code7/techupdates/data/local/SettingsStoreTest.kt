@@ -33,6 +33,22 @@ class SettingsStoreTest {
             assertEquals(Density.COMFORTABLE, settings.density.first())
             assertEquals(BackgroundFetchPrefs(enabled = true, onMobileData = false), settings.backgroundFetch.first())
             assertEquals(ImagePrefs(show = true, wifiOnly = true), settings.images.first())
+            assertEquals(FeedbackPrefs(sounds = true, vibration = true), settings.feedback.first())
+            assertFalse(settings.swipeHintSeen.first())
+        }
+
+    @Test
+    fun persistsFeedbackAndTheSwipeHint() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = newStore()
+            val settings = SettingsStore(store)
+            settings.setSounds(false)
+            assertEquals(FeedbackPrefs(sounds = false, vibration = true), settings.feedback.first())
+            settings.setVibration(false)
+            settings.setSwipeHintSeen()
+            // A second store on the same data reads what the first wrote.
+            assertEquals(FeedbackPrefs(sounds = false, vibration = false), SettingsStore(store).feedback.first())
+            assertTrue(SettingsStore(store).swipeHintSeen.first())
         }
 
     @Test

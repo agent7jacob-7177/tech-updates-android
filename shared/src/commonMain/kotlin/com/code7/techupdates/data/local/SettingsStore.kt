@@ -73,16 +73,41 @@ interface ImageSettings {
     suspend fun setImagesWifiOnly(enabled: Boolean)
 }
 
+/** The two switches of "Sound and touch", read together by the feedback player. */
+data class FeedbackPrefs(
+    val sounds: Boolean = SettingsStore.DEFAULT_SOUNDS,
+    val vibration: Boolean = SettingsStore.DEFAULT_VIBRATION,
+)
+
+/** Sound and vibration options from the Settings screen (a seam for fakes in tests). */
+interface FeedbackSettings {
+    val feedback: Flow<FeedbackPrefs>
+
+    suspend fun setSounds(enabled: Boolean)
+
+    suspend fun setVibration(enabled: Boolean)
+}
+
+/** Whether the reader's hint about swiping has been shown (a seam for fakes in tests). */
+interface SwipeHintSettings {
+    val swipeHintSeen: Flow<Boolean>
+
+    suspend fun setSwipeHintSeen()
+}
+
 /**
  * UI state restored across launches (JS `tu.feed`; the topic is persisted too so the app reopens
  * where it was left). Feed ids are the web app's tab ids.
  */
+@Suppress("TooManyFunctions") // one setter per option
 class SettingsStore(
     private val dataStore: DataStore<Preferences>,
 ) : FeedSettings,
     AppearanceSettings,
     BackgroundFetchSettings,
-    ImageSettings {
+    ImageSettings,
+    FeedbackSettings,
+    SwipeHintSettings {
     /** Selected tab id; unknown or missing values fall back to [DEFAULT_FEED] (as JS does). */
     override val selectedFeed: Flow<String> =
         dataStore.data
@@ -168,7 +193,35 @@ class SettingsStore(
         dataStore.edit { it[KEY_IMAGES_WIFI_ONLY] = enabled }
     }
 
+    override val feedback: Flow<FeedbackPrefs> =
+        dataStore.data
+            .map { prefs ->
+                FeedbackPrefs(
+                    sounds = prefs[KEY_SOUNDS] ?: DEFAULT_SOUNDS,
+                    vibration = prefs[KEY_VIBRATION] ?: DEFAULT_VIBRATION,
+                )
+            }.distinctUntilChanged()
+
+    override suspend fun setSounds(enabled: Boolean) {
+        dataStore.edit { it[KEY_SOUNDS] = enabled }
+    }
+
+    override suspend fun setVibration(enabled: Boolean) {
+        dataStore.edit { it[KEY_VIBRATION] = enabled }
+    }
+
+    override val swipeHintSeen: Flow<Boolean> =
+        dataStore.data
+            .map { prefs -> prefs[KEY_SWIPE_HINT_SEEN] ?: false }
+            .distinctUntilChanged()
+
+    override suspend fun setSwipeHintSeen() {
+        dataStore.edit { it[KEY_SWIPE_HINT_SEEN] = true }
+    }
+
     companion object {
+        const val DEFAULT_SOUNDS = true
+        const val DEFAULT_VIBRATION = true
         const val DEFAULT_SHOW_IMAGES = true
         const val DEFAULT_IMAGES_WIFI_ONLY = true
         const val DEFAULT_FEED = "top"
@@ -186,6 +239,9 @@ class SettingsStore(
         private val KEY_DENSITY = stringPreferencesKey("density")
         private val KEY_SHOW_IMAGES = booleanPreferencesKey("show_images")
         private val KEY_IMAGES_WIFI_ONLY = booleanPreferencesKey("images_wifi_only")
+        private val KEY_SOUNDS = booleanPreferencesKey("sounds")
+        private val KEY_VIBRATION = booleanPreferencesKey("vibration")
+        private val KEY_SWIPE_HINT_SEEN = booleanPreferencesKey("swipe_hint_seen")
         private val KEY_BACKGROUND_DOWNLOAD = booleanPreferencesKey("background_download")
         private val KEY_DOWNLOAD_ON_MOBILE_DATA = booleanPreferencesKey("download_on_mobile_data")
     }

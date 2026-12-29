@@ -1,0 +1,10 @@
+# Binary files checked by hand for the privacy scan, by exact path (task 3114).
+# Synthesized sounds: only fmt and data chunks, no metadata, no recordings.
+shared/src/commonMain/composeResources/files/sounds/failed.wav
+shared/src/commonMain/composeResources/files/sounds/page.wav
+shared/src/commonMain/composeResources/files/sounds/read.wav
+shared/src/commonMain/composeResources/files/sounds/refreshed.wav
+shared/src/commonMain/composeResources/files/sounds/saved.wav
+shared/src/commonMain/composeResources/files/sounds/select.wav
+shared/src/commonMain/composeResources/files/sounds/tick.wav
+shared/src/commonMain/composeResources/files/sounds/unsaved.wav
