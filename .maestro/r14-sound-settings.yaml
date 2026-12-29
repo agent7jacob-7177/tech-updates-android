@@ -1,0 +1,53 @@
+# R14. The Sounds and Vibration switches: on at first, kept after a cold restart. What is heard and felt stays manual.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- tapOn:
+    id: "nav-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-sounds"
+    centerElement: true
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: "settings-sounds"
+    checked: true
+- tapOn:
+    id: "settings-sounds"
+- assertVisible:
+    id: "settings-sounds"
+    checked: false
+# No such row on a device that cannot vibrate (iPad).
+- runFlow:
+    when:
+      visible:
+        id: "settings-vibration"
+    commands:
+      - assertVisible:
+          id: "settings-vibration"
+          checked: true
+
+- stopApp
+- launchApp
+- runFlow: subflows/wait-feed.yaml
+- tapOn:
+    id: "nav-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-sounds"
+    centerElement: true
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: "settings-sounds"
+    checked: false
+- tapOn:
+    id: "settings-sounds"
+- assertVisible:
+    id: "settings-sounds"
+    checked: true

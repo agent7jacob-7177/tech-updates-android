@@ -18,6 +18,12 @@ tags:
           visible:
             id: "reader-share"
           timeout: 60000
+      # Opened from a link there is no list to swipe through.
+      - runFlow: subflows/swipe-next.yaml
+      - assertVisible:
+          id: "reader-share"
+      - assertNotVisible:
+          id: "reader-pager"
       - back
       - assertVisible:
           id: "news-tab-top"

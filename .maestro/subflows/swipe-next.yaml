@@ -1,0 +1,11 @@
+# R13: the next article (the finger moves left), then wait for the page to settle.
+appId: com.code7.techupdates
+---
+- waitForAnimationToEnd:
+    timeout: 5000
+- swipe:
+    start: "85%, 24%"
+    end: "15%, 24%"
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 5000
