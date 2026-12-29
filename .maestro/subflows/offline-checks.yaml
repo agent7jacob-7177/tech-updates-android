@@ -4,6 +4,11 @@ appId: com.code7.techupdates
 - extendedWaitUntil:
     visible: "Offline: showing saved stories from .*"
     timeout: 60000
+# Article A can be further down the list, which starts at the top after the restart.
+- scrollUntilVisible:
+    element:
+      text: ${output.article}
+    centerElement: true
 - tapOn:
     text: ${output.article}
 - extendedWaitUntil:
@@ -21,6 +26,11 @@ appId: com.code7.techupdates
     id: "comments-back"
 - tapOn:
     id: "reader-back"
+# Back to the top for the topic chips below (nothing to do if the first row is on screen).
+- scrollUntilVisible:
+    element:
+      id: "news-item-0"
+    direction: UP
 
 - tapOn:
     id: "nav-library"
