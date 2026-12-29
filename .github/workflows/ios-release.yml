@@ -30,8 +30,15 @@ permissions:
   contents: read
 
 jobs:
+  regression:
+    uses: ./.github/workflows/regression.yml
+    with:
+      suite: full
+      platforms: ios
+
   testflight:
     name: testflight
+    needs: regression
     runs-on: [self-hosted, macOS, ARM64, ios]
     timeout-minutes: 90
     env:
