@@ -42,9 +42,10 @@ import org.intellij.markdown.MarkdownElementTypes
 @Composable
 internal fun ArticleMarkdown(markdown: String) {
     val colors = MaterialTheme.colorScheme
+    val content = remember(markdown) { guardLongTags(markdown) }
     CompositionLocalProvider(LocalImageWidth provides ImageWidth.IMAGE_WIDTH) {
         Markdown(
-            content = markdown,
+            content = content,
             colors =
                 markdownColor(
                     text = colors.readerBody,
