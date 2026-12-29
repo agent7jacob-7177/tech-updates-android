@@ -45,7 +45,7 @@ for Android and iOS, plus three tablet flows (`tablet-...`). Each flow carries s
 R6 to R12 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
 The tablet flows have not been run on a Mac yet. On iOS the flows start the app with `-slowMessages true`, which keeps
 messages with an Undo button up for a minute: Maestro needs about 10 s to read the screen there, a message normally lasts 4 s.
-A full iOS run takes about an hour.
+A full iOS run in CI takes about an hour and a half, and can take longer (times below).
 
 ```sh
 curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/bin/maestro, needs a JDK
@@ -114,6 +114,12 @@ In CI (`regression.yml`, `suite=full`, `platforms=android`, emulators on `ubuntu
 20.5 minutes: 14 minutes for the phone (12 flows) and 6 minutes for the tablet (4 flows), each with its emulator boot,
 and the rest setup, including a 20 s APK build from a warm Gradle cache. Measured 2026-12-28, no re-runs
 ([run](https://github.com/agent7jacob-7177/tech-updates-android/actions/runs/52371578425)).
+
+On iOS (`platforms=ios`, the Mac runner) the last full job took 82 minutes, with one flow (R8) failing and re-run once.
+Measured 2026-12-28; R8 has been changed since, so this is not the time of a green run
+([run](https://github.com/agent7jacob-7177/tech-updates-android/actions/runs/52432329835)). An earlier run with two
+re-runs took 106 minutes ([run](https://github.com/agent7jacob-7177/tech-updates-android/actions/runs/52388664168)).
+That is over 100 minutes, so the job's `timeout-minutes` for a full run is 150.
 
 Checks that a device is online (`adb devices` / `xcrun simctl list devices booted`), warms the Maestro driver
 up, runs `.maestro` filtered by the suite tag, re-runs each failed flow once on its own, and prints a

@@ -16,11 +16,11 @@ appId: com.code7.techupdates
           centerElement: true
           timeout: 60000
       # Scrolling down accepts a row anywhere above the middle, and iOS counts one under the header as fully visible.
-      # Scrolling up to the same row brings it back towards the middle. Not for the first rows: at the top of the list
-      # that swipe would pull to refresh.
+      # Its swipe can also carry an early row off the top. Scrolling up to the same row brings it back towards the
+      # middle. Not for row 0: at the top of the list that swipe would pull to refresh.
       - runFlow:
           when:
-            true: ${output.row > 2}
+            true: ${output.row > 0}
           commands:
             - scrollUntilVisible:
                 element:
