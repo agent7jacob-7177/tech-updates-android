@@ -88,6 +88,7 @@ fun FeedRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     FeedEventsEffect(viewModel.uiEvents, snackbarHostState, viewModel::undoToggleLater, viewModel::undoMarkRead)
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)
+    RequestFeedbackEffect(viewModel.requestFeedback)
     val currentPanel by rememberUpdatedState(panel)
     val platform = rememberPlatformActions()
     // Also on the way back to News: what is due is refreshed.

@@ -54,6 +54,8 @@ import com.code7.techupdates.resources.sources_show_description
 import com.code7.techupdates.ui.common.BottomEdgeContent
 import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.contentWidth
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.settings.CardDivider
 import com.code7.techupdates.ui.settings.SectionLabel
 import com.code7.techupdates.ui.settings.SettingsCard
@@ -122,7 +124,16 @@ private fun SourcesContent(
     state: SourcesUiState,
     actions: SourcesActions,
 ) {
-    SiteGroup(Res.string.sources_section_yours, 0, state.items) { SourceRow(it, state.nowEpochSec, actions) }
+    val feedback = LocalTouchFeedback.current
+    // A site's switch is a choice.
+    val rowActions =
+        actions.copy(
+            onToggle = { id, enabled ->
+                feedback.play(FeedbackEvent.SELECT)
+                actions.onToggle(id, enabled)
+            },
+        )
+    SiteGroup(Res.string.sources_section_yours, 0, state.items) { SourceRow(it, state.nowEpochSec, rowActions) }
     actions.onAddWebsite?.let { AddWebsiteButton(it) }
     SiteGroup(Res.string.sources_section_suggested, 1, state.suggested) { SuggestedRow(it, actions.onAdd) }
     if (state.hidden.isNotEmpty()) HiddenGroup(state.hidden, actions.onShowSite)

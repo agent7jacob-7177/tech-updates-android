@@ -70,6 +70,8 @@ import com.code7.techupdates.ui.discussion.openWithoutDiscussion
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.UndoSnackbarHost
 import com.code7.techupdates.ui.feed.showUndo
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.launch
@@ -90,21 +92,7 @@ fun LibraryRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(viewModel) {
-        viewModel.uiEvents.collect { event ->
-            snackbarHostState.currentSnackbarData?.dismiss()
-            scope.launch {
-                val undone =
-                    snackbarHostState.showUndo(
-                        message = getString(event.messageRes),
-                        undoLabel = getString(Res.string.library_undo),
-                        icon = event.icon,
-                    )
-                if (undone) viewModel.undo(event)
-            }
-        }
-    }
+    LibraryEventsEffect(viewModel, snackbarHostState)
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)
     val currentPanel by rememberUpdatedState(panel)
     val platform = rememberPlatformActions()
@@ -145,6 +133,54 @@ fun LibraryRoute(
         }
     LibraryScreen(state, actions, snackbarHostState)
 }
+
+/** Shows the one-off events of the library as snackbars with Undo. */
+@Composable
+private fun LibraryEventsEffect(
+    viewModel: LibraryViewModel,
+    snackbarHostState: SnackbarHostState,
+) {
+    val scope = rememberCoroutineScope()
+    val feedback by rememberUpdatedState(LocalTouchFeedback.current)
+    LaunchedEffect(viewModel) {
+        viewModel.uiEvents.collect { event ->
+            // Here, so that the sound tells what was really saved or marked.
+            event.sound?.let(feedback::play)
+            snackbarHostState.currentSnackbarData?.dismiss()
+            scope.launch {
+                val undone =
+                    snackbarHostState.showUndo(
+                        message = getString(event.messageRes),
+                        undoLabel = getString(Res.string.library_undo),
+                        icon = event.icon,
+                    )
+                if (undone) {
+                    event.undoSound?.let(feedback::play)
+                    viewModel.undo(event)
+                }
+            }
+        }
+    }
+}
+
+/** Removing from "Read" and clearing it are answered with nothing, and so is their Undo. */
+private val LibraryEvent.sound: FeedbackEvent?
+    get() =
+        when (this) {
+            is LibraryEvent.LaterRemoved -> FeedbackEvent.UNSAVED
+            is LibraryEvent.LaterToggled -> if (saved) FeedbackEvent.SAVED else FeedbackEvent.UNSAVED
+            is LibraryEvent.MarkedRead -> FeedbackEvent.READ.takeUnless { fromReader }
+            is LibraryEvent.ReadRemoved, is LibraryEvent.HistoryCleared -> null
+        }
+
+private val LibraryEvent.undoSound: FeedbackEvent?
+    get() =
+        when (this) {
+            is LibraryEvent.LaterRemoved -> FeedbackEvent.SAVED
+            is LibraryEvent.LaterToggled -> if (saved) FeedbackEvent.UNSAVED else FeedbackEvent.SAVED
+            is LibraryEvent.MarkedRead -> FeedbackEvent.SELECT
+            is LibraryEvent.ReadRemoved, is LibraryEvent.HistoryCleared -> null
+        }
 
 private val LibraryEvent.messageRes: StringResource
     get() =
@@ -242,10 +278,14 @@ private fun LibraryTabs(
             if (state.readCount > 0) state.readCount.toString() else null,
         )
     val selectedIndex = state.tab.ordinal
+    val feedback = LocalTouchFeedback.current
     SegmentedControl(
         items = tabTitles,
         selected = selectedIndex,
-        onSelect = { onSelect(LibraryTab.entries[it]) },
+        onSelect = {
+            if (it != selectedIndex) feedback.play(FeedbackEvent.SELECT)
+            onSelect(LibraryTab.entries[it])
+        },
         modifier = Modifier.contentWidth().padding(horizontal = 16.dp),
         badges = badgeLabels,
         testIds = LibraryTab.entries.map { "library-tab-${it.name.lowercase()}" },

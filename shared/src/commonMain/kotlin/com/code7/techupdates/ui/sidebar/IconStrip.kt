@@ -34,6 +34,8 @@ import com.code7.techupdates.resources.ic_news
 import com.code7.techupdates.resources.nav_library
 import com.code7.techupdates.resources.nav_news
 import com.code7.techupdates.ui.components.BottomBarItem
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import org.jetbrains.compose.resources.painterResource
@@ -59,6 +61,7 @@ fun IconStrip(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val feedback = LocalTouchFeedback.current
     Row(modifier.fillMaxHeight().testTag("icon-strip")) {
         Box(
             Modifier
@@ -86,7 +89,10 @@ fun IconStrip(
                                 .background(
                                     if (selected) colors.primaryContainer else colors.surfaceContainerLow,
                                     ButtonShape,
-                                ).selectable(selected = selected, role = Role.Tab, onClick = onClick),
+                                ).selectable(selected = selected, role = Role.Tab) {
+                                    if (!selected) feedback.play(FeedbackEvent.SELECT)
+                                    onClick()
+                                },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

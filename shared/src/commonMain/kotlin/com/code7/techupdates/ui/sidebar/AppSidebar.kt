@@ -53,6 +53,8 @@ import com.code7.techupdates.ui.components.BottomBarItem
 import com.code7.techupdates.ui.feed.FeedTab
 import com.code7.techupdates.ui.feed.Wordmark
 import com.code7.techupdates.ui.feed.labelRes
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.library.LibraryTab
 import com.code7.techupdates.ui.settings.SectionLabel
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -227,6 +229,11 @@ private fun SidebarRow(
     emphasised: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val feedback = LocalTouchFeedback.current
+    val select = {
+        if (!selected) feedback.play(FeedbackEvent.SELECT)
+        onClick()
+    }
     Row(
         modifier =
             modifier
@@ -234,7 +241,7 @@ private fun SidebarRow(
                 .heightIn(min = RowHeight)
                 .clip(RowShape)
                 .background(if (selected) colors.primaryContainer else colors.surfaceContainerLow, RowShape)
-                .selectable(selected = selected, role = role, onClick = onClick)
+                .selectable(selected = selected, role = role, onClick = select)
                 .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

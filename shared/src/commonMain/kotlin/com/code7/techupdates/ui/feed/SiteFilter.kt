@@ -43,6 +43,8 @@ import com.code7.techupdates.resources.ic_check
 import com.code7.techupdates.resources.ic_chevron_down
 import com.code7.techupdates.ui.components.Favicon
 import com.code7.techupdates.ui.components.TopicChips
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -149,15 +151,20 @@ internal fun SiteList(
     selectedId: String,
     onSelect: (String) -> Unit,
 ) {
+    val feedback = LocalTouchFeedback.current
+    val choose = { id: String ->
+        if (id != selectedId) feedback.play(FeedbackEvent.SELECT)
+        onSelect(id)
+    }
     Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup().padding(bottom = 16.dp)) {
         Text(
             stringResource(Res.string.feed_sites_chip),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
         )
-        SiteRow(stringResource(Res.string.feed_sites_all), null, selectedId.isEmpty(), "all") { onSelect("") }
+        SiteRow(stringResource(Res.string.feed_sites_all), null, selectedId.isEmpty(), "all") { choose("") }
         sites.forEach { site ->
-            SiteRow(site.name, site, site.id == selectedId, site.id) { onSelect(site.id) }
+            SiteRow(site.name, site, site.id == selectedId, site.id) { choose(site.id) }
         }
     }
 }

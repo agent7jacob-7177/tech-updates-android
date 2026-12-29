@@ -133,7 +133,7 @@ class ForYouBrowseViewModel(
 
     /** The reader marked [receipt]'s story read on its way back here: offer the same Undo. */
     fun showMarkedRead(receipt: ReadReceipt) {
-        viewModelScope.launch { events.send(FeedEvent.MarkedRead(receipt)) }
+        viewModelScope.launch { events.send(FeedEvent.MarkedRead(receipt, fromReader = true)) }
     }
 
     companion object {

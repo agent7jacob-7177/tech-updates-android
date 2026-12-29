@@ -30,6 +30,7 @@ import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.domainOf
 import com.code7.techupdates.domain.hackerNewsOn
 import com.code7.techupdates.recommender.Ranking
+import com.code7.techupdates.ui.feedback.FeedbackEvent
 import com.code7.techupdates.ui.foryou.LearnerData
 import com.code7.techupdates.ui.foryou.ModelCache
 import kotlinx.coroutines.CoroutineDispatcher
@@ -115,6 +116,8 @@ class FeedViewModel(
 
         /** [picked] while the filter offers it: its source is on, and so is a second one. */
         val sourceId: String get() = picked.takeIf { id -> on.size >= 2 && on.any { it.id == id } }.orEmpty()
+
+        val showsHackerNews: Boolean get() = hackerNewsOn && (sourceId.isEmpty() || sourceId == Source.HN_ID)
     }
 
     private val state = MutableStateFlow(State())
@@ -127,6 +130,10 @@ class FeedViewModel(
     private val models = ModelCache(computeDispatcher)
     private val feeds = feedStories
     private val sourceSettings = sourceSettings
+    private val report = RequestReport(viewModelScope)
+
+    /** How a refresh or Retry the user asked for ended, for the screen to play. */
+    val requestFeedback: Flow<FeedbackEvent> = report.feedback
 
     val uiEvents: Flow<FeedEvent> = events.receiveAsFlow()
 
@@ -221,10 +228,10 @@ class FeedViewModel(
     }
 
     /** Pull-to-refresh: bypasses the cache, keeps current cards visible meanwhile. */
-    fun refresh() = load(forceRefresh = true, keepContent = state.value.status == Status.LOADED)
+    fun refresh() = ask(pulled = true) { load(forceRefresh = true, keepContent = state.value.status == Status.LOADED) }
 
     /** Retry from the error state. */
-    fun retry() = load(forceRefresh = true, keepContent = false)
+    fun retry() = ask(pulled = false) { load(forceRefresh = true, keepContent = false) }
 
     /** Next page (infinite scroll / "Load more"), also retries a failed append. */
     fun loadMore() {
@@ -233,6 +240,8 @@ class FeedViewModel(
         val busy = s.appending || s.refreshing || loadJob?.isActive == true
         val canLoad = s.hackerNewsOn && s.status == Status.LOADED && s.page + 1 < s.nbPages
         if (busy || !canLoad) return
+        // After a failed append only the footer's Retry asks again.
+        val retrying = s.appendFailed
         state.update { it.copy(appending = true, appendFailed = false) }
         loadJob =
             viewModelScope.launch {
@@ -250,6 +259,9 @@ class FeedViewModel(
                     onFailure = { state.update { it.copy(appending = false, appendFailed = true) } },
                 )
             }
+        if (retrying) {
+            report.watch(listOfNotNull(loadJob)) { FeedbackEvent.FAILED.takeIf { state.value.appendFailed } }
+        }
     }
 
     /** A card stayed on screen for [IMPRESSION_DELAY_MS]: a mild "not interested" signal (JS `io`). */
@@ -302,8 +314,67 @@ class FeedViewModel(
 
     /** The reader marked [receipt]'s story read on its way back here: offer the same Undo. */
     fun showMarkedRead(receipt: ReadReceipt) {
-        viewModelScope.launch { events.send(FeedEvent.MarkedRead(receipt)) }
+        viewModelScope.launch { events.send(FeedEvent.MarkedRead(receipt, fromReader = true)) }
     }
+
+    /** Runs the user's [request] and reports how it ended, unless the list is another one by then. */
+    private fun ask(
+        pulled: Boolean,
+        request: () -> Unit,
+    ) {
+        val before = uiState.value.content.storyIds()
+        request()
+        val list = state.value.listKey()
+        val sites = sitesJob.takeIf { feeds != null && state.value.sites.isNotEmpty() }
+        report.watch(listOfNotNull(loadJob, sites)) {
+            if (state.value.listKey() == list) outcome(before, pulled) else null
+        }
+    }
+
+    private suspend fun outcome(
+        before: Set<String>?,
+        pulled: Boolean,
+    ): FeedbackEvent? {
+        val now = state.value
+        // A page appended meanwhile is not something the refresh brought.
+        val refreshed =
+            now.copy(pages = now.pages.take(1), page = 0).toUi(
+                laterIds.value,
+                library.readIds().first(),
+                hiddenSites?.hidden?.first().orEmpty(),
+            )
+        return refreshFeedback(before, refreshed.content.storyIds().orEmpty(), now.failed(), pulled)
+    }
+
+    private fun State.listKey() = listOf(tab, topicId, query, sourceId, on.map { it.id })
+
+    /** Whether what the list shows could not be fetched. */
+    private suspend fun State.failed(): Boolean =
+        when {
+            showsHackerNews -> {
+                status == Status.ERROR || offlineSince != null
+            }
+
+            sitesFailed -> {
+                true
+            }
+
+            else -> {
+                sourceSettings
+                    ?.statuses
+                    ?.first()
+                    ?.get(sourceId)
+                    ?.failing == true
+            }
+        }
+
+    /** Null while the list is loading. */
+    private fun FeedContent.storyIds(): Set<String>? =
+        when (this) {
+            FeedContent.Loading -> null
+            FeedContent.Error -> emptySet()
+            is FeedContent.Stories -> cards.mapTo(HashSet()) { it.story.id }
+        }
 
     private fun load(
         forceRefresh: Boolean,
@@ -404,7 +475,6 @@ class FeedViewModel(
         // Every source is off or removed.
         val noSource = sources?.none { it.enabled } == true
         val picked = sourceId
-        val showsHackerNews = hackerNewsOn && (picked.isEmpty() || picked == Source.HN_ID)
         return FeedUiState(
             tab = tab,
             topicId = topicId,

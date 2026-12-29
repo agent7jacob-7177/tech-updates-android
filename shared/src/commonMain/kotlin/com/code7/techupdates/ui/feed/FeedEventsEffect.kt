@@ -15,6 +15,8 @@ import com.code7.techupdates.resources.ic_bookmark_filled
 import com.code7.techupdates.resources.ic_check
 import com.code7.techupdates.resources.swipe_marked_read
 import com.code7.techupdates.ui.common.rememberPlatformActions
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -32,8 +34,11 @@ internal fun FeedEventsEffect(
     val scope = rememberCoroutineScope()
     val undoLater by rememberUpdatedState(onUndoLater)
     val undoRead by rememberUpdatedState(onUndoRead)
+    val feedback by rememberUpdatedState(LocalTouchFeedback.current)
     LaunchedEffect(events) {
         events.collect { event ->
+            // Here, so that the sound tells what was really saved or marked.
+            event.sound?.let(feedback::play)
             snackbarHostState.currentSnackbarData?.dismiss()
             scope.launch {
                 val undone =
@@ -43,6 +48,7 @@ internal fun FeedEventsEffect(
                         icon = event.icon,
                     )
                 if (undone) {
+                    feedback.play(event.undoSound)
                     when (event) {
                         is FeedEvent.LaterToggled -> undoLater(event)
                         is FeedEvent.MarkedRead -> undoRead(event)
@@ -52,6 +58,20 @@ internal fun FeedEventsEffect(
         }
     }
 }
+
+private val FeedEvent.sound: FeedbackEvent?
+    get() =
+        when (this) {
+            is FeedEvent.LaterToggled -> if (saved) FeedbackEvent.SAVED else FeedbackEvent.UNSAVED
+            is FeedEvent.MarkedRead -> FeedbackEvent.READ.takeUnless { fromReader }
+        }
+
+private val FeedEvent.undoSound: FeedbackEvent
+    get() =
+        when (this) {
+            is FeedEvent.LaterToggled -> if (saved) FeedbackEvent.UNSAVED else FeedbackEvent.SAVED
+            is FeedEvent.MarkedRead -> FeedbackEvent.SELECT
+        }
 
 private val FeedEvent.messageRes: StringResource
     get() =

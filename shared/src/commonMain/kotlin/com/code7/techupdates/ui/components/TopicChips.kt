@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.ui.common.StayAtStart
 import com.code7.techupdates.ui.feed.tagRes
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.topicColor
 import org.jetbrains.compose.resources.stringResource
@@ -65,13 +67,17 @@ fun TopicChips(
     val listState = rememberLazyListState()
     // The "Sites" chip comes once the sources are read, after the first frame.
     StayAtStart(listState, leading != null)
+    val feedback = LocalTouchFeedback.current
     ChipRow(listState) {
         if (leading != null) item(key = "leading") { leading() }
         items(Topic.entries, key = { it.name }) { topic ->
             Chip(
                 label = stringResource(topic.tagRes),
                 isSelected = topic.id == selectedId,
-                onClick = { onSelect(topic.id) },
+                onClick = {
+                    if (topic.id != selectedId) feedback.play(FeedbackEvent.SELECT)
+                    onSelect(topic.id)
+                },
                 dot = if (topic == Topic.ALL) null else MaterialTheme.colorScheme.topicColor(topic),
                 modifier = Modifier.testTag("$testPrefix-topic-${topic.name.lowercase()}"),
             )

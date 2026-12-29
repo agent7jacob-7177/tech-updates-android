@@ -46,6 +46,7 @@ import com.code7.techupdates.resources.sources_add
 import com.code7.techupdates.ui.common.BottomEdgeContent
 import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.contentWidth
+import com.code7.techupdates.ui.feed.RequestFeedbackEffect
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import org.jetbrains.compose.resources.painterResource
@@ -60,8 +61,9 @@ fun AddSourceRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val actions =
         remember(viewModel, onBack) {
-            AddSourceActions(onBack, viewModel::find, viewModel::addressChanged, viewModel::add)
+            AddSourceActions(onBack, viewModel::find, viewModel::addressChanged, viewModel::add, viewModel::retry)
         }
+    RequestFeedbackEffect(viewModel.requestFeedback)
     LaunchedEffect(state.lookup) { if (state.lookup == Lookup.Added) onBack() }
     AddSourceScreen(state, actions)
 }
@@ -78,6 +80,10 @@ fun AddSourceScreen(
     val find = {
         keyboard?.hide()
         actions.onFind(address)
+    }
+    val retry = {
+        keyboard?.hide()
+        actions.onRetry(address)
     }
     Scaffold(topBar = { SourcesTopBar(actions.onBack, Res.string.sources_add) }) { scaffoldPadding ->
         BottomEdgeContent(scaffoldPadding) { padding ->
@@ -110,7 +116,7 @@ fun AddSourceScreen(
                             },
                             onFind = find,
                         )
-                        LookupContent(state, address.isNotBlank(), find, actions.onAdd)
+                        LookupContent(state, address.isNotBlank(), find, retry, actions.onAdd)
                     }
                 }
             }
