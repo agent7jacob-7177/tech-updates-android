@@ -71,6 +71,7 @@ private class PagerParts(
     val pages: ReaderPagesViewModel,
     val snackbars: SnackbarHostState,
     val scope: CoroutineScope,
+    val sounds: ReaderSounds,
 ) {
     val navigation by currentNavigation
 
@@ -93,7 +94,8 @@ internal fun ReaderPagerRoute(
     val scope = rememberCoroutineScope()
     val snackbars = remember { SnackbarHostState() }
     val currentNavigation = rememberUpdatedState(navigation)
-    val parts = remember(pages) { PagerParts(currentNavigation, models, pages, snackbars, scope) }
+    val sounds = rememberReaderSounds()
+    val parts = remember(pages, sounds) { PagerParts(currentNavigation, models, pages, snackbars, scope, sounds) }
     val pager = rememberPagerState(initialPage = order.indexOf(opened)) { order.size }
     val settled by rememberSettledPage(pager)
     val storyId = order[settled]
@@ -157,10 +159,12 @@ private fun SettledPageEffect(
     state: ReaderUiState,
 ) {
     LaunchedEffect(model) {
+        parts.sounds.onArticle(model.storyId)
         parts.pages.onSettled(model.storyId, model)
         parts.navigation.onArticle(model.storyId)
     }
     LaunchedEffect(model, state.body) { parts.pages.onBody(state.body) }
+    LaunchedEffect(model, state.hasNoText) { if (state.hasNoText) parts.sounds.onNoText(model.storyId) }
 }
 
 /** One article. It is composed when it is dragged in; only [SettledPageEffect] opens it. */

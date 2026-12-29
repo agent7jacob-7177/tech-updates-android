@@ -21,6 +21,8 @@ import com.code7.techupdates.resources.reader_saved_later
 import com.code7.techupdates.resources.reader_share_chooser
 import com.code7.techupdates.resources.reader_undo
 import com.code7.techupdates.ui.common.rememberPlatformActions
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -57,7 +59,8 @@ internal fun ReaderRoute(
     if (order.size > 1 && storyId in order) {
         ReaderPagerRoute(storyId, order, navigation, models)
     } else {
-        ReaderRoute(navigation, models.page(storyId))
+        // Only a reader that was opened from a list has an order; a web link has none.
+        ReaderRoute(navigation, models.page(storyId), fromList = storyId in order)
     }
 }
 
@@ -66,15 +69,19 @@ internal fun ReaderRoute(
 internal fun ReaderRoute(
     navigation: ReaderNavigation,
     viewModel: ReaderViewModel,
+    fromList: Boolean = false,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     ReaderEventsEffect(viewModel, snackbarHostState, rememberCoroutineScope(), navigation.onClose)
     val article by rememberUpdatedState(navigation.onArticle)
+    val sounds = rememberReaderSounds()
     LaunchedEffect(viewModel) {
+        if (fromList) sounds.onArticle(viewModel.storyId)
         viewModel.onSettled()
         article(viewModel.storyId)
     }
+    LaunchedEffect(viewModel, state.hasNoText) { if (state.hasNoText) sounds.onNoText(viewModel.storyId) }
     ReaderScreen(state, rememberReaderActions(viewModel, state, navigation), snackbarHostState)
 }
 
@@ -90,11 +97,19 @@ internal fun ReaderEventsEffect(
     onClose: (ReadReceipt?) -> Unit,
 ) {
     val close by rememberUpdatedState(onClose)
+    val feedback by rememberUpdatedState(LocalTouchFeedback.current)
     LaunchedEffect(viewModel) {
-        viewModel.closeEvents.collect { close(it.receipt) }
+        viewModel.closeEvents.collect {
+            if (it.receipt != null) feedback.play(FeedbackEvent.READ)
+            close(it.receipt)
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.retryFailures.collect { feedback.play(FeedbackEvent.FAILED) }
     }
     LaunchedEffect(viewModel) {
         viewModel.uiEvents.collect { event ->
+            feedback.play(event.feedback)
             snackbarHostState.currentSnackbarData?.dismiss()
             scope.launch {
                 val result =
@@ -103,7 +118,10 @@ internal fun ReaderEventsEffect(
                         actionLabel = getString(Res.string.reader_undo),
                         duration = SnackbarDuration.Short,
                     )
-                if (result == SnackbarResult.ActionPerformed) viewModel.undo(event)
+                if (result == SnackbarResult.ActionPerformed) {
+                    val saved = viewModel.undo(event).await()
+                    feedback.play(saved?.let(::laterFeedback) ?: FeedbackEvent.SELECT)
+                }
             }
         }
     }
@@ -151,6 +169,15 @@ internal fun rememberReaderActions(
         )
     }
 }
+
+private fun laterFeedback(saved: Boolean) = if (saved) FeedbackEvent.SAVED else FeedbackEvent.UNSAVED
+
+private val ReaderEvent.feedback: FeedbackEvent
+    get() =
+        when (this) {
+            is ReaderEvent.LaterToggled -> laterFeedback(saved)
+            is ReaderEvent.MarkedRead -> FeedbackEvent.READ
+        }
 
 private val ReaderEvent.messageRes: StringResource
     get() =

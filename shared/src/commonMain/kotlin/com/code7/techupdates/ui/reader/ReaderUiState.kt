@@ -100,6 +100,10 @@ data class ReaderUiState(
 ) {
     val isLoadingStory: Boolean get() = story == null && !storyFailed
 
+    /** The story, or its article's text, could not be loaded: offline, refused or busy. */
+    val hasNoText: Boolean
+        get() = storyFailed || (body as? ReaderBody.Ready)?.note.let { it != null && it != ReaderNote.SHORT_PREVIEW }
+
     /** True for a story of a followed site, which has no Hacker News page to fall back to. */
     val isSiteStory: Boolean get() = sourceIdOfStory(storyId).let { it != null && it != Source.HN_ID }
 
