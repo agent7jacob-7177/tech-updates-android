@@ -15,6 +15,10 @@ data class SettingsUiState(
     val showImages: Boolean = true,
     /** "Only on Wi-Fi"; only matters while [showImages] is on. */
     val imagesWifiOnly: Boolean = true,
+    /** "Sounds". */
+    val soundsOn: Boolean = true,
+    /** "Vibration". */
+    val vibrationOn: Boolean = true,
     /** "Download articles in the background". */
     val backgroundDownload: Boolean = true,
     /** "Also on mobile data"; only matters while [backgroundDownload] is on. */
@@ -43,6 +47,8 @@ data class SettingsActions(
     val onSelectDensity: (Density) -> Unit = {},
     val onShowImagesChange: (Boolean) -> Unit = {},
     val onImagesWifiOnlyChange: (Boolean) -> Unit = {},
+    val onSoundsChange: (Boolean) -> Unit = {},
+    val onVibrationChange: (Boolean) -> Unit = {},
     val onBackgroundDownloadChange: (Boolean) -> Unit = {},
     val onMobileDataChange: (Boolean) -> Unit = {},
     val onRequestReset: () -> Unit = {},
