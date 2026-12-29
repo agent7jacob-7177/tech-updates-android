@@ -22,11 +22,18 @@ appId: com.code7.techupdates
     id: "reader-comments"
 - takeScreenshot: blog-${NAME}
 # The line that ends a reader copy: there only when the article's text loaded.
+# Reaching the end also brings the Finished note, which covers that line (for a minute under -slowMessages): undo it.
 - scrollUntilVisible:
     element:
-      text: "This is a reader copy of the article.*"
+      text: "This is a reader copy of the article.*|Finished. Moved to Read.*"
     speed: 90
-    timeout: 120000
+    timeout: 240000
+- tapOn:
+    text: "Undo"
+    optional: true
+- extendedWaitUntil:
+    visible: "This is a reader copy of the article.*"
+    timeout: 60000
 - assertNotVisible: "Only a short preview.*|Couldn't fetch the article text.*|This site doesn't allow reader copies.*"
 - waitForAnimationToEnd:
     timeout: 5000
