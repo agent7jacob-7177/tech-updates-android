@@ -22,7 +22,9 @@ import com.code7.techupdates.domain.markdownPlainText
 import com.code7.techupdates.domain.resolveMarkdownUrls
 import com.code7.techupdates.domain.stripHtml
 import com.code7.techupdates.domain.tidyMarkdown
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,11 +78,15 @@ class ReaderViewModel(
     private var markingRead = false
     private val closes = Channel<ReaderClose>(Channel.BUFFERED)
     private var closing = false
+    private val failedRetries = Channel<Unit>(Channel.BUFFERED)
 
     val uiEvents: Flow<ReaderEvent> = events.receiveAsFlow()
 
     /** The reader asks to be closed; the list below shows the receipt's Undo snackbar. */
     val closeEvents: Flow<ReaderClose> = closes.receiveAsFlow()
+
+    /** A Retry of the page in view ended without a text again. */
+    val retryFailures: Flow<Unit> = failedRetries.receiveAsFlow()
 
     val uiState: StateFlow<ReaderUiState> =
         combine(content, library.isLater(storyId), library.isRead(storyId)) { state, saved, read ->
@@ -127,7 +133,11 @@ class ReaderViewModel(
     fun retry() {
         if (loadJob?.isActive == true) return
         val story = content.value.story
-        loadJob = viewModelScope.launch { if (story == null) open() else loadBody(story) }
+        loadJob =
+            viewModelScope.launch {
+                if (story == null) open() else loadBody(story)
+                if (settled && content.value.hasNoText) failedRetries.send(Unit)
+            }
     }
 
     /**
@@ -168,11 +178,13 @@ class ReaderViewModel(
         viewModelScope.launch { events.send(ReaderEvent.LaterToggled(library.toggleLater(story))) }
     }
 
-    fun undo(event: ReaderEvent) {
-        viewModelScope.launch {
+    /** Takes [event] back. For a Later toggle the result says whether the story is saved now; else it is null. */
+    fun undo(event: ReaderEvent): Deferred<Boolean?> =
+        viewModelScope.async {
             when (event) {
                 is ReaderEvent.MarkedRead -> {
                     library.undoMarkRead(event.receipt)
+                    null
                 }
 
                 is ReaderEvent.LaterToggled -> {
@@ -182,7 +194,6 @@ class ReaderViewModel(
                 }
             }
         }
-    }
 
     private fun markRead(how: ReadHow) {
         val story = content.value.story?.story ?: return

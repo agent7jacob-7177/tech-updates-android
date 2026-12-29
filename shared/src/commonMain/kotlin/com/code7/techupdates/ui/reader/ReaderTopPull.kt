@@ -29,14 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -48,6 +46,8 @@ import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_close
 import com.code7.techupdates.resources.reader_top_release_close
 import com.code7.techupdates.ui.components.rememberReduceMotion
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import org.jetbrains.compose.resources.painterResource
@@ -104,10 +104,10 @@ internal fun Modifier.topPull(
     val reduceMotion = rememberReduceMotion()
     val currentEnabled by rememberUpdatedState(enabled)
     val release by rememberUpdatedState(onRelease)
-    val haptics = LocalHapticFeedback.current
-    LaunchedEffect(state, haptics) {
+    val feedback = LocalTouchFeedback.current
+    LaunchedEffect(state, feedback) {
         snapshotFlow { state.armed }.collect { armed ->
-            if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            if (armed) feedback.play(FeedbackEvent.TICK)
         }
     }
     val connection =

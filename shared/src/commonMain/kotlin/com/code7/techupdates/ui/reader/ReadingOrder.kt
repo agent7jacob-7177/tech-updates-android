@@ -32,7 +32,8 @@ data class ListedStory(
 
 /**
  * The order in which the reader swipes when [storyId] is opened from the list [stories]: the stories that open in the
- * reader, at most [ReadingOrderSpec.EACH_WAY] before and after it. Empty when there is nothing to swipe to.
+ * reader, at most [ReadingOrderSpec.EACH_WAY] before and after it. Empty when the list does not have it; alone, when
+ * there is nothing to swipe to (the reader still knows it was opened from a list).
  */
 internal fun readingOrder(
     stories: List<ListedStory>,
@@ -40,7 +41,7 @@ internal fun readingOrder(
 ): List<String> {
     val ids = stories.filter { it.opensInReader }.map { it.id }.distinct()
     val opened = ids.indexOf(storyId)
-    if (opened < 0 || ids.size < 2) return emptyList()
+    if (opened < 0) return emptyList()
     return ids.subList(
         (opened - ReadingOrderSpec.EACH_WAY).coerceAtLeast(0),
         (opened + ReadingOrderSpec.EACH_WAY + 1).coerceAtMost(ids.size),

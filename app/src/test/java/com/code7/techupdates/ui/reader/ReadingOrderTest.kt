@@ -34,11 +34,16 @@ class ReadingOrderTest {
     }
 
     @Test
-    fun noOrder_withoutAnotherStoryOrOutsideTheList() {
-        assertEquals(emptyList<String>(), readingOrder(listed("1"), "1"))
+    fun noOrder_outsideTheList() {
         assertEquals(emptyList<String>(), readingOrder(listed("1", "2"), "9"))
         assertEquals(emptyList<String>(), readingOrder(emptyList(), "1"))
-        assertEquals(emptyList<String>(), readingOrder(listOf(ListedStory("1"), ListedStory("2", false)), "1"))
+    }
+
+    /** Nothing to swipe to, but the reader can tell that a list opened it. */
+    @Test
+    fun aStoryWithoutAnother_isAnOrderOfOne() {
+        assertEquals(listOf("1"), readingOrder(listed("1"), "1"))
+        assertEquals(listOf("1"), readingOrder(listOf(ListedStory("1"), ListedStory("2", false)), "1"))
     }
 
     @Test
