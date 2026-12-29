@@ -76,7 +76,7 @@ class LibraryViewModel(
         launchAndSend { library.markRead(story, ReadHow.MANUAL)?.let(LibraryEvent::MarkedRead) }
 
     /** The reader marked [receipt]'s story read on its way back here: offer the same Undo. */
-    fun showMarkedRead(receipt: ReadReceipt) = launchAndSend { LibraryEvent.MarkedRead(receipt) }
+    fun showMarkedRead(receipt: ReadReceipt) = launchAndSend { LibraryEvent.MarkedRead(receipt, fromReader = true) }
 
     /** Swipe away in "Read": leaves the history and forgets the `read` signal. */
     fun removeRead(story: Story) = launchAndSend { library.removeRead(story.id)?.let(LibraryEvent::ReadRemoved) }

@@ -12,9 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.customActions
@@ -34,6 +31,9 @@ import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.swipe_mark_read
 import com.code7.techupdates.resources.swipe_read_later
 import com.code7.techupdates.resources.swipe_remove_later
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
+import com.code7.techupdates.ui.feedback.RecordingTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
@@ -60,7 +60,7 @@ class SwipeActionsTest {
     val compose = createComposeRule(effectContext = SystemMotion)
 
     private val swipes = mutableListOf<String>()
-    private val haptics = mutableListOf<HapticFeedbackType>()
+    private val feedback = RecordingTouchFeedback()
     private var saved by mutableStateOf(false)
 
     private fun show(
@@ -70,15 +70,9 @@ class SwipeActionsTest {
         SystemMotion.scaleFactor = durationScale
         val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, durationScale)
-        val feedback =
-            object : HapticFeedback {
-                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-                    haptics += hapticFeedbackType
-                }
-            }
         compose.setContent {
             Code7Theme(dynamicColor = false) {
-                CompositionLocalProvider(LocalHapticFeedback provides feedback) {
+                CompositionLocalProvider(LocalTouchFeedback provides feedback) {
                     SwipeActions(
                         onSwipeStart = {
                             swipes += "start"
@@ -174,19 +168,19 @@ class SwipeActionsTest {
         show()
         dragBy(BELOW)
         compose.waitForIdle()
-        assertEquals(emptyList<HapticFeedbackType>(), haptics)
+        assertEquals(emptyList<FeedbackEvent>(), feedback.events)
 
         compose.onNodeWithTag(ROW).performTouchInput {
             moveBy(Offset(width * (ABOVE - BELOW), 0f))
         }
         compose.waitForIdle()
-        assertEquals(listOf(HapticFeedbackType.GestureThresholdActivate), haptics)
+        assertEquals(listOf(FeedbackEvent.TICK), feedback.events)
         assertEquals(emptyList<String>(), swipes)
 
         letGo()
         compose.waitForIdle()
         assertEquals(listOf("start"), swipes)
-        assertEquals(1, haptics.size)
+        assertEquals(listOf(FeedbackEvent.TICK), feedback.events)
     }
 
     @Test
@@ -196,7 +190,7 @@ class SwipeActionsTest {
         letGo()
         compose.waitForIdle()
         assertEquals(emptyList<String>(), swipes)
-        assertEquals(emptyList<HapticFeedbackType>(), haptics)
+        assertEquals(emptyList<FeedbackEvent>(), feedback.events)
         assertEquals(0f, left(), 0.01f)
     }
 

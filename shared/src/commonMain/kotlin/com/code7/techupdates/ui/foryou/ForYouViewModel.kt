@@ -23,8 +23,11 @@ import com.code7.techupdates.domain.forYouRequests
 import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.recommender.Ranked
 import com.code7.techupdates.recommender.Ranking
+import com.code7.techupdates.ui.feed.RequestReport
 import com.code7.techupdates.ui.feed.byId
+import com.code7.techupdates.ui.feed.refreshFeedback
 import com.code7.techupdates.ui.feed.toCard
+import com.code7.techupdates.ui.feedback.FeedbackEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -32,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +59,7 @@ import kotlinx.coroutines.withContext
  * popularity inside each source and gives each a share of the picks. With Hacker News stories alone the ranking is
  * the web app's. Loading here fetches no feed. Hacker News stories of [hiddenSites] are left out.
  */
+@Suppress("TooManyFunctions") // one entry point per user action
 class ForYouViewModel(
     private val source: CandidateSource,
     private val library: LaterToggle,
@@ -70,6 +75,8 @@ class ForYouViewModel(
         val content: Content = Content.Loading,
         val insights: Insights? = null,
         val refreshing: Boolean = false,
+        /** Every candidate search failed, whatever stored stories the list could be built from. */
+        val offline: Boolean = false,
     )
 
     private sealed interface Content {
@@ -87,6 +94,10 @@ class ForYouViewModel(
     private var filter: ForYouFilter? = null
     private var stale = true
     private var loadJob: Job? = null
+    private val report = RequestReport(viewModelScope)
+
+    /** How a refresh or Retry the user asked for ended, for the screen to play. */
+    val requestFeedback: Flow<FeedbackEvent> = report.feedback
 
     val uiState: StateFlow<ForYouUiState> =
         combine(
@@ -125,9 +136,30 @@ class ForYouViewModel(
     }
 
     /** Pull-to-refresh. */
-    fun refresh() = load(keepContent = state.value.content is Content.Loaded)
+    fun refresh() = ask(pulled = true) { load(keepContent = state.value.content is Content.Loaded) }
 
-    fun retry() = load(keepContent = false)
+    fun retry() = ask(pulled = false) { load(keepContent = false) }
+
+    /** Runs the user's [request] and reports how it ended, unless another load replaces it. */
+    private fun ask(
+        pulled: Boolean,
+        request: () -> Unit,
+    ) {
+        val before =
+            when (val shown = uiState.value.content) {
+                ForYouContent.Loading -> null
+                ForYouContent.Error -> emptySet()
+                is ForYouContent.Picks -> shown.cards.mapTo(HashSet()) { it.story.id }
+            }
+        val previous = loadJob
+        request()
+        val job = loadJob?.takeIf { it !== previous } ?: return
+        report.watch(listOf(job)) {
+            val now = state.value
+            val after = (now.content as? Content.Loaded)?.picks.orEmpty().mapTo(HashSet()) { it.value.id }
+            refreshFeedback(before, after, now.offline || now.content == Content.Error, pulled)
+        }
+    }
 
     /** Forgets everything learned (the Read later and Read lists are kept) and starts over. */
     fun reset() {
@@ -164,8 +196,9 @@ class ForYouViewModel(
                 ?.hidden
                 ?.first()
                 .orEmpty()
-        val hackerNews =
-            fetchPool(forYouRequests(interests, nowEpochSec())).filterNot { isOnHiddenSite(it.url, hidden) }
+        val answers = search(forYouRequests(interests, nowEpochSec()))
+        val offline = answers.isNotEmpty() && answers.all { it.isFailure }
+        val hackerNews = pool(answers).filterNot { isOnHiddenSite(it.url, hidden) }
         val sites =
             siteCandidates(
                 stories = feedStories?.siteStories?.first().orEmpty(),
@@ -188,7 +221,7 @@ class ForYouViewModel(
                 positives = data.positives,
                 interests = model?.let { withContext(computeDispatcher) { it.interests() } }.orEmpty(),
             )
-        if (hackerNews.isEmpty() && sites.isEmpty()) return State(Content.Error, insights)
+        if (hackerNews.isEmpty() && sites.isEmpty()) return State(Content.Error, insights, offline = offline)
         val excluded = library.readIds().first() + library.laterIds().first()
         val picks =
             withContext(computeDispatcher) {
@@ -201,18 +234,18 @@ class ForYouViewModel(
                     ForYouMix.mix(listOf(news.sortedByDescending { it.points }) + lanes, model)
                 }
             }
-        return State(Content.Loaded(picks, nowEpochSec()), insights)
+        return State(Content.Loaded(picks, nowEpochSec()), insights, offline = offline)
     }
 
-    /** Fetches every source in parallel; failed ones are skipped (JS `Promise.allSettled`). */
-    private suspend fun fetchPool(requests: List<SearchRequest>): List<Story> =
+    /** Runs every search in parallel. */
+    private suspend fun search(requests: List<SearchRequest>): List<Result<List<Story>>> =
         coroutineScope {
-            requests
-                .map { async { source.candidates(it).getOrDefault(emptyList()) } }
-                .awaitAll()
-                .flatten()
-                .distinctBy(Story::id)
+            requests.map { async { source.candidates(it) } }.awaitAll()
         }
+
+    /** The stories the searches found; failed ones are skipped (JS `Promise.allSettled`). */
+    private fun pool(answers: List<Result<List<Story>>>): List<Story> =
+        answers.flatMap { it.getOrDefault(emptyList()) }.distinctBy(Story::id)
 
     private fun State.toUi(
         later: Set<String>,

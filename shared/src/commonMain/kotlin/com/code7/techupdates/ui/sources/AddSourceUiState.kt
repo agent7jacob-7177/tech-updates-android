@@ -53,4 +53,5 @@ data class AddSourceActions(
     val onFind: (String) -> Unit = {},
     val onAddressChanged: () -> Unit = {},
     val onAdd: () -> Unit = {},
+    val onRetry: (String) -> Unit = {},
 )

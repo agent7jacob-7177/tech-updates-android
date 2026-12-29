@@ -50,6 +50,7 @@ internal fun LookupContent(
     state: AddSourceUiState,
     canFind: Boolean,
     onFind: () -> Unit,
+    onRetry: () -> Unit,
     onAdd: () -> Unit,
 ) {
     when (val lookup = state.lookup) {
@@ -64,8 +65,8 @@ internal fun LookupContent(
         is Lookup.Answer -> {
             when (val result = lookup.discovery) {
                 is Discovery.Found -> Preview(result, state, adding = false, onAdd)
-                is Discovery.NoFeed -> NoFeed(result, onFind)
-                else -> Problem(result, onFind)
+                is Discovery.NoFeed -> NoFeed(result, onRetry)
+                else -> Problem(result, onRetry)
             }
         }
 

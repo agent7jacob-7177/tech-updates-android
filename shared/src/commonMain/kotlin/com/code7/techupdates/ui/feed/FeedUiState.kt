@@ -165,5 +165,7 @@ sealed interface FeedEvent {
     /** A story was marked read; show a snackbar with Undo. */
     data class MarkedRead(
         val receipt: ReadReceipt,
+        /** The reader marked it on its way out, and has already answered that. */
+        val fromReader: Boolean = false,
     ) : FeedEvent
 }

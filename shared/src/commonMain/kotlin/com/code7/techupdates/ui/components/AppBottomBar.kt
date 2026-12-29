@@ -36,6 +36,8 @@ import com.code7.techupdates.resources.ic_news
 import com.code7.techupdates.resources.nav_library
 import com.code7.techupdates.resources.nav_news
 import com.code7.techupdates.ui.common.contentWidth
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -82,11 +84,16 @@ private fun BottomBarTab(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val feedback = LocalTouchFeedback.current
+    val select = {
+        if (!isSelected) feedback.play(FeedbackEvent.SELECT)
+        onClick()
+    }
     Box(
         modifier =
             modifier
                 .heightIn(min = BarHeight)
-                .selectable(selected = isSelected, role = Role.Tab, onClick = onClick),
+                .selectable(selected = isSelected, role = Role.Tab, onClick = select),
         contentAlignment = Alignment.TopCenter,
     ) {
         if (isSelected) Spacer(Modifier.size(28.dp, 3.dp).background(colors.primary, IndicatorShape))

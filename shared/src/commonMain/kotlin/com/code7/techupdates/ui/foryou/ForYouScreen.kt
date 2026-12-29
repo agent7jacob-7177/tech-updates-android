@@ -41,6 +41,7 @@ import com.code7.techupdates.ui.feed.FeedActions
 import com.code7.techupdates.ui.feed.FeedEventsEffect
 import com.code7.techupdates.ui.feed.FeedTopBar
 import com.code7.techupdates.ui.feed.PreviewData
+import com.code7.techupdates.ui.feed.RequestFeedbackEffect
 import com.code7.techupdates.ui.feed.UndoSnackbarHost
 import com.code7.techupdates.ui.reader.ReportReadingOrder
 import com.code7.techupdates.ui.theme.Code7Theme
@@ -72,10 +73,6 @@ fun ForYouRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val browse by browseViewModel.uiState.collectAsStateWithLifecycle()
-    val openStory by rememberUpdatedState(onOpenStory)
-    val openComments by rememberUpdatedState(onOpenComments)
-    val currentPanel by rememberUpdatedState(panel)
-    val platform = rememberPlatformActions()
     val actions =
         remember(viewModel) {
             ForYouActions(
@@ -84,34 +81,7 @@ fun ForYouRoute(
                 onReset = viewModel::reset,
             )
         }
-    val cardActions =
-        remember(browseViewModel, platform) {
-            FeedActions(
-                onSelectTopic = browseViewModel::selectTopic,
-                onSearchTextChange = browseViewModel::onSearchTextChange,
-                onCardShown = browseViewModel::onCardShown,
-                onOpen = { story, inReader ->
-                    val handled =
-                        story.openWithoutDiscussion(
-                            inReader,
-                            currentPanel,
-                            browseViewModel::onOpen,
-                            openStory,
-                            platform::openInBrowser,
-                        )
-                    if (handled) return@FeedActions
-                    // With the panel a tap shows the discussion, which records nothing here (as a comments tap).
-                    currentPanel?.onPick(story.id) ?: run {
-                        browseViewModel.onOpen(story, true)
-                        openStory(story.id)
-                    }
-                },
-                onOpenComments = { currentPanel?.onPick(it.id) ?: openComments(it.id) },
-                onToggleLater = browseViewModel::toggleLater,
-                onMarkRead = browseViewModel::markRead,
-                onHideSite = browseViewModel::hideSite,
-            )
-        }
+    val cardActions = rememberCardActions(browseViewModel, onOpenStory, onOpenComments, panel)
     val snackbarHostState = remember { SnackbarHostState() }
     FeedEventsEffect(
         browseViewModel.uiEvents,
@@ -120,6 +90,7 @@ fun ForYouRoute(
         browseViewModel::undoMarkRead,
     )
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, browseViewModel::showMarkedRead)
+    RequestFeedbackEffect(viewModel.requestFeedback)
     LaunchedEffect(tabEntered, browse.filter) {
         if (tabEntered) {
             viewModel.onTabEntered()
@@ -128,6 +99,47 @@ fun ForYouRoute(
         viewModel.show(browse.filter)
     }
     ForYouScreen(state, browse, actions, cardActions, rememberEpochSec(), snackbarHostState)
+}
+
+/** What the picks' cards do. */
+@Composable
+private fun rememberCardActions(
+    browseViewModel: ForYouBrowseViewModel,
+    onOpenStory: (String) -> Unit,
+    onOpenComments: (String) -> Unit,
+    panel: DiscussionPanelHandle?,
+): FeedActions {
+    val openStory by rememberUpdatedState(onOpenStory)
+    val openComments by rememberUpdatedState(onOpenComments)
+    val currentPanel by rememberUpdatedState(panel)
+    val platform = rememberPlatformActions()
+    return remember(browseViewModel, platform) {
+        FeedActions(
+            onSelectTopic = browseViewModel::selectTopic,
+            onSearchTextChange = browseViewModel::onSearchTextChange,
+            onCardShown = browseViewModel::onCardShown,
+            onOpen = { story, inReader ->
+                val handled =
+                    story.openWithoutDiscussion(
+                        inReader,
+                        currentPanel,
+                        browseViewModel::onOpen,
+                        openStory,
+                        platform::openInBrowser,
+                    )
+                if (handled) return@FeedActions
+                // With the panel a tap shows the discussion, which records nothing here (as a comments tap).
+                currentPanel?.onPick(story.id) ?: run {
+                    browseViewModel.onOpen(story, true)
+                    openStory(story.id)
+                }
+            },
+            onOpenComments = { currentPanel?.onPick(it.id) ?: openComments(it.id) },
+            onToggleLater = browseViewModel::toggleLater,
+            onMarkRead = browseViewModel::markRead,
+            onHideSite = browseViewModel::hideSite,
+        )
+    }
 }
 
 /** The "For you" tab: search, topic chips, what the model has learned, and the ranked picks. */

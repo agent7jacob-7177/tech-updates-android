@@ -18,10 +18,13 @@ import com.code7.techupdates.data.websiteAddress
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.SourceKind
 import com.code7.techupdates.domain.storiesOpenInReader
+import com.code7.techupdates.ui.feed.RequestReport
+import com.code7.techupdates.ui.feedback.FeedbackEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +54,10 @@ class AddSourceViewModel(
     private val lookup = MutableStateFlow<Lookup>(Lookup.Idle)
     private var search: Job? = null
     private val check = MutableStateFlow<CheckState?>(null)
+    private val report = RequestReport(viewModelScope)
+
+    /** That a "Try again" failed, for the screen to play. */
+    val requestFeedback: Flow<FeedbackEvent> = report.feedback
 
     /** The running or finished check of the site on screen; null once it was handed to the added site. */
     private var checking: Deferred<SiteCheckResult>? = null
@@ -77,6 +84,16 @@ class AddSourceViewModel(
                 ((answered as? Lookup.Answer)?.discovery as? Discovery.Found)?.let(::startCheck)
                 lookup.value = answered
             }
+    }
+
+    /** "Try again" under an answer without a preview: [find], and report if it fails again. */
+    fun retry(input: String) {
+        find(input)
+        val job = search ?: return
+        report.watch(listOf(job)) {
+            val discovery = (lookup.value as? Lookup.Answer)?.discovery
+            FeedbackEvent.FAILED.takeIf { discovery != null && discovery !is Discovery.Found }
+        }
     }
 
     /** The field was edited: the answer on screen is about another address. */

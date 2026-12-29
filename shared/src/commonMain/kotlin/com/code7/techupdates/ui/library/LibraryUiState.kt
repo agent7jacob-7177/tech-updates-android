@@ -34,6 +34,8 @@ sealed interface LibraryEvent {
 
     data class MarkedRead(
         val receipt: ReadReceipt,
+        /** The reader marked it on its way out, and has already answered that. */
+        val fromReader: Boolean = false,
     ) : LibraryEvent
 
     data class ReadRemoved(

@@ -31,9 +31,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
@@ -49,6 +47,8 @@ import com.code7.techupdates.resources.ic_check
 import com.code7.techupdates.resources.swipe_mark_read
 import com.code7.techupdates.resources.swipe_read_later
 import com.code7.techupdates.resources.swipe_remove_later
+import com.code7.techupdates.ui.feedback.FeedbackEvent
+import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import com.code7.techupdates.ui.theme.onSwipeAction
@@ -72,7 +72,7 @@ internal object Swipe {
     /**
      * Share of the row's width that a slow drag has to cover. Exactly half, because a finger that rests
      * before letting go always settles on the nearer side, whatever the threshold: with any other value
-     * the haptic tick would announce an action that then does not happen.
+     * the tick would announce an action that then does not happen.
      */
     const val THRESHOLD = 0.5f
 }
@@ -158,20 +158,20 @@ private fun accessibilityAction(
     true
 }
 
-/** A haptic tick each time the row passes the point from which letting go performs the action. */
+/** A [FeedbackEvent.TICK] each time the row passes the point from which letting go performs the action. */
 @Composable
 private fun ThresholdTick(
     state: SwipeToDismissBoxState,
     width: () -> Int,
 ) {
-    val haptics = LocalHapticFeedback.current
-    LaunchedEffect(state, haptics) {
+    val feedback by rememberUpdatedState(LocalTouchFeedback.current)
+    LaunchedEffect(state) {
         snapshotFlow {
             // Settled also covers "not laid out yet", when there is no offset to ask for.
             state.dismissDirection != SwipeToDismissBoxValue.Settled &&
                 abs(state.requireOffset()) >= width() * Swipe.THRESHOLD
         }.collect { passed ->
-            if (passed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            if (passed) feedback.play(FeedbackEvent.TICK)
         }
     }
 }
