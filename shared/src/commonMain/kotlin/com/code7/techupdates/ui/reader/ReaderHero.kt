@@ -69,9 +69,12 @@ internal class ReaderHero(
     val visible: Boolean,
     private val wide: Boolean,
 ) {
-    /** The picture, edge to edge in the reading column, and the gap below it. Draws nothing unless [visible]. */
+    /**
+     * The picture, edge to edge in the reading column, and the gap below it. Draws nothing unless [visible]. [tagged]
+     * gives it its test tag.
+     */
     @Composable
-    fun Picture() {
+    fun Picture(tagged: Boolean = true) {
         if (!visible) return
         val corners = if (wide) ReaderHeroSpec.WideCorners else 0.dp
         Image(
@@ -83,7 +86,7 @@ internal class ReaderHero(
                     .cancelColumnPadding()
                     .graphicsLayer { alpha = alpha() }
                     .clip(RoundedCornerShape(corners))
-                    .clearAndSetSemantics { testTag = ReaderHeroSpec.TAG },
+                    .clearAndSetSemantics { if (tagged) testTag = ReaderHeroSpec.TAG },
         )
         Spacer(Modifier.height(ReaderHeroSpec.GapBelow))
     }

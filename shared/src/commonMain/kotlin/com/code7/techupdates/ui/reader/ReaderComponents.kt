@@ -61,7 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Headline, byline, article text and the closing note. [modifier] goes on that closing note, whose
- * position drives the auto mark-as-read.
+ * position drives the auto mark-as-read, and [endActions] too. [place] says how the page stands among the others.
  */
 @Composable
 internal fun ReaderArticle(
@@ -72,16 +72,21 @@ internal fun ReaderArticle(
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
     endActions: List<CustomAccessibilityAction> = emptyList(),
+    place: PagePlace = PagePlace(),
 ) {
     var columnWidth by remember { mutableIntStateOf(0) }
     val hero = rememberReaderHero(story.originalUrl.takeIf { story.opensInReader }, scrollState, columnWidth)
-    Column(Modifier.riseIn(0).onSizeChanged { columnWidth = it.width }) {
-        hero?.Picture()
+    Column((if (place.risesIn) Modifier.riseIn(0) else Modifier).onSizeChanged { columnWidth = it.width }) {
+        hero?.Picture(tagged = place.settled)
         Text(
             text = story.story.title.ifEmpty { stringResource(Res.string.reader_untitled) },
             style = MaterialTheme.typography.headlineSmall.copy(lineBreak = LineBreak.Heading),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
+            modifier =
+                Modifier.semantics {
+                    heading()
+                    if (place.pageActions.isNotEmpty()) customActions = place.pageActions
+                },
         )
         Spacer(Modifier.height(10.dp))
         Byline(story, nowEpochSec, (body as? ReaderBody.Ready)?.readingMinutes)

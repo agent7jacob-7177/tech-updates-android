@@ -17,8 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
@@ -26,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -73,6 +78,23 @@ internal fun codeSpan(): SpanStyle =
         .toSpanStyle()
         .copy(color = MaterialTheme.colorScheme.inlineCode, background = MaterialTheme.colorScheme.surfaceContainer)
 
+/** Keeps what a sideways scroller inside could not use, so that a reader around it does not turn the page. */
+private object SidewaysEndsHere : NestedScrollConnection {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset = Offset(available.x, 0f)
+
+    override suspend fun onPostFling(
+        consumed: Velocity,
+        available: Velocity,
+    ): Velocity = Velocity(available.x, 0f)
+}
+
+/** Around anything in an article that scrolls sideways: a drag from there scrolls only that, also past its end. */
+internal fun Modifier.keepsSidewaysDrags(): Modifier = nestedScroll(SidewaysEndsHere)
+
 /** A code block; long lines scroll sideways. */
 @Composable
 internal fun CodeBox(text: String) {
@@ -88,7 +110,13 @@ internal fun CodeBox(text: String) {
             text = text.trimEnd('\n'),
             style = MaterialTheme.typography.code,
             softWrap = false,
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
+            modifier =
+                Modifier
+                    .keepsSidewaysDrags()
+                    // The whole box, not just the text: short lines leave no strip that behaves differently.
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(12.dp),
         )
     }
 }

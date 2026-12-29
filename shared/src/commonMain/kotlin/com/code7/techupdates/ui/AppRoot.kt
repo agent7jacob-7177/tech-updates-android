@@ -42,6 +42,7 @@ import com.code7.techupdates.ui.common.WithWindowSizeClass
 import com.code7.techupdates.ui.components.AppBottomBar
 import com.code7.techupdates.ui.components.BottomBarItem
 import com.code7.techupdates.ui.discussion.closeOnEscape
+import com.code7.techupdates.ui.reader.ReaderNavigation
 import com.code7.techupdates.ui.reader.ReaderRoute
 import com.code7.techupdates.ui.reader.ReadingOrders
 import com.code7.techupdates.ui.settings.SettingsRoute
@@ -232,10 +233,21 @@ private fun AppNavHost(
             route = Routes.STORY,
             arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.StringType }),
         ) { entry ->
+            val opened = checkNotNull(entry.arguments?.read { getStringOrNull(Routes.ARG_ID) }) { "story id missing" }
             ReaderRoute(
-                onBack = { navController.navigateUpOrNews() },
-                onOpenComments = { navController.navigate(Routes.comments(it)) },
-                onClose = { receipt -> navController.closeReader(entry, receipt, onReadFromReader) },
+                storyId = opened,
+                order = remember(entry) { entry.readingOrder },
+                navigation =
+                    ReaderNavigation(
+                        onBack = { navController.navigateUpOrNews() },
+                        onOpenComments = { navController.navigate(Routes.comments(it)) },
+                        onClose = { receipt -> navController.closeReader(entry, receipt, onReadFromReader) },
+                        onArticle = {
+                            entry.savedStateHandle[Routes.KEY_SHOWN] = it
+                            // The list below shows this row when the reader closes; without a swipe it stays as it is.
+                            if (it != opened || orders.lastArticle != null) orders.lastArticle = it
+                        },
+                    ),
             )
         }
         composable(
@@ -286,12 +298,14 @@ internal fun NavHostController.openReader(
 internal val NavBackStackEntry.readingOrder: List<String>
     get() = savedStateHandle.get<List<String>>(Routes.KEY_ORDER).orEmpty()
 
+/** The article this reader entry shows: the one it was opened on, or the last one swiped to. */
+private val NavBackStackEntry.shownArticle: String?
+    get() = savedStateHandle[Routes.KEY_SHOWN] ?: arguments?.read { getStringOrNull(Routes.ARG_ID) }
+
 /** The discussion's story header: back to the reader it came from, or a new reader for that story. */
 internal fun NavHostController.openReaderFromComments(storyId: String) {
     val below = previousBackStackEntry
-    if (below?.destination?.route == Routes.STORY &&
-        below.arguments?.read { getStringOrNull(Routes.ARG_ID) } == storyId
-    ) {
+    if (below?.destination?.route == Routes.STORY && below.shownArticle == storyId) {
         popBackStack()
     } else {
         navigate(Routes.story(storyId))

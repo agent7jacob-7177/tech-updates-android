@@ -80,7 +80,7 @@ class ReaderScreenTest {
         val viewModel = ReaderViewModel("1", lookup, library, articles, FakeLearner(), nowMillis = { 5_000_000L })
         compose.setContent {
             Code7Theme(dynamicColor = false) {
-                ReaderRoute(onBack = {}, onOpenComments = {}, onClose = { closes += it }, viewModel = viewModel)
+                ReaderRoute(ReaderNavigation(onBack = {}, onOpenComments = {}, onClose = { closes += it }), viewModel)
             }
         }
         compose.waitForIdle()

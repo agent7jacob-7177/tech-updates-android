@@ -19,7 +19,7 @@ object Routes {
     /** In the reader's saved state: the ids it swipes between, copied from the list it was opened from. */
     const val KEY_ORDER = "order"
 
-    /** In the reader's saved state: the article it shows, once that is another than [ARG_ID]. */
+    /** In the reader's saved state: the article it shows, which a swipe makes another one than [ARG_ID]. */
     const val KEY_SHOWN = "shown"
 
     fun story(id: String) = "story/$id"

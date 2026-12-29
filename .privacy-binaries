@@ -8,3 +8,6 @@ shared/src/commonMain/composeResources/files/sounds/saved.wav
 shared/src/commonMain/composeResources/files/sounds/select.wav
 shared/src/commonMain/composeResources/files/sounds/tick.wav
 shared/src/commonMain/composeResources/files/sounds/unsaved.wav
+# Goldens of the swipe hint: preview story, no real data (task 3118).
+app/src/test/screenshots/reader_swipe_hint_dark.png
+app/src/test/screenshots/reader_swipe_hint_light.png

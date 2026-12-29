@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.reader
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -83,19 +84,24 @@ private object DockLayout {
     const val FADE_END = 0.35f
 }
 
+/** The dock's rise into place, which plays once. */
+@Composable
+internal fun rememberDockEntrance(): Animatable<Float, *> =
+    rememberEntrance(tween(DockMotion.RISE_MILLIS, DockMotion.DELAY_MILLIS, Motion.RiseEasing))
+
 /**
  * The floating action bar at the bottom of the reader: Save, comments and the primary action. The text
- * behind it fades into the background. [modifier] goes on the whole area, fade included.
+ * behind it fades into the background. [modifier] goes on the whole area, fade included. [entrance] is how far it has
+ * risen into place, held by the caller where the dock can go and come back.
  */
 @Composable
 internal fun ReaderDock(
     state: ReaderUiState,
     actions: ReaderActions,
     modifier: Modifier = Modifier,
+    entrance: Animatable<Float, *> = rememberDockEntrance(),
 ) {
     val colors = MaterialTheme.colorScheme
-    val entrance =
-        rememberEntrance(tween(DockMotion.RISE_MILLIS, DockMotion.DELAY_MILLIS, Motion.RiseEasing))
     Box(
         modifier
             .fillMaxWidth()

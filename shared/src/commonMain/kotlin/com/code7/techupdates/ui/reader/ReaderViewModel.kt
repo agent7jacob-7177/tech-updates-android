@@ -1,8 +1,6 @@
 package com.code7.techupdates.ui.reader
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -19,14 +17,11 @@ import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.remote.ReaderException
 import com.code7.techupdates.data.remote.ReaderFailure
 import com.code7.techupdates.domain.Reading
-import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
-import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.domain.markdownPlainText
 import com.code7.techupdates.domain.resolveMarkdownUrls
 import com.code7.techupdates.domain.stripHtml
 import com.code7.techupdates.domain.tidyMarkdown
-import com.code7.techupdates.ui.Routes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +29,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -47,11 +41,14 @@ import kotlinx.coroutines.launch
  * from Hacker News, and one whose site does not allow reader copies is not asked for one. Article text comes from
  * the persistent article cache or the Jina reader, self posts show their own text. A cached article is shown at once,
  * without a Loading state.
+ *
+ * It is one page of the reader, and a page can be dragged in and let go again. So it prepares itself from what is on
+ * the device ([prepare]) and leaves the rest to [onSettled]: recording the open, the mark-as-read clock, the network.
  * [nowMillis] is the clock for the mark-as-read delay and `timeAgo`.
  */
 @Suppress("TooManyFunctions") // one entry point per user action
 class ReaderViewModel(
-    private val storyId: String,
+    val storyId: String,
     private val stories: StoryLookup,
     private val library: ReaderLibrary,
     private val articles: ArticleSource,
@@ -63,8 +60,18 @@ class ReaderViewModel(
 ) : ViewModel() {
     private val content = MutableStateFlow(ReaderUiState(storyId, nowEpochSec = nowEpochSec()))
     private val events = Channel<ReaderEvent>(Channel.BUFFERED)
-    private var openedAt = 0L
+
+    /** This page is the one that rests on screen. */
+    private var settled = false
+
+    /** Since when it does, for the mark-as-read delay. */
+    private var settledAt = 0L
+
+    /** [SignalKind.OPEN] is recorded. */
+    private var opened = false
     private var contentWords = 0
+    private val localStories = LocalStories(stories, library, feedStories, sourceSettings)
+    private var prepareJob: Job? = null
     private var loadJob: Job? = null
     private var markingRead = false
     private val closes = Channel<ReaderClose>(Channel.BUFFERED)
@@ -81,24 +88,57 @@ class ReaderViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), content.value)
 
     init {
-        load()
+        prepare()
+    }
+
+    /**
+     * Shows what is on the device: the story, and its text if that is cached. Never the network. Called again it looks
+     * for a text that has been cached since.
+     */
+    fun prepare() {
+        if (loadJob != null) return
+        val before = prepareJob
+        prepareJob =
+            viewModelScope.launch {
+                before?.join()
+                val shown = content.value.story
+                if (shown == null) {
+                    localStories.find(storyId)?.let { show(it) }
+                } else if (content.value.body == ReaderBody.Loading) {
+                    instantBody(shown)?.let(::showBody)
+                }
+            }
+    }
+
+    /** The page has come to rest on screen: the story counts as opened, and what is missing is fetched. */
+    fun onSettled() {
+        if (settled) return
+        settled = true
+        settledAt = nowMillis()
+        if (!opened && loadJob?.isActive != true) loadJob = viewModelScope.launch { open() }
+    }
+
+    /** Another page has come to rest: nothing here marks the story read, and coming back starts the clock anew. */
+    fun onLeft() {
+        settled = false
     }
 
     /** "Try again" after the story or its article failed to load. */
     fun retry() {
         if (loadJob?.isActive == true) return
         val story = content.value.story
-        if (story == null) load() else loadJob = viewModelScope.launch { loadBody(story) }
+        loadJob = viewModelScope.launch { if (story == null) open() else loadBody(story) }
     }
 
     /**
      * The end of the article (the "Continue on …" block) is on screen. Marks the story read once
-     * the reader has been open for [Reading.markReadDelayMillis] (JS scroll handler).
+     * the page has been settled for [Reading.markReadDelayMillis] (JS scroll handler).
      */
     fun onReachedEnd() {
         val state = uiState.value
-        if (state.story == null || !state.body.canBeFinished || state.isRead) return
-        if (nowMillis() - openedAt <= Reading.markReadDelayMillis(contentWords)) return
+        val unread = state.story != null && state.body.canBeFinished && !state.isRead
+        if (!settled || !unread) return
+        if (nowMillis() - settledAt <= Reading.markReadDelayMillis(contentWords)) return
         markRead(ReadHow.AUTO)
     }
 
@@ -161,47 +201,37 @@ class ReaderViewModel(
         }
     }
 
-    private fun load() {
+    private suspend fun open() {
+        prepareJob?.join()
         content.update { it.copy(storyFailed = false) }
-        loadJob =
-            viewModelScope.launch {
-                val story = resolveStory()
-                if (story == null) {
-                    content.update { it.copy(storyFailed = true) }
-                    return@launch
-                }
-                stories.remember(story)
-                val reader = ReaderStory(story, sourceOf(story))
-                openedAt = nowMillis()
-                // A self post or a cached article is shown together with the story: no Loading state.
-                val instant = instantBody(reader)?.let(::readyBody)
-                content.update {
-                    it.copy(
-                        story = reader,
-                        storyFailed = false,
-                        nowEpochSec = nowEpochSec(),
-                        body = instant ?: ReaderBody.Loading,
-                    )
-                }
-                learner.record(SignalKind.OPEN, story)
-                if (instant == null) loadBody(reader)
+        if (content.value.story == null) {
+            val found = if (content.value.isSiteStory) null else stories.fetchStory(storyId).getOrNull()
+            if (found == null) {
+                content.update { it.copy(storyFailed = true) }
+                return
             }
+            show(localStories.resolved(found))
+            settledAt = nowMillis()
+        }
+        val reader = checkNotNull(content.value.story)
+        opened = true
+        learner.record(SignalKind.OPEN, reader.story)
+        if (content.value.body == ReaderBody.Loading) loadBody(reader)
     }
 
-    private suspend fun resolveStory(): Story? =
-        stories.story(storyId)
-            ?: if (content.value.isSiteStory) {
-                feedStories?.story(storyId) ?: library.savedStory(storyId)
-            } else {
-                library.savedStory(storyId) ?: stories.fetchStory(storyId).getOrNull()
-            }
-
-    private suspend fun sourceOf(story: Story): Source? =
-        if (story.isFeedStory) {
-            sourceSettings?.sources?.first()?.firstOrNull { it.id == story.sourceId }
-        } else {
-            null
+    /** A self post or a cached article is shown together with the story: no Loading state. */
+    private suspend fun show(reader: ReaderStory) {
+        stories.remember(reader.story)
+        val instant = instantBody(reader)?.let(::readyBody)
+        content.update {
+            it.copy(
+                story = reader,
+                storyFailed = false,
+                nowEpochSec = nowEpochSec(),
+                body = instant ?: ReaderBody.Loading,
+            )
         }
+    }
 
     /** The body when it needs no network: a self post's text, or an article from the cache. */
     private suspend fun instantBody(reader: ReaderStory): Pair<ReaderBody.Ready, Int>? {
@@ -267,13 +297,13 @@ class ReaderViewModel(
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val MILLIS_PER_SECOND = 1000L
 
-        val Factory =
+        /** The model of the page of [storyId]. */
+        fun factoryFor(storyId: String) =
             viewModelFactory {
                 initializer {
                     val container = AppGraph.container
-                    val handle: SavedStateHandle = createSavedStateHandle()
                     ReaderViewModel(
-                        storyId = checkNotNull(handle.get<String>(Routes.ARG_ID)) { "story id missing" },
+                        storyId = storyId,
                         stories = container.storyRepository,
                         library = container.libraryRepository,
                         articles = container.articleRepository,
