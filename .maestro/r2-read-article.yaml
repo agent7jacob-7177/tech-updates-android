@@ -6,9 +6,11 @@ tags:
 ---
 - runFlow: subflows/fresh-start.yaml
 
-# The first story that links to an article (self posts show news.ycombinator.com).
+# The first story that links to an article (self posts show news.ycombinator.com), on a site the reader service can
+# read: the social and paywalled ones named here give a short preview, whose end the scroll below reaches. On iOS,
+# where a step takes about 10 s, that marks the story read and takes it off the list.
 - copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
 - runScript:
     file: scripts/remember-title.js
     env:
@@ -27,9 +29,10 @@ tags:
     id: "reader-primary"
 - assertNotVisible:
     id: "nav-news"
+# A short swipe: on an article that fits on one screen, 192 dp or more pulls past its end and closes the reader.
 - swipe:
-    start: "50%, 70%"
-    end: "50%, 40%"
+    start: "50%, 62%"
+    end: "50%, 48%"
 
 - tapOn:
     id: "reader-share"

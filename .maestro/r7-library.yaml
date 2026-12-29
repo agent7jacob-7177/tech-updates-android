@@ -1,4 +1,6 @@
 # R7. Manage the library. Seeds two stories in Read later and two in Read from the feed (live titles).
+# Row swipes give explicit points (70% of the row): Maestro's default swipe covers 40%, short of the app's 50% commit
+# threshold. The heights are those of the rows named above each swipe.
 appId: com.code7.techupdates
 tags:
   - full
@@ -10,15 +12,15 @@ tags:
 - tapOn:
     id: "news-item-1-save"
 # Left swipe marks a story read and removes the row, so the next one moves up to news-item-2.
+# news-item-2
 - swipe:
-    from:
-      id: "news-item-2"
-    direction: LEFT
+    start: "85%,48%"
+    end: "15%,48%"
 - waitForAnimationToEnd
+# news-item-2
 - swipe:
-    from:
-      id: "news-item-2"
-    direction: LEFT
+    start: "85%,48%"
+    end: "15%,48%"
 - waitForAnimationToEnd
 
 - tapOn:
@@ -38,10 +40,10 @@ tags:
       NAME: first
 
 # Read later: right marks read, Undo brings it back.
+# later-item-0
 - swipe:
-    from:
-      id: "later-item-0"
-    direction: RIGHT
+    start: "15%,23%"
+    end: "85%,23%"
 - assertNotVisible:
     text: ${output.first}
 - tapOn: "Undo"
@@ -51,10 +53,10 @@ tags:
     id: "later-item-1"
 
 # Read later: left removes, Undo brings it back.
+# later-item-0
 - swipe:
-    from:
-      id: "later-item-0"
-    direction: LEFT
+    start: "85%,23%"
+    end: "15%,23%"
 - assertNotVisible:
     text: ${output.first}
 - tapOn: "Undo"
@@ -64,10 +66,10 @@ tags:
     id: "later-item-1"
 
 # Move one story to Read for good: Read now holds three.
+# later-item-0
 - swipe:
-    from:
-      id: "later-item-0"
-    direction: RIGHT
+    start: "15%,23%"
+    end: "85%,23%"
 - waitForAnimationToEnd
 - tapOn:
     id: "library-tab-read"
@@ -82,19 +84,19 @@ tags:
       NAME: read
 
 # Read: left removes, Undo restores it. Right does nothing.
+# read-item-0
 - swipe:
-    from:
-      id: "read-item-0"
-    direction: LEFT
+    start: "85%,23%"
+    end: "15%,23%"
 - assertNotVisible:
     text: ${output.read}
 - tapOn: "Undo"
 - assertVisible:
     text: ${output.read}
+# read-item-0
 - swipe:
-    from:
-      id: "read-item-0"
-    direction: RIGHT
+    start: "15%,23%"
+    end: "85%,23%"
 - waitForAnimationToEnd
 - assertVisible:
     text: ${output.read}
@@ -122,10 +124,10 @@ tags:
       visible:
         id: "read-item-0"
     commands:
+      # read-item-0
       - swipe:
-          from:
-            id: "read-item-0"
-          direction: LEFT
+          start: "85%,23%"
+          end: "15%,23%"
       - waitForAnimationToEnd
 - assertVisible: "No reading history"
 - tapOn:
@@ -136,9 +138,9 @@ tags:
       visible:
         id: "later-item-0"
     commands:
+      # later-item-0
       - swipe:
-          from:
-            id: "later-item-0"
-          direction: LEFT
+          start: "85%,23%"
+          end: "15%,23%"
       - waitForAnimationToEnd
 - assertVisible: "Nothing saved yet"

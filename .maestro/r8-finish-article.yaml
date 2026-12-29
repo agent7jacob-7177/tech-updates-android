@@ -6,55 +6,18 @@ tags:
 ---
 - runFlow: subflows/fresh-start.yaml
 
-# Open the first story that links to an article and read it for longer than the longest threshold (45 s).
-- copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-- runScript:
-    file: scripts/remember-title.js
-    env:
-      NAME: article
-- tapOn:
-    text: ${output.article}
-- extendedWaitUntil:
-    visible:
-      id: "reader-share"
-    timeout: 60000
-# The reader service refuses some sites for a while: there is no article to finish then, so take the next one.
-- extendedWaitUntil:
-    visible: "Reading progress"
-    timeout: 60000
-- runFlow:
-    when:
-      visible: "Couldn't fetch the article text.*"
+# Open a story that links to an article of 2 to 4 minutes and read it for longer than the longest threshold (45 s).
+# A 1 minute one can fit on one screen, where the first flick pulls past the end and closes the reader. Longer ones
+# cannot be flicked to the end below (a 36 minute article was 14 % read after 20 flicks on iOS), and the reader service
+# refuses some sites for a while: take the next story until one fits.
+- evalScript: ${output.suitable = 'no'; output.row = 0}
+- repeat:
+    times: 8
+    while:
+      true: ${output.suitable != 'yes'}
     commands:
-      - tapOn:
-          id: "reader-back"
-      - copyTextFrom:
-          text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-          index: 1
-      - runScript:
-          file: scripts/remember-title.js
-          env:
-            NAME: article
-      - tapOn:
-          text: ${output.article}
-      - extendedWaitUntil:
-          visible: "Reading progress"
-          timeout: 60000
-      - assertNotVisible: "Couldn't fetch the article text.*"
-# An article of 10 minutes or more has too many screens for the flicks below: take a later story.
-- runFlow:
-    file: subflows/skip-long-article.yaml
-    env:
-      INDEX: "2"
-- runFlow:
-    file: subflows/skip-long-article.yaml
-    env:
-      INDEX: "3"
-- runFlow:
-    file: subflows/skip-long-article.yaml
-    env:
-      INDEX: "4"
+      - runFlow: subflows/open-short-article.yaml
+- assertTrue: ${output.suitable == 'yes'}
 # A plain wait: the text is never on screen, so this only runs out its timeout.
 - extendedWaitUntil:
     visible: "never shown, just waiting"
@@ -114,14 +77,13 @@ tags:
     text: ${output.article}
 
 # Pull down at the top of another story: closes without marking it read.
-- copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-- runScript:
-    file: scripts/remember-title.js
+# The finished story left the list, so the next one has moved into its row.
+- runFlow:
+    file: subflows/find-story.yaml
     env:
       NAME: second
 - tapOn:
-    text: ${output.second}
+    id: "news-item-${output.row}"
 - extendedWaitUntil:
     visible:
       id: "reader-share"
@@ -139,7 +101,7 @@ tags:
 
 # The site button opens the original (a Custom Tab on Android) and counts the story as read.
 - tapOn:
-    text: ${output.second}
+    id: "news-item-${output.row}"
 - extendedWaitUntil:
     visible:
       id: "reader-primary"

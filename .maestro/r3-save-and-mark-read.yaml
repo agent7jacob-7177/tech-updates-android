@@ -33,16 +33,17 @@ tags:
 # iOS: reading the screen takes Maestro about 10 s there, longer than the 4 s the Undo snackbar stays up, so
 # the snackbar is never found by text and a tap on its last known place would open the row under it. On iOS the
 # snackbar is therefore tapped by position straight after the swipe (no screen read in between) and its text is
-# not asserted; the bookmark label shows the result instead. iOS swipes also give explicit points covering 70% of
-# the row: Maestro's default swipe covers 40%, short of the app's 50% commit threshold, so it sometimes did not commit.
+# not asserted; the bookmark label shows the result instead.
+#
+# The swipes give explicit points covering 70% of the row on both platforms: Maestro's default swipe covers 40%, short
+# of the app's 50% commit threshold, so it did not commit on iOS and on the slow emulator in CI.
 - runFlow:
     when:
       platform: Android
     commands:
       - swipe:
-          from:
-            id: "news-item-0"
-          direction: RIGHT
+          start: "15%,28%"
+          end: "85%,28%"
 - runFlow:
     when:
       platform: iOS
@@ -72,9 +73,8 @@ tags:
       platform: Android
     commands:
       - swipe:
-          from:
-            id: "news-item-0"
-          direction: RIGHT
+          start: "15%,28%"
+          end: "85%,28%"
 - runFlow:
     when:
       platform: iOS
@@ -102,9 +102,8 @@ tags:
       platform: Android
     commands:
       - swipe:
-          from:
-            id: "news-item-1"
-          direction: LEFT
+          start: "85%,38%"
+          end: "15%,38%"
 - runFlow:
     when:
       platform: iOS
@@ -134,9 +133,8 @@ tags:
       platform: Android
     commands:
       - swipe:
-          from:
-            id: "news-item-1"
-          direction: LEFT
+          start: "85%,38%"
+          end: "15%,38%"
 - runFlow:
     when:
       platform: iOS

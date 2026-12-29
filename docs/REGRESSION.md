@@ -49,7 +49,7 @@ R3, R5, R7, `tablet-panel` and `tablet-sheet` count Hacker News rows by their pl
 blogs off first (`subflows/hn-only.yaml`).
 On iOS the flows start the app with `-slowMessages true`, which keeps
 messages with an Undo button up for a minute: Maestro needs about 10 s to read the screen there, a message normally lasts 4 s.
-A full iOS run of R1 to R12 took about an hour before the Sources flows were added.
+A full iOS run in CI takes about 11 minutes when every flow passes at once, and much longer when flows fail (times below).
 
 ```sh
 curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/bin/maestro, needs a JDK
@@ -111,6 +111,24 @@ If Maestro does not accept `booted`, pass the simulator's UDID (`xcrun simctl li
 ```sh
 scripts/regression.sh <android|ios> <smoke|full|tablet> [--device <id>]
 ```
+
+A full run takes about 10 minutes.
+
+In CI (`regression.yml`, `suite=full`, `platforms=android`, emulators on `ubuntu-latest`) the full Android job took
+20.5 minutes: 14 minutes for the phone (12 flows) and 6 minutes for the tablet (4 flows), each with its emulator boot,
+and the rest setup, including a 20 s APK build from a warm Gradle cache. Measured 2026-12-28, no re-runs
+([run](https://github.com/agent7jacob-7177/tech-updates-android/actions/runs/52371578425)).
+
+On iOS (`platforms=ios`, the Mac runner) the full job took 10.6 minutes: 8.5 minutes for the 12 flows, the rest the
+build and the simulator boot. Measured 2026-12-29, all flows passed at once
+([run](https://github.com/agent7jacob-7177/tech-updates-android/actions/runs/52453485913)). Runs with failing flows took
+much longer: 82 minutes with one re-run
+([run](https://github.com/agent7jacob-7177/tech-updates-android/actions/runs/52432329835)) and 106 minutes with two
+([run](https://github.com/agent7jacob-7177/tech-updates-android/actions/runs/52388664168)), so the job's
+`timeout-minutes` for a full run is 150.
+
+`regression-nightly.yml` runs the full suite on both platforms on `main` at 07:00 UTC (02:00 Eastern in winter) when
+`main` changed since its last green run, and every Sunday.
 
 Checks that a device is online (`adb devices` / `xcrun simctl list devices booted`), warms the Maestro driver
 up, runs `.maestro` filtered by the suite tag, re-runs each failed flow once on its own, and prints a
@@ -573,7 +591,7 @@ twice on the Android phone, on the same builds.
 
 What "smoke on every build" still needs.
 
-1. **CI:** the Maestro flows cover R1 to R12 and the tablet checks (see above), but no workflow runs them yet.
+1. **CI:** the Maestro flows cover R1 to R12 and the tablet checks (see above), and `regression-nightly.yml` runs them on `main`.
 2. **Triggers:** `emulator.yml` runs on pull requests only when `app/**` or that workflow changes. A
    change in `shared/**`, where the UI lives, gets no emulator run until it reaches `main`.
 3. **iOS:** the UI, ViewModel and screenshot tests in `app/src/test` run on Android only. iOS CI runs the
