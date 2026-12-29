@@ -76,7 +76,7 @@ class ReaderHeroTest {
         compose.setContent {
             Code7Theme(dynamicColor = false) {
                 CompositionLocalProvider(LocalHeroImages provides provided) {
-                    ReaderRoute(onBack = {}, onOpenComments = {}, viewModel = viewModel)
+                    ReaderRoute(ReaderNavigation(onBack = {}, onOpenComments = {}), viewModel)
                 }
             }
         }

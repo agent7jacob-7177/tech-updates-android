@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -55,13 +56,14 @@ private val ProgressHeight = 3.dp
 // probed in CI on 2026-11-28). The 4dp of headroom keeps them at >= 48dp there; API 26/30 are unaffected.
 private val TouchTarget = DpSize(width = 48.dp, height = 52.dp)
 
-/** Back, the story's site, share, and how far the article has been read. */
+/** Back (with [pageActions] for TalkBack), the story's site, share, and how far the article has been read. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReaderTopBar(
     state: ReaderUiState,
     actions: ReaderActions,
     progress: () -> Float,
+    pageActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val colors = MaterialTheme.colorScheme
     Column {
@@ -71,7 +73,8 @@ internal fun ReaderTopBar(
                 title = { state.story?.let { Source(it) } },
                 navigationIcon = {
                     val closeActions =
-                        markReadAndCloseActions(state.isRead || state.story == null, actions.onMarkReadAndClose)
+                        markReadAndCloseActions(state.isRead || state.story == null, actions.onMarkReadAndClose) +
+                            pageActions
                     IconButton(
                         onClick = actions.onBack,
                         modifier =

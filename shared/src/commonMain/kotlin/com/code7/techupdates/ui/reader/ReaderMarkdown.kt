@@ -11,7 +11,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -26,6 +30,7 @@ import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.compose.elements.MarkdownListItems
+import com.mikepenz.markdown.compose.elements.MarkdownTable
 import com.mikepenz.markdown.compose.elements.listDepth
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
@@ -33,10 +38,23 @@ import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.ImageWidth
 import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.MarkdownTypography
+import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.markdownPadding
+import com.mikepenz.markdown.model.rememberMarkdownState
 import org.intellij.markdown.MarkdownElementTypes
+
+/** Parses [markdown] off the main thread, or takes it from [LocalParsedArticles]. */
+@Composable
+private fun rememberParsed(markdown: String): State {
+    val articles = LocalParsedArticles.current
+    val kept = remember(articles, markdown) { articles?.get(markdown) }
+    if (kept != null) return kept
+    val parsed by rememberMarkdownState(markdown).state.collectAsState()
+    (parsed as? State.Success)?.takeIf { it.content == markdown }?.let { SideEffect { articles?.add(markdown, it) } }
+    return parsed
+}
 
 /** The article's own text (Markdown). */
 @Composable
@@ -45,7 +63,7 @@ internal fun ArticleMarkdown(markdown: String) {
     val content = remember(markdown) { guardLongTags(markdown) }
     CompositionLocalProvider(LocalImageWidth provides ImageWidth.IMAGE_WIDTH) {
         Markdown(
-            content = content,
+            state = rememberParsed(content),
             colors =
                 markdownColor(
                     text = colors.readerBody,
@@ -120,6 +138,11 @@ private fun articleComponents(): MarkdownComponents =
             },
             codeFence = {
                 MarkdownCodeFence(it.content, it.node, it.typography.code) { text, _, _ -> CodeBox(text) }
+            },
+            table = {
+                Box(Modifier.keepsSidewaysDrags()) {
+                    MarkdownTable(it.content, it.node, style = it.typography.table)
+                }
             },
             codeBlock = {
                 MarkdownCodeBlock(it.content, it.node, it.typography.code) { text, _, _ -> CodeBox(text) }

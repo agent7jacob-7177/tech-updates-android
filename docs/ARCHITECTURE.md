@@ -33,7 +33,8 @@ ui/components/   shared building blocks: StoryRow, SwipeActions, SegmentedContro
                  StoryRowPicture: the list thumbnail of task 2109)
 ui/feed/  ui/foryou/  ui/library/  ui/settings/   the four tabs
 ui/reader/  ui/comments/                            full-screen, opened from a story (the reader's top picture:
-                 ReaderHero.kt; `domain/HeroImageDedupe.kt` drops the article's own copy of it)
+                 ReaderHero.kt; `domain/HeroImageDedupe.kt` drops the article's own copy of it; swiping between
+                 articles: ReadingOrder.kt, ReaderPager.kt, LoadAhead.kt, see "Swiping between articles")
 ui/common/       message states, browser helper
 ui/AppRoot.kt, ui/Routes.kt                         navigation
 ```
@@ -57,7 +58,8 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
     expired entries and then the oldest ones beyond either cap.
   - Database errors count as a cache miss; the cache never breaks the reader.
   - `cached(url)` (no network) lets `ReaderViewModel` show a cached article together with the story, with
-    no Loading state. `isCached(url)` and `prefetch(url)` are used by the background prefetch (#332).
+    no Loading state. `isCached(url)` and `prefetch(url)` are used by the background prefetch (#332), and
+    `prefetch(url)` also by the reader to load the next article ahead.
 - **Hero images** (task 2106; used by the article page and by Comfortable story rows): `AppContainer.heroImages: HeroImageSource` finds the preview
   picture of an article, `find(url)` (may use the network) and `cached(url)` (`Unknown`, `None`, `Found(url)`;
   never the network). `HeroImageRepository` implements it.
@@ -146,8 +148,8 @@ and S8 (hiding a site) are done. The store and privacy texts for all of this are
   `isHackerNews(storyId)` (digits only), `feedStoryId(sourceId, guidOrLink)` = `f:<sourceId>:<16 hex>`,
   `sourceIdOfStory(storyId): String?`, `customSourceId(feedUrl)` = `c-<16 hex>`. Hash: FNV-1a 64; ids are stored,
   so it never changes.
-- `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off; `StarterSources.makers`: the maker's blogs
-  (`jacobbennyjohn`, `agent7`; kind STARTER), on.
+- `domain/StarterSources.kt`: `StarterSources.all`, the six starter sites, off; `StarterSources.makers`: the maker's two
+  blogs (kind STARTER), on.
 - **The maker's blogs** (task 2624): without a row they are followed and on, so a fresh install and an update both
   show them once, with no migration; `remove` leaves a row with `removed`, which keeps them away. `FeedStoryRepository`
   stores the row of a bundled source before its first fetch. A CUSTOM row with the same feed address (`addressKey`)
@@ -549,8 +551,33 @@ by S8.
   accessibility action) marks the story read and calls `onClose(receipt)`. `AppRoot` pops the reader
   and hands the receipt to the list below (`ReadFromReaderEffect`), which shows its usual "Marked as
   read" snackbar with Undo. Below the discussion there is no snackbar, so the receipt is dropped.
-- The discussion's story header goes back to the reader it came from, or opens a reader when it was
-  opened from a list (`openReaderFromComments`).
+- The discussion's story header goes back to the reader it came from (the article that reader shows now, also after a
+  swipe), or opens a reader when it was opened from a list (`openReaderFromComments`).
+
+### Swiping between articles
+The rules are in [SOUNDS_AND_SWIPE.md](SOUNDS_AND_SWIPE.md), section 2; this is how they are built (task 3118).
+- **Reading order** (`ui/reader/ReadingOrder.kt`). `AppRoot` holds one `ReadingOrders`. News, For you and Library each
+  call `ReportReadingOrder(cards)`: an effect keyed on the ids, so scrolling costs nothing. `openReader(storyId, order)`
+  puts a copy (`readingOrder`: 50 each way, only stories that open in the reader) in the `SavedStateHandle` of the
+  reader's back stack entry (`Routes.KEY_ORDER`). The panel and the sheet use the order of the list beside them. Every
+  other way into the reader has no order.
+- **One story or many.** `ReaderRoute(storyId, order, ...)` composes `ReaderScreen` for one story, and for an order
+  `ReaderPagerRoute`: a `HorizontalPager` inside the reader's one scaffold (`ReaderScaffold`). The top bar, progress and
+  dock get the state of the settled page. Both show an article with `ReaderPage`.
+- **View models.** One `ReaderViewModel` per page, by story id. `prepare()` runs when the page is composed: the story and
+  its cached text, no network. `onSettled()` does what waits for the page to rest: `OPEN`, the mark-as-read clock and
+  the fetch. `onLeft()` ends it, so the end of an article counts only on the settled page. `ReaderPagesViewModel` holds
+  what the pages share: which one is settled, load-ahead and the hint.
+- **A settled page change is known in one place**, `SettledPageEffect` in `ReaderPager.kt`. Settled is the pager's
+  `settledPage` once it is in its place, so a finger that stops a page half way settles nothing.
+- **Load-ahead** (`LoadAhead`): the delay, direction, network and HTTP 429 rules in one class without Compose. It
+  fetches with `ArticlePrefetch.prefetch`.
+- **Gestures.** The pulls listen to the vertical axis only. Code blocks and tables sit in `Modifier.keepsSidewaysDrags()`,
+  which takes what their scroller leaves over, so the pager never gets it. A new sideways scroller in the article needs it too.
+- **Scroll.** Each page saves its own position; `KeptScroll` restores it as the parsed article grows to its height.
+- **Snackbars.** The host is shared, but each event carries on to the view model it came from, so Undo stays with its story.
+- **Back in the list.** The reader reports its article (`ReaderNavigation.onArticle`); after a swipe `AppRoot` keeps it in
+  `ReadingOrders.lastArticle`, and `ShowLastArticle` in the list scrolls to that row once, if it is not in view.
 
 ## UI conventions
 - `docs/DESIGN_SYSTEM.md` is the contract for tokens, shared components and rules. Screens use

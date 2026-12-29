@@ -18,6 +18,7 @@ import androidx.compose.ui.input.key.type
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.code7.techupdates.ui.reader.ShowLastArticle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,12 +78,16 @@ data class PickedStory(
  * far enough for the row's bottom edge to stay in it. Without a docked pick nothing happens, and the user's own
  * scrolling is never touched: only a change of the viewport or of the pick moves it. [isRowOf] says whether a lazy
  * item key is the row of a story (the story id itself, by default).
+ *
+ * Every list with rows of stories calls this, so it is also where the row of the last article is shown when the reader
+ * closes ([ShowLastArticle]).
  */
 @Composable
 fun KeepPickedRowVisible(
     listState: LazyListState,
     isRowOf: (key: Any, storyId: String) -> Boolean = { key, storyId -> key == storyId },
 ) {
+    ShowLastArticle(listState, isRowOf)
     val picked = LocalPickedStory.current?.takeIf { it.docked }?.id ?: return
     val matches by rememberUpdatedState(isRowOf)
     LaunchedEffect(picked, listState) {
