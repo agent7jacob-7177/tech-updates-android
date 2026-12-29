@@ -8,13 +8,26 @@ appId: com.code7.techupdates
     while:
       true: ${output.found != 'yes'}
     commands:
-      # A row can sit off screen or under the top bar, where a tap does not reach it.
+      # A row can sit off screen or under the list header, where a tap does not reach it.
       - scrollUntilVisible:
           element:
             id: "news-item-${output.row}"
           direction: DOWN
           centerElement: true
           timeout: 60000
+      # Scrolling down accepts a row anywhere above the middle, and iOS counts one under the header as fully visible.
+      # Scrolling up to the same row brings it back towards the middle. Not for the first rows: at the top of the list
+      # that swipe would pull to refresh.
+      - runFlow:
+          when:
+            true: ${output.row > 2}
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: "news-item-${output.row}"
+                direction: UP
+                centerElement: true
+                timeout: 60000
       # iOS puts the row's description on the tagged node itself, Android on a child of it.
       - runFlow:
           when:
