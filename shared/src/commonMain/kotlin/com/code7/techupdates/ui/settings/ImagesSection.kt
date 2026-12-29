@@ -28,7 +28,7 @@ internal fun ImagesSection(
             title = stringResource(Res.string.settings_show_images),
             summary = stringResource(Res.string.settings_show_images_summary),
             checked = state.showImages,
-            onChange = actions.onShowImagesChange,
+            onChange = selecting(actions.onShowImagesChange),
             modifier = Modifier.testTag("settings-show-images"),
         )
         CardDivider()
@@ -37,7 +37,7 @@ internal fun ImagesSection(
             summary = stringResource(Res.string.settings_images_wifi_only_summary),
             checked = state.imagesWifiOnly,
             enabled = state.showImages,
-            onChange = actions.onImagesWifiOnlyChange,
+            onChange = selecting(actions.onImagesWifiOnlyChange),
             modifier = Modifier.testTag("settings-images-wifi-only"),
         )
         CardDivider()

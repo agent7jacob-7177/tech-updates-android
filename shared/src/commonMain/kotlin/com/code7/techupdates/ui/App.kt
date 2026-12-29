@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.code7.techupdates.AppGraph
 import com.code7.techupdates.ui.components.HeroImages
 import com.code7.techupdates.ui.components.LocalHeroImages
+import com.code7.techupdates.ui.feedback.ProvideTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.DynamicColor
 import com.code7.techupdates.ui.theme.LocalDensityMode
@@ -37,11 +38,13 @@ fun App(
             LocalDensityMode provides appearance.density,
             LocalHeroImages provides heroImages,
         ) {
-            AppRoot(
-                deepLinkStoryId = deepLinkStoryId,
-                onDeepLinkHandled = onDeepLinkHandled,
-                startRoute = startRoute,
-            )
+            ProvideTouchFeedback {
+                AppRoot(
+                    deepLinkStoryId = deepLinkStoryId,
+                    onDeepLinkHandled = onDeepLinkHandled,
+                    startRoute = startRoute,
+                )
+            }
         }
     }
 }

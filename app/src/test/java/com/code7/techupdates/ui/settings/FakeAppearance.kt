@@ -3,6 +3,8 @@ package com.code7.techupdates.ui.settings
 import com.code7.techupdates.data.local.AppearanceSettings
 import com.code7.techupdates.data.local.BackgroundFetchPrefs
 import com.code7.techupdates.data.local.BackgroundFetchSettings
+import com.code7.techupdates.data.local.FeedbackPrefs
+import com.code7.techupdates.data.local.FeedbackSettings
 import com.code7.techupdates.data.local.ImagePrefs
 import com.code7.techupdates.data.local.ImageSettings
 import com.code7.techupdates.domain.Density
@@ -42,6 +44,20 @@ class FakeBackgroundFetch(
 
     override suspend fun setDownloadOnMobileData(enabled: Boolean) {
         backgroundFetch.value = backgroundFetch.value.copy(onMobileData = enabled)
+    }
+}
+
+class FakeFeedback(
+    prefs: FeedbackPrefs = FeedbackPrefs(),
+) : FeedbackSettings {
+    override val feedback = MutableStateFlow(prefs)
+
+    override suspend fun setSounds(enabled: Boolean) {
+        feedback.value = feedback.value.copy(sounds = enabled)
+    }
+
+    override suspend fun setVibration(enabled: Boolean) {
+        feedback.value = feedback.value.copy(vibration = enabled)
     }
 }
 
