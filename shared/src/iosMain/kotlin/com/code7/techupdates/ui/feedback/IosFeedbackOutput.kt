@@ -10,8 +10,10 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryAmbient
@@ -34,9 +36,9 @@ internal class IosFeedbackOutput(
     private val light = UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleLight)
     private val soft = UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleSoft)
     private val hasHaptics = hasImpactHaptics()
+    private val audio = Dispatchers.Default.limitedParallelism(1)
 
     init {
-        runCatching { AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryAmbient, error = null) }
         if (hasHaptics) {
             light.prepare()
             soft.prepare()
@@ -44,14 +46,14 @@ internal class IosFeedbackOutput(
         scope.launch { load() }
     }
 
+    /** Off the main thread: each prepared player waits for the audio session. */
     private suspend fun load() {
+        withContext(audio) {
+            runCatching { AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryAmbient, error = null) }
+        }
         FeedbackEvent.soundFiles.forEach { name ->
             try {
-                val bytes = Res.readBytes("${FeedbackEvent.SOUND_DIR}/$name")
-                val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
-                val player = AVAudioPlayer(data = data, error = null)
-                player.prepareToPlay()
-                players[name] = player
+                players[name] = withContext(audio) { prepare(name) }
             } catch (e: CancellationException) {
                 throw e
             } catch (
@@ -62,10 +64,19 @@ internal class IosFeedbackOutput(
         }
     }
 
+    private suspend fun prepare(name: String): AVAudioPlayer {
+        val bytes = Res.readBytes("${FeedbackEvent.SOUND_DIR}/$name")
+        val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
+        return AVAudioPlayer(data = data, error = null).also { it.prepareToPlay() }
+    }
+
+    /** One at a time on [audio]: starting a player can wait for the audio session too. */
     override fun playSound(file: String) {
         val player = players[file] ?: return
-        player.currentTime = 0.0
-        player.play()
+        scope.launch(audio) {
+            player.currentTime = 0.0
+            player.play()
+        }
     }
 
     override fun vibrate(vibration: Vibration) {
