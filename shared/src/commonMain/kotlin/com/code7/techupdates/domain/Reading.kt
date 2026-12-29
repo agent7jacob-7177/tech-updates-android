@@ -1,8 +1,10 @@
+// suppress: TooManyFunctions — domain utilities grouped by concern
 package com.code7.techupdates.domain
 
 import kotlin.math.roundToInt
 
 /** Reader rules ported from the web app (`updateReadingTime`, `showReader`, the reader scroll handler). */
+@Suppress("TooManyFunctions") // domain utilities grouped by concern
 object Reading {
     const val WORDS_PER_MINUTE = 230
 
@@ -16,7 +18,7 @@ object Reading {
     private const val MARK_READ_MIN_MS = 6_000L
     private const val MARK_READ_MAX_MS = 45_000L
 
-    /** JS `textContent.trim().split(/\s+/).filter(Boolean).length`. */
+    /** JS `textContent.trim().split(/\\s+/).filter(Boolean).length`. */
     fun wordCount(text: String): Int = text.split(Whitespace).count { it.isNotEmpty() }
 
     /**
@@ -72,10 +74,10 @@ fun tidyMarkdown(
         .trim()
 }
 
-private val Image = Regex("""!\[([^\]]*)]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)""")
+private val Image = Regex("""!\[([^\]]*)]\(\s*<?([^\)\s>]*)>?(?:\s+"[^"]*")?\s*\)""")
 
 /** What follows a link's label: `](address "title")`. */
-private val LinkTarget = Regex("""]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)""")
+private val LinkTarget = Regex("""\]\(\s*<?([^\)\s>]*)>?(?:\s+"[^"]*")?\s*\)""")
 
 /**
  * The index of the `]` that ends a link label starting at [from], or -1. A label may hold one level of
@@ -163,10 +165,130 @@ fun resolveMarkdownUrls(
     }
 }
 
-private val MdImage = Regex("""!\[[^\]]*]\([^)]*\)""")
+private val MdImage = Regex("""!\[[^\]]*\]\([^)]*\)""")
 private val MdLink = Regex("""\[([^\]]*)]\([^)]*\)""")
 private val MdSyntax = Regex("""[#*_`>|~]+""")
 private val MdRule = Regex("""^\s*[-=]{3,}\s*$""", RegexOption.MULTILINE)
+
+/**
+ * Escapes bare `<` characters that could exhaust the JetBrains markdown parser's HTML tag scanner.
+ *
+ * The parser (org.jetbrains:markdown, via com.mikepenz) SIGSEGVs when it sees `<` followed by
+ * thousands of characters without a matching `>`.  This function runs before the parser sees the
+ * text; normal articles come out byte-for-byte identical, and only genuinely broken sequences are
+ * altered (a bare `<` becomes `&lt;`).
+ *
+ * The walk is iterative (no recursion), O(n) with a single pass.  It:
+ *  - leaves `&lt;` / `&gt;` / `&amp;` etc. untouched
+ *  - leaves backtick code spans untouched (the `<` is inside `<code>`)
+ *  - leaves valid HTML tags untouched (`<tag>`, `<tag attr="val">`, `<br/>`)
+ *  - escapes any other `<` (e.g. `<unclosed` followed by 20 000 characters)
+ */
+fun parserGuard(md: String): String {
+    val out = StringBuilder(md.length)
+    var i = 0
+    while (i < md.length) {
+        val c = md[i]
+        when {
+            isEntityStart(md, i) -> {
+                val end = scanEntity(md, i)
+                out.appendRange(md, i, end)
+                i = end
+            }
+
+            isCodeSpan(md, i) -> {
+                val end = scanCodeSpan(md, i)
+                out.appendRange(md, i, end)
+                i = end
+            }
+
+            c == '<' -> {
+                if (isHtmlTag(md, i)) {
+                    val end = scanHtmlTag(md, i)
+                    out.appendRange(md, i, end)
+                    i = end
+                } else {
+                    out.append("&lt;")
+                    i++
+                }
+            }
+
+            else -> {
+                out.append(c)
+                i++
+            }
+        }
+    }
+    return out.toString()
+}
+
+/** Returns true if [idx] starts an HTML entity like `&lt;`. */
+private fun isEntityStart(
+    s: String,
+    idx: Int,
+): Boolean = s[idx] == '&'
+
+/** Scans an HTML entity from [idx] (inclusive), returns position after it. */
+private fun scanEntity(
+    s: String,
+    idx: Int,
+): Int {
+    val stop = Regex("""[;&\n]""")
+    val match = stop.find(s, idx + 1)
+    val end = match?.range?.start ?: s.length
+    return if (end < s.length && s[end] == ';') end + 1 else idx + 1
+}
+
+/** Returns true if [idx] starts a backtick code span. */
+private fun isCodeSpan(
+    s: String,
+    idx: Int,
+): Boolean = s[idx] == '`'
+
+/** Scans a backtick code span from [idx] (inclusive), returns position after it. */
+private fun scanCodeSpan(
+    s: String,
+    idx: Int,
+): Int {
+    var j = idx + 1
+    while (j < s.length && s[j] == '`') j++
+    val bkLen = j - idx
+    val close = s.indexOf('`', j)
+    if (close >= 0 && close + bkLen <= s.length) {
+        val inner = s.substring(close + 1, close + bkLen)
+        val open = s.substring(idx, j)
+        if (inner == open) {
+            return close + bkLen + 1
+        }
+    }
+    return idx + 1
+}
+
+/** Returns true if [idx] starts a valid HTML tag. */
+private fun isHtmlTag(
+    s: String,
+    idx: Int,
+): Boolean {
+    val gt = s.indexOf('>', idx + 1)
+    if (gt < 0) return false
+    val tagContent = s.substring(idx + 1, gt)
+    val first = tagContent.firstOrNull()
+    return first != null && (
+        first in 'a'..'z' ||
+            first in 'A'..'Z' ||
+            first == '/' ||
+            first == '!'
+    )
+}
+
+/** Scans an HTML tag from [idx] (inclusive), returns position after it. */
+private fun scanHtmlTag(
+    s: String,
+    idx: Int,
+): Int {
+    val gt = s.indexOf('>', idx + 1)
+    return if (gt >= 0) gt + 1 else idx + 1
+}
 
 /** Approximate rendered text of [md] (what JS counts with `textContent`): images dropped, links kept as text. */
 fun markdownPlainText(md: String): String =

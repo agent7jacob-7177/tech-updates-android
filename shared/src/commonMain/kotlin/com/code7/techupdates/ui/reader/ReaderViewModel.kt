@@ -19,6 +19,7 @@ import com.code7.techupdates.data.remote.ReaderFailure
 import com.code7.techupdates.domain.Reading
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.markdownPlainText
+import com.code7.techupdates.domain.parserGuard
 import com.code7.techupdates.domain.resolveMarkdownUrls
 import com.code7.techupdates.domain.stripHtml
 import com.code7.techupdates.domain.tidyMarkdown
@@ -211,9 +212,10 @@ class ReaderViewModel(
         textWords: Int,
     ): Pair<ReaderBody.Ready, Int> {
         val tidy = tidyMarkdown(resolveMarkdownUrls(md, url), story.title)
-        val words = Reading.wordCount(markdownPlainText(tidy))
+        val guarded = parserGuard(tidy)
+        val words = Reading.wordCount(markdownPlainText(guarded))
         val note = if (words < Reading.SHORT_PREVIEW_WORDS) ReaderNote.SHORT_PREVIEW else null
-        return ReaderBody.Ready(story.storyText, tidy.ifEmpty { null }, note) to textWords + words
+        return ReaderBody.Ready(story.storyText, guarded.ifEmpty { null }, note) to textWords + words
     }
 
     private fun showBody(body: Pair<ReaderBody.Ready, Int>) {

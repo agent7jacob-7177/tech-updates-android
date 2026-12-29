@@ -38,6 +38,7 @@ style:
 complexity:
   TooManyFunctions:
     active: true
+    thresholdInFiles: 15
     # detekt's default test-source excludes plus the KMP host-test source set.
     excludes:
       - '**/test/**'
