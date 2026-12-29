@@ -122,7 +122,7 @@ onFlowComplete:
 
 # A story with a link: the sheet's article button opens the full-screen reader, and back returns to the same sheet.
 - copyTextFrom:
-    text: "(?!.*· news\\.ycombinator\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
+    text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
 - runScript:
     file: scripts/remember-title.js
     env:

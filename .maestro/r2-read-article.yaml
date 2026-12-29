@@ -29,9 +29,10 @@ tags:
     id: "reader-primary"
 - assertNotVisible:
     id: "nav-news"
+# A short swipe: on an article that fits on one screen, 192 dp or more pulls past its end and closes the reader.
 - swipe:
-    start: "50%, 70%"
-    end: "50%, 40%"
+    start: "50%, 62%"
+    end: "50%, 48%"
 
 - tapOn:
     id: "reader-share"
