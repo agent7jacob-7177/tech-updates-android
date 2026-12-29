@@ -43,6 +43,7 @@ import com.code7.techupdates.ui.feed.FeedTopBar
 import com.code7.techupdates.ui.feed.PreviewData
 import com.code7.techupdates.ui.feed.RequestFeedbackEffect
 import com.code7.techupdates.ui.feed.UndoSnackbarHost
+import com.code7.techupdates.ui.reader.ReportReadingOrder
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.delay
@@ -151,6 +152,7 @@ fun ForYouScreen(
     nowEpochSec: Long,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    ReportReadingOrder((state.content as? ForYouContent.Picks)?.cards.orEmpty())
     var searching by rememberSaveable { mutableStateOf(browse.searchText.isNotEmpty()) }
     val closeSearch = {
         searching = false

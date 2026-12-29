@@ -33,8 +33,12 @@ class ReaderViewModelTest {
 
     private val longArticle = "# Story 1\n\n" + List(300) { "word$it" }.joinToString(" ") + "\n\nSee [more](/more)."
 
-    private fun viewModel(id: String = "1") =
+    /** A page that is only dragged in. */
+    private fun preparedPage(id: String = "1") =
         ReaderViewModel(id, stories, library, articles, learner, nowMillis = { now })
+
+    /** The page that rests on screen. */
+    private fun viewModel(id: String = "1") = preparedPage(id).apply { onSettled() }
 
     private suspend fun ReceiveTurbine<ReaderUiState>.awaitUntil(predicate: (ReaderUiState) -> Boolean): ReaderUiState {
         while (true) {
@@ -75,7 +79,7 @@ class ReaderViewModelTest {
         nowMillis = { now },
         feedStories = feeds,
         sourceSettings = sources,
-    )
+    ).apply { onSettled() }
 
     @Test
     fun siteStory_loadsFromItsFeed_afterProcessDeath_andNeverAsksHackerNews() =
@@ -232,6 +236,98 @@ class ReaderViewModelTest {
             }
             assertTrue(learner.recorded == listOf(SignalKind.OPEN to "42"))
         }
+
+    // ---- a page that is dragged in, settles, and is left
+
+    @Test
+    fun preparedPage_showsTheHeader_andTouchesNothing() =
+        runTest {
+            stories.cached["1"] = story("1")
+            val vm = preparedPage()
+            vm.uiState.test {
+                assertEquals(ReaderBody.Loading, awaitUntil { it.story != null }.body)
+                expectNoEvents()
+            }
+            assertEquals(emptyList<Pair<SignalKind, String>>(), learner.recorded)
+            assertEquals(emptyList<String>(), articles.requests)
+        }
+
+    @Test
+    fun preparedPage_showsCachedText_alsoWhenItIsCachedLater() =
+        runTest {
+            stories.cached["1"] = story("1")
+            val vm = preparedPage()
+            vm.uiState.test {
+                assertEquals(ReaderBody.Loading, awaitUntil { it.story != null }.body)
+                articles.cache["https://www.example.com/1"] = longArticle
+                vm.prepare()
+                assertTrue(awaitItem().ready!!.markdown!!.startsWith("word0"))
+            }
+            assertEquals(emptyList<String>(), articles.requests)
+            assertEquals(emptyList<Pair<SignalKind, String>>(), learner.recorded)
+        }
+
+    @Test
+    fun preparedPage_ofAnUnknownStory_waitsForSettlingToAskTheNetwork() =
+        runTest {
+            stories.fetchResult = Result.success(story("42"))
+            articles.result = Result.success(longArticle)
+            val vm = preparedPage("42")
+            vm.uiState.test {
+                assertTrue(awaitItem().isLoadingStory)
+                expectNoEvents()
+                assertEquals(0, stories.fetches)
+                vm.onSettled()
+                awaitUntil { it.ready != null }
+            }
+            assertEquals(1, stories.fetches)
+        }
+
+    @Test
+    fun settling_opensOnce_howeverOftenThePageComesBack() =
+        runTest {
+            stories.cached["1"] = story("1")
+            articles.result = Result.success(longArticle)
+            val vm = preparedPage()
+            repeat(3) {
+                vm.onSettled()
+                vm.onSettled()
+                vm.onLeft()
+            }
+            assertEquals(listOf(SignalKind.OPEN to "1"), learner.recorded)
+            assertEquals(listOf("https://www.example.com/1"), articles.requests)
+        }
+
+    @Test
+    fun reachingTheEnd_countsOnlyWhileSettled_andFromThen() {
+        stories.cached["1"] = story("1")
+        articles.cache["https://www.example.com/1"] = longArticle
+        val vm = preparedPage()
+        vm.test { events ->
+            awaitUntil { it.ready != null }
+            now += LONG_ENOUGH
+            vm.onReachedEnd()
+            assertEquals(emptyList<Pair<String, ReadHow>>(), library.readHows)
+
+            // Dragged in long ago, settled just now.
+            vm.onSettled()
+            vm.onReachedEnd()
+            assertEquals(emptyList<Pair<String, ReadHow>>(), library.readHows)
+
+            // Left and back: the time on another page is not reading time.
+            vm.onLeft()
+            now += LONG_ENOUGH
+            vm.onReachedEnd()
+            vm.onSettled()
+            vm.onReachedEnd()
+            assertEquals(emptyList<Pair<String, ReadHow>>(), library.readHows)
+
+            now += LONG_ENOUGH
+            vm.onReachedEnd()
+            assertEquals(listOf("1" to ReadHow.AUTO), library.readHows)
+            events.awaitItem()
+        }
+    }
 
     // ---- self posts
 
@@ -544,4 +640,9 @@ class ReaderViewModelTest {
             }
             assertTrue(library.later.value.isEmpty())
         }
+
+    private companion object {
+        /** More than any mark-as-read delay. */
+        const val LONG_ENOUGH = 600_000L
+    }
 }

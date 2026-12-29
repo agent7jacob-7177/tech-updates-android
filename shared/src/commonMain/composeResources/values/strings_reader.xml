@@ -16,4 +16,10 @@
     <string name="reader_top_pull_close">Pull down to close</string>
     <string name="reader_top_release_close">Release to close</string>
     <string name="reader_site_story_gone">It is no longer listed by its site.</string>
+    <!-- Accessibility actions of a reader that was opened from a list -->
+    <string name="reader_next_article">Next article</string>
+    <string name="reader_previous_article">Previous article</string>
+    <!-- Shown once, the first time there is a next article; the second one for right-to-left layouts -->
+    <string name="reader_swipe_hint">Swipe left for the next article</string>
+    <string name="reader_swipe_hint_rtl">Swipe right for the next article</string>
 </resources>

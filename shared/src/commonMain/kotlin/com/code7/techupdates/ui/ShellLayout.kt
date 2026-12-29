@@ -41,7 +41,7 @@ internal data class ShellLayout(
     val tall: Boolean,
 )
 
-/** The row above the sheet: sidebar or strip, the content, and the panel. */
+/** The row above the sheet: sidebar or strip, the content, and the panel, whose article [onOpenArticle] opens. */
 @Composable
 internal fun ColumnScope.ShellRow(
     navController: NavHostController,
@@ -50,6 +50,7 @@ internal fun ColumnScope.ShellRow(
     panel: ShellPanel,
     openRoute: String?,
     selectDestination: (String) -> Unit,
+    onOpenArticle: (storyId: String) -> Unit,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -70,7 +71,7 @@ internal fun ColumnScope.ShellRow(
                 .consumeSafeDrawing(WindowInsetsSides.Start, layout.showSidebar || layout.showStrip)
                 .consumeSafeDrawing(WindowInsetsSides.End, layout.expanded && panel.shown),
         ) { content() }
-        if (layout.expanded) DiscussionPanelSlot(panel) { navController.navigate(Routes.story(it)) }
+        if (layout.expanded) DiscussionPanelSlot(panel, onOpenArticle)
     }
 }
 

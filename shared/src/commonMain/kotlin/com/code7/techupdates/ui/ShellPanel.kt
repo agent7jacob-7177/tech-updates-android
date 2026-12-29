@@ -39,14 +39,18 @@ import com.code7.techupdates.ui.discussion.LocalPickedStory
 import com.code7.techupdates.ui.discussion.PanelLayout
 import com.code7.techupdates.ui.discussion.PickedStory
 import com.code7.techupdates.ui.discussion.discussionPanelWidth
+import com.code7.techupdates.ui.reader.ListOrder
+import com.code7.techupdates.ui.reader.LocalListOrder
+import com.code7.techupdates.ui.reader.ReadingOrders
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** What the shell tells the list screens: a switch to For you, and the story the reader marked read. */
+/** What the shell tells the list screens: a switch to For you, the story the reader marked read, and [orders]. */
 internal data class ListShellState(
     val enteringForYou: Boolean,
     val onForYouEntered: () -> Unit,
     val readFromReader: ReadReceipt?,
     val readShown: () -> Unit,
+    val orders: ReadingOrders,
 )
 
 /** The screens with the discussion panel beside them at Expanded size, or the sheet below them at Tall size. */
@@ -133,14 +137,20 @@ internal fun RowScope.DiscussionPanelSlot(
     )
 }
 
-/** [content] with the rows of the list marking the story picked in [panel] (none, without a panel). */
+/**
+ * [content], the list of [route], with its rows marking the story picked in [panel] (none, without a panel) and
+ * their order kept in [orders].
+ */
 @Composable
 internal fun WithPickedStory(
     panel: DiscussionPanelHandle?,
+    orders: ReadingOrders,
+    route: String,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalPickedStory provides panel?.let { PickedStory(it.pickedStoryId, it.docked) },
+        LocalListOrder provides remember(orders, route) { ListOrder(orders, route) },
     ) { content() }
 }
 

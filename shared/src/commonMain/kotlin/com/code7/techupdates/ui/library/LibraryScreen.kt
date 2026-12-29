@@ -72,6 +72,7 @@ import com.code7.techupdates.ui.feed.UndoSnackbarHost
 import com.code7.techupdates.ui.feed.showUndo
 import com.code7.techupdates.ui.feedback.FeedbackEvent
 import com.code7.techupdates.ui.feedback.LocalTouchFeedback
+import com.code7.techupdates.ui.reader.ReportReadingOrder
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.PreviewUiMode
 import kotlinx.coroutines.launch
@@ -91,6 +92,7 @@ fun LibraryRoute(
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ReportReadingOrder(state.cards)
     val snackbarHostState = remember { SnackbarHostState() }
     LibraryEventsEffect(viewModel, snackbarHostState)
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, viewModel::showMarkedRead)
