@@ -19,8 +19,8 @@ fun interface ArticleSource {
 
 /**
  * Article text: the persistent [cache] first, then the Jina reader ([ReaderApi], which keeps a small
- * in-memory LRU of its own). Successful fetches are written to the cache. A copy saved before menus were cut off
- * (task 3194) that starts with them is fetched anew, and is served only when that fails.
+ * in-memory LRU of its own). Successful fetches are written to the cache. A saved copy that starts with menus and
+ * was never checked for them (task 3194) is fetched anew, and is served only when that fails.
  */
 class ArticleRepository(
     private val api: ReaderApi,
@@ -61,7 +61,7 @@ class ArticleRepository(
         pauseMillis: Long = 0,
     ): Result<ReaderCopy> =
         try {
-            Result.success(api.copy(url, pauseMillis).also { cache.put(url, it.markdown) })
+            Result.success(api.copy(url, pauseMillis).also { cache.put(url, it.markdown, it.menusChecked) })
         } catch (e: CancellationException) {
             throw e
         } catch (e: ReaderException) {

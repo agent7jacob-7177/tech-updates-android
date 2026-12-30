@@ -49,11 +49,13 @@ class ReaderException(
 
 /**
  * A reader copy of an article. [rateLimit] is set when the second, article-only request was answered with HTTP 429:
- * [markdown] is then the whole page, and a caller that fetches ahead must stop.
+ * [markdown] is then the whole page, and a caller that fetches ahead must stop. [menusChecked] is false when that
+ * request got no real answer (throttled, timeout, connection): asking again later may still give the article alone.
  */
 data class ReaderCopy(
     val markdown: String,
     val rateLimit: ReaderException? = null,
+    val menusChecked: Boolean = true,
 )
 
 /**
@@ -96,12 +98,17 @@ class ReaderApi(
         mutex.withLock { cache.remove(url)?.also { cache[url] = it } }?.let { return ReaderCopy(it) }
         val md = extractMarkdown(fetch(url)) ?: throw ReaderException(ReaderFailure.EMPTY)
         val copy = if (PageCopy.startsWithMenus(md)) articleOnly(url, md, pauseMillis) else ReaderCopy(md)
-        mutex.withLock {
-            cache.remove(url)
-            cache[url] = copy.markdown
-            while (cache.size > cacheSize) cache.remove(cache.keys.first())
-        }
+        if (copy.menusChecked) remember(url, copy.markdown)
         return copy
+    }
+
+    private suspend fun remember(
+        url: String,
+        markdown: String,
+    ) = mutex.withLock {
+        cache.remove(url)
+        cache[url] = markdown
+        while (cache.size > cacheSize) cache.remove(cache.keys.first())
     }
 
     /** The copy of the `<article>` alone; [wholePage] when there is none that can be used, whatever the reason. */
@@ -117,7 +124,11 @@ class ReaderApi(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ReaderException) {
-            ReaderCopy(wholePage, rateLimit = e.takeIf { it.failure == ReaderFailure.RATE_LIMITED })
+            ReaderCopy(
+                wholePage,
+                rateLimit = e.takeIf { it.failure == ReaderFailure.RATE_LIMITED },
+                menusChecked = e.failure !in PASSING_FAILURES,
+            )
         } catch (
             @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
         ) {
@@ -192,6 +203,10 @@ class ReaderApi(
         /** Tells the reader service which part of the page to copy. */
         const val SELECTOR_HEADER = "X-Target-Selector"
         private const val ARTICLE_SELECTOR = "article"
+
+        /** Failures that say nothing about the page itself. */
+        private val PASSING_FAILURES =
+            setOf(ReaderFailure.RATE_LIMITED, ReaderFailure.TIMEOUT, ReaderFailure.NETWORK)
         private const val MILLIS_PER_SECOND = 1000L
         private val HTTP_OK_RANGE = 200..299
         private const val HTTP_FORBIDDEN = 403

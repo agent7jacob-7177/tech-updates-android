@@ -61,8 +61,9 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
     The header is never sent first: it fails on pages without an `<article>` and loses text on others.
     `ReaderApi.page` (the site check) never sends it.
   - Copies saved before this have `menus_checked = 0`. One that starts with menus is not served by `cached(url)`;
-    `article(url)` fetches it anew and serves the saved copy when that fails. A saved new copy is never refetched
-    for its menus, also when it is the whole page.
+    `article(url)` fetches it anew and serves the saved copy when that fails. The same holds for a whole page saved
+    while the second request was throttled, timed out or lost its connection. Any other whole page is a final answer
+    and is not refetched for its menus.
   - Limits are in `ArticleCachePolicy`: 7 days, 300 articles, 20 MB of Markdown. Every write deletes
     expired entries and then the oldest ones beyond either cap.
   - Database errors count as a cache miss; the cache never breaks the reader.

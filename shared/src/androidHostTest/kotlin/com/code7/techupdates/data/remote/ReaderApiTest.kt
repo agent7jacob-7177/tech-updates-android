@@ -234,7 +234,10 @@ class ReaderApiTest {
     @Test
     fun article_withoutArticleElement_keepsTheWholePage() =
         runTest {
-            assertNull(assertKeepsWholePage { respond("none", HttpStatusCode.UnprocessableEntity) }.rateLimit)
+            assertEquals(
+                ReaderCopy(wholePage),
+                assertKeepsWholePage { respond("none", HttpStatusCode.UnprocessableEntity) },
+            )
         }
 
     @Test
@@ -251,13 +254,24 @@ class ReaderApiTest {
     @Test
     fun article_secondRequestTimedOut_keepsTheWholePage() =
         runTest {
-            assertNull(assertKeepsWholePage { throw HttpRequestTimeoutException("x", 1) }.rateLimit)
+            val copy = assertKeepsWholePage { throw HttpRequestTimeoutException("x", 1) }
+            assertEquals(ReaderCopy(wholePage, menusChecked = false), copy)
         }
 
     @Test
     fun article_secondAnswerTooShort_keepsTheWholePage() =
         runTest {
             assertKeepsWholePage { respond(answer("word ".repeat(PageCopy.MIN_ARTICLE_WORDS - 1))) }
+        }
+
+    @Test
+    fun article_secondRequestThrottled_isNotKeptInMemory() =
+        runTest {
+            menuPage { respond("busy", HttpStatusCode.TooManyRequests) }
+            val api = api()
+            assertEquals(wholePage, api.article(ARTICLE))
+            menuPage { respond(answer(articleOnly)) }
+            assertEquals(articleOnly, api.article(ARTICLE))
         }
 
     @Test

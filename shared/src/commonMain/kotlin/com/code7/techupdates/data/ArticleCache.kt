@@ -37,14 +37,15 @@ class ArticleCache(
 
     suspend fun contains(url: String): Boolean = orNull { dao.hasFresh(url, freshAfter()) } ?: false
 
-    /** Stores [markdown] for [url] (fetched now), then applies the expiry and size caps. */
+    /** Stores [markdown] for [url] (fetched now; [menusChecked]: see [ArticleEntity]), then applies the caps. */
     suspend fun put(
         url: String,
         markdown: String,
+        menusChecked: Boolean = true,
     ) {
         orNull {
             val size = markdown.encodeToByteArray().size
-            dao.upsert(ArticleEntity(url, markdown, nowMillis(), size, menusChecked = true))
+            dao.upsert(ArticleEntity(url, markdown, nowMillis(), size, menusChecked))
             cleanup()
         }
     }

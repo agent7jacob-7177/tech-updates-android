@@ -189,7 +189,23 @@ class ArticleRepositoryTest {
             throttleFrom = 2
             val e = repo.prefetch(URL).exceptionOrNull() as ReaderException
             assertEquals(ReaderFailure.RATE_LIMITED, e.failure)
-            assertEquals(wholePage, repo.cached(URL))
+            assertTrue(repo.isCached(URL))
+            offline = true
+            assertEquals(wholePage, repo.article(URL).getOrThrow())
+        }
+
+    @Test
+    fun wholePageAfterAThrottledSecondRequest_isFetchedAnewWhenOpened() =
+        runTest {
+            body = answer(wholePage)
+            throttleFrom = 2
+            repo.prefetch(URL)
+            throttleFrom = Int.MAX_VALUE
+            body = answer(articleOnly)
+            assertNull(repo.cached(URL))
+            assertEquals(articleOnly, repo.article(URL).getOrThrow())
+            assertEquals(articleOnly, repo.cached(URL))
+            assertEquals(3, requests)
         }
 
     @Test
