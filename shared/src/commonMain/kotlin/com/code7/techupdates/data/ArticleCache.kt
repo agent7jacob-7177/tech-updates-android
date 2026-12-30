@@ -30,7 +30,10 @@ class ArticleCache(
     private val maxBytes: Long = ArticleCachePolicy.MAX_BYTES,
 ) {
     /** The cached Markdown for [url] if it is still fresh, else null. */
-    suspend fun get(url: String): String? = orNull { dao.fresh(url, freshAfter())?.markdown }
+    suspend fun get(url: String): String? = entry(url)?.markdown
+
+    /** The cached row for [url] if it is still fresh, else null. */
+    suspend fun entry(url: String): ArticleEntity? = orNull { dao.fresh(url, freshAfter()) }
 
     suspend fun contains(url: String): Boolean = orNull { dao.hasFresh(url, freshAfter()) } ?: false
 
@@ -40,7 +43,8 @@ class ArticleCache(
         markdown: String,
     ) {
         orNull {
-            dao.upsert(ArticleEntity(url, markdown, nowMillis(), markdown.encodeToByteArray().size))
+            val size = markdown.encodeToByteArray().size
+            dao.upsert(ArticleEntity(url, markdown, nowMillis(), size, menusChecked = true))
             cleanup()
         }
     }
