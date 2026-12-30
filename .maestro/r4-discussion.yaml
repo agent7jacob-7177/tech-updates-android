@@ -61,14 +61,18 @@ tags:
 - assertVisible:
     id: "news-tab-top"
 
-# A story with no comments: Latest almost always has one.
+# A story with no comments: Latest almost always has one. Centred, or the row can stop behind the bottom bar and the
+# tap lands on News; and settled, because a tap on a moving list only stops it.
 - tapOn:
     id: "news-tab-latest"
 - scrollUntilVisible:
     element:
       text: "0 comments(, 0)?"
     direction: DOWN
+    centerElement: true
     timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn: "0 comments(, 0)?"
 - extendedWaitUntil:
     visible: "No comments yet."
