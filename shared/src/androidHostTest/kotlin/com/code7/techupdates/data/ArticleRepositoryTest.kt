@@ -1,5 +1,10 @@
 package com.code7.techupdates.data
 
+import com.code7.techupdates.data.ReaderPageFakes.answer
+import com.code7.techupdates.data.ReaderPageFakes.articleOnly
+import com.code7.techupdates.data.ReaderPageFakes.menu
+import com.code7.techupdates.data.ReaderPageFakes.wholePage
+import com.code7.techupdates.data.local.ArticleEntity
 import com.code7.techupdates.data.local.inMemoryDb
 import com.code7.techupdates.data.remote.ReaderApi
 import com.code7.techupdates.data.remote.ReaderException
@@ -26,6 +31,7 @@ class ArticleRepositoryTest {
     private var offline = false
     private var body = "Markdown Content:\nHello"
     private var requests = 0
+    private var throttleFrom = Int.MAX_VALUE
     private val cache = ArticleCache(db.articleDao(), { now })
 
     // cacheSize = 0 turns off ReaderApi's own in-memory LRU, so every miss reaches the engine.
@@ -34,7 +40,7 @@ class ArticleRepositoryTest {
             MockEngine {
                 requests++
                 if (offline) throw IOException("offline")
-                respond(body, status)
+                respond(body, if (requests >= throttleFrom) HttpStatusCode.TooManyRequests else status)
             },
             cacheSize = 0,
         )
@@ -121,6 +127,93 @@ class ArticleRepositoryTest {
             val e = repo.prefetch(URL).exceptionOrNull() as ReaderException
             assertEquals(ReaderFailure.SERVER, e.failure)
             assertFalse(repo.isCached(URL))
+        }
+
+    /** A row as a version before task 3194 saved it. */
+    private suspend fun saveOld(markdown: String) = db.articleDao().upsert(ArticleEntity(URL, markdown, now, 1))
+
+    @Test
+    fun oldWholePage_isFetchedAnewOnce() =
+        runTest {
+            saveOld(wholePage)
+            assertNull(repo.cached(URL))
+            assertTrue(repo.isCached(URL))
+            body = answer(articleOnly)
+            assertEquals(articleOnly, repo.article(URL).getOrThrow())
+            assertEquals(articleOnly, repo.cached(URL))
+            assertEquals(1, requests)
+        }
+
+    @Test
+    fun oldWholePage_offline_isShownAsItIs() =
+        runTest {
+            saveOld(wholePage)
+            offline = true
+            assertEquals(wholePage, repo.article(URL).getOrThrow())
+        }
+
+    @Test
+    fun oldCleanCopy_isServedWithoutRequest() =
+        runTest {
+            saveOld(articleOnly)
+            assertEquals(articleOnly, repo.cached(URL))
+            assertEquals(articleOnly, repo.article(URL).getOrThrow())
+            assertEquals(0, requests)
+        }
+
+    @Test
+    fun wholePageThatStays_isNotFetchedAgain() =
+        runTest {
+            saveOld(wholePage)
+            // Both requests get the same short answer, so the whole page of the first one is kept.
+            body = answer(menu(12))
+            assertEquals(menu(12), repo.article(URL).getOrThrow())
+            assertEquals(menu(12), repo.cached(URL))
+            assertEquals(menu(12), repo.article(URL).getOrThrow())
+            assertEquals(2, requests)
+        }
+
+    @Test
+    fun prefetch_pausesBeforeTheSecondRequest() =
+        runTest {
+            body = answer(wholePage)
+            assertTrue(repo.prefetch(URL).isSuccess)
+            assertEquals(2, requests)
+            assertEquals(PrefetchPolicy.PAUSE_MILLIS, testScheduler.currentTime)
+        }
+
+    @Test
+    fun prefetch_secondRequestThrottled_storesThePageAndReportsIt() =
+        runTest {
+            body = answer(wholePage)
+            throttleFrom = 2
+            val e = repo.prefetch(URL).exceptionOrNull() as ReaderException
+            assertEquals(ReaderFailure.RATE_LIMITED, e.failure)
+            assertTrue(repo.isCached(URL))
+            offline = true
+            assertEquals(wholePage, repo.article(URL).getOrThrow())
+        }
+
+    @Test
+    fun wholePageAfterAThrottledSecondRequest_isFetchedAnewWhenOpened() =
+        runTest {
+            body = answer(wholePage)
+            throttleFrom = 2
+            repo.prefetch(URL)
+            throttleFrom = Int.MAX_VALUE
+            body = answer(articleOnly)
+            assertNull(repo.cached(URL))
+            assertEquals(articleOnly, repo.article(URL).getOrThrow())
+            assertEquals(articleOnly, repo.cached(URL))
+            assertEquals(3, requests)
+        }
+
+    @Test
+    fun article_secondRequestThrottled_showsNoError() =
+        runTest {
+            body = answer(wholePage)
+            throttleFrom = 2
+            assertEquals(wholePage, repo.article(URL).getOrThrow())
         }
 
     private companion object {

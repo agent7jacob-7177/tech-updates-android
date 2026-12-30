@@ -22,7 +22,10 @@ interface ArticlePrefetch {
     /** True if the article at [url] is in the persistent cache and still fresh. */
     suspend fun isCached(url: String): Boolean
 
-    /** Fetches the article at [url] into the persistent cache; the failure is returned, not thrown. */
+    /**
+     * Fetches the article at [url] into the persistent cache; the failure is returned, not thrown. A rate limit
+     * failure can come with a copy stored ([ArticleRepository.prefetch]).
+     */
     suspend fun prefetch(url: String): Result<Unit>
 }
 

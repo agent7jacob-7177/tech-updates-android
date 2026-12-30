@@ -1,5 +1,8 @@
 package com.code7.techupdates.data.remote
 
+import com.code7.techupdates.data.ReaderPageFakes.answer
+import com.code7.techupdates.data.ReaderPageFakes.articleOnly
+import com.code7.techupdates.data.ReaderPageFakes.wholePage
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -192,6 +195,91 @@ class ReaderApiTest {
             assertEquals(3, requests.size)
             api.article("https://b.example/")
             assertEquals(4, requests.size)
+        }
+
+    private fun HttpRequestData.selector() = headers[ReaderApi.SELECTOR_HEADER]
+
+    /** The whole page for a plain request, [second] for the article-only one. */
+    private fun menuPage(second: MockRequestHandleScope.() -> HttpResponseData) {
+        handler = { if (it.selector() == null) respond(answer(wholePage)) else second() }
+    }
+
+    @Test
+    fun article_thatStartsWithMenus_isAskedForAgainAsTheArticleAlone() =
+        runTest {
+            menuPage { respond(answer(articleOnly)) }
+            val api = api()
+            assertEquals(ReaderCopy(articleOnly), api.copy(ARTICLE))
+            assertEquals(listOf(null, "article"), requests.map { it.selector() })
+            assertEquals(articleOnly, api.article(ARTICLE))
+            assertEquals(2, requests.size)
+        }
+
+    @Test
+    fun article_thatStartsWithText_makesOneRequest() =
+        runTest {
+            handler = { respond(answer(articleOnly)) }
+            assertEquals(articleOnly, api().article(ARTICLE))
+            assertNull(requests.single().selector())
+        }
+
+    private suspend fun assertKeepsWholePage(second: MockRequestHandleScope.() -> HttpResponseData): ReaderCopy {
+        menuPage(second)
+        val copy = api().copy(ARTICLE)
+        assertEquals(wholePage, copy.markdown)
+        assertEquals(2, requests.size)
+        return copy
+    }
+
+    @Test
+    fun article_withoutArticleElement_keepsTheWholePage() =
+        runTest {
+            assertEquals(
+                ReaderCopy(wholePage),
+                assertKeepsWholePage { respond("none", HttpStatusCode.UnprocessableEntity) },
+            )
+        }
+
+    @Test
+    fun article_secondRequestThrottled_keepsTheWholePageAndSaysSo() =
+        runTest {
+            val copy =
+                assertKeepsWholePage {
+                    respond("busy", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "120"))
+                }
+            assertEquals(ReaderFailure.RATE_LIMITED, copy.rateLimit?.failure)
+            assertEquals(120_000L, copy.rateLimit?.retryAfterMillis)
+        }
+
+    @Test
+    fun article_secondRequestTimedOut_keepsTheWholePage() =
+        runTest {
+            val copy = assertKeepsWholePage { throw HttpRequestTimeoutException("x", 1) }
+            assertEquals(ReaderCopy(wholePage, menusChecked = false), copy)
+        }
+
+    @Test
+    fun article_secondAnswerTooShort_keepsTheWholePage() =
+        runTest {
+            assertKeepsWholePage { respond(answer("word ".repeat(PageCopy.MIN_ARTICLE_WORDS - 1))) }
+        }
+
+    @Test
+    fun article_secondRequestThrottled_isNotKeptInMemory() =
+        runTest {
+            menuPage { respond("busy", HttpStatusCode.TooManyRequests) }
+            val api = api()
+            assertEquals(wholePage, api.article(ARTICLE))
+            menuPage { respond(answer(articleOnly)) }
+            assertEquals(articleOnly, api.article(ARTICLE))
+        }
+
+    @Test
+    fun page_neverSendsTheSelector() =
+        runTest {
+            menuPage { respond(answer(articleOnly)) }
+            api().page(ARTICLE)
+            assertNull(requests.single().selector())
         }
 
     @Test

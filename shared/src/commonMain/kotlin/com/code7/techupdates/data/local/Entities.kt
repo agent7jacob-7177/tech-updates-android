@@ -91,6 +91,11 @@ data class ArticleEntity(
     val markdown: String,
     @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
     @ColumnInfo(name = "size_bytes") val sizeBytes: Int,
+    /**
+     * False for copies that may be whole pages (task 3194): saved before menus were cut off, or while the reader
+     * service gave no answer to the article-only request.
+     */
+    @ColumnInfo(name = "menus_checked", defaultValue = "0") val menusChecked: Boolean = false,
 )
 
 /**

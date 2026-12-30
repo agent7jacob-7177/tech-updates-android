@@ -8,9 +8,11 @@ import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.format.DateTimeComponents.Formats.RFC_1123
@@ -46,7 +48,19 @@ class ReaderException(
 ) : IOException("Reader failed: $failure${status?.let { " (HTTP $it)" }.orEmpty()}", cause)
 
 /**
+ * A reader copy of an article. [rateLimit] is set when the second, article-only request was answered with HTTP 429:
+ * [markdown] is then the whole page, and a caller that fetches ahead must stop. [menusChecked] is false when that
+ * request got no real answer (throttled, timeout, connection): asking again later may still give the article alone.
+ */
+data class ReaderCopy(
+    val markdown: String,
+    val rateLimit: ReaderException? = null,
+    val menusChecked: Boolean = true,
+)
+
+/**
  * Client for the public Jina reader (`GET https://r.jina.ai/<url>`), port of JS `getArticle`.
+ * A copy that starts with menus is asked for once more, for the page's `<article>` only ([PageCopy]).
  * Successful results are kept in a small in-memory LRU cache ([cacheSize] articles).
  */
 class ReaderApi(
@@ -71,15 +85,55 @@ class ReaderApi(
     private val cache = LinkedHashMap<String, String>()
 
     /** The article at [url] as Markdown. Throws [ReaderException] on any failure. */
-    suspend fun article(url: String): String {
-        mutex.withLock { cache.remove(url)?.also { cache[url] = it } }?.let { return it }
+    suspend fun article(url: String): String = copy(url).markdown
+
+    /**
+     * As [article], and says whether the service throttled the second request. [pauseMillis] is waited before that
+     * request, for callers that pace themselves. Throws [ReaderException] only when the first request fails.
+     */
+    suspend fun copy(
+        url: String,
+        pauseMillis: Long = 0,
+    ): ReaderCopy {
+        mutex.withLock { cache.remove(url)?.also { cache[url] = it } }?.let { return ReaderCopy(it) }
         val md = extractMarkdown(fetch(url)) ?: throw ReaderException(ReaderFailure.EMPTY)
-        mutex.withLock {
-            cache.remove(url)
-            cache[url] = md
-            while (cache.size > cacheSize) cache.remove(cache.keys.first())
+        val copy = if (PageCopy.startsWithMenus(md)) articleOnly(url, md, pauseMillis) else ReaderCopy(md)
+        if (copy.menusChecked) remember(url, copy.markdown)
+        return copy
+    }
+
+    private suspend fun remember(
+        url: String,
+        markdown: String,
+    ) = mutex.withLock {
+        cache.remove(url)
+        cache[url] = markdown
+        while (cache.size > cacheSize) cache.remove(cache.keys.first())
+    }
+
+    /** The copy of the `<article>` alone; [wholePage] when there is none that can be used, whatever the reason. */
+    private suspend fun articleOnly(
+        url: String,
+        wholePage: String,
+        pauseMillis: Long,
+    ): ReaderCopy {
+        delay(pauseMillis)
+        return try {
+            val md = extractMarkdown(fetch(url, ARTICLE_SELECTOR))
+            ReaderCopy(md?.takeIf { PageCopy.wordCount(it) >= PageCopy.MIN_ARTICLE_WORDS } ?: wholePage)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ReaderException) {
+            ReaderCopy(
+                wholePage,
+                rateLimit = e.takeIf { it.failure == ReaderFailure.RATE_LIMITED },
+                menusChecked = e.failure !in PASSING_FAILURES,
+            )
+        } catch (
+            @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+        ) {
+            ReaderCopy(wholePage)
         }
-        return md
     }
 
     /**
@@ -88,10 +142,13 @@ class ReaderApi(
      */
     suspend fun page(url: String): String = fetch(url)
 
-    private suspend fun fetch(url: String): String {
+    private suspend fun fetch(
+        url: String,
+        selector: String? = null,
+    ): String {
         val result =
             try {
-                Result.success(get(url))
+                Result.success(get(url, selector))
             } catch (e: HttpRequestTimeoutException) {
                 Result.failure(ReaderException(ReaderFailure.TIMEOUT, cause = e))
             } catch (e: CancellationException) {
@@ -102,8 +159,11 @@ class ReaderApi(
         return result.getOrThrow()
     }
 
-    private suspend fun get(url: String): String {
-        val response = client.get(baseUrl + url)
+    private suspend fun get(
+        url: String,
+        selector: String?,
+    ): String {
+        val response = client.get(baseUrl + url) { selector?.let { header(SELECTOR_HEADER, it) } }
         val status = response.status.value
         if (status !in HTTP_OK_RANGE) {
             val retryAfter = response.headers[HttpHeaders.RetryAfter]?.let { parseRetryAfter(it, nowMillis()) }
@@ -139,6 +199,14 @@ class ReaderApi(
         const val TIMEOUT_MILLIS = 30_000L
         const val CACHE_SIZE = 20
         const val MARKER = "Markdown Content:"
+
+        /** Tells the reader service which part of the page to copy. */
+        const val SELECTOR_HEADER = "X-Target-Selector"
+        private const val ARTICLE_SELECTOR = "article"
+
+        /** Failures that say nothing about the page itself. */
+        private val PASSING_FAILURES =
+            setOf(ReaderFailure.RATE_LIMITED, ReaderFailure.TIMEOUT, ReaderFailure.NETWORK)
         private const val MILLIS_PER_SECOND = 1000L
         private val HTTP_OK_RANGE = 200..299
         private const val HTTP_FORBIDDEN = 403

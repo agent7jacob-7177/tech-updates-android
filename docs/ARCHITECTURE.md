@@ -47,13 +47,23 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   lookups (`article_images`) and the sources (`sources`, `feed_items`, `hidden_sites`). Schemas are
   exported to `shared/schemas`; each version bump adds a migration (version 2 adds `article_cache` with an
   auto-migration, version 4 adds `article_images`, version 5 adds the sources tables and `source_id` on the story
-  snapshots) and a case in `data/local/MigrationTest.kt`, which builds the old version from its
+  snapshots, version 7 adds `article_cache.menus_checked`) and a case in `data/local/MigrationTest.kt`, which builds the old version from its
   exported JSON and opens it with the current database.
 - **Article cache** (`ArticleCache`, `ArticleRepository`): reader copies from the Jina reader are kept in
   `article_cache` (URL, Markdown, fetch time, size), so a story opens without waiting for the network.
   - `ArticleRepository.article(url)` reads the cache first and serves an entry younger than 7 days;
     otherwise it fetches (through `ReaderApi`, which keeps its own 20-article in-memory LRU) and stores
     a successful result. Failures are never cached.
+  - **Menus** (task 3194): for some sites the reader copies the whole page. When a copy has 10 or more links (not
+    images) before its first line with 25 or more words outside links (`data/remote/PageCopy`), `ReaderApi` asks
+    once more with `X-Target-Selector: article`. That copy is used when the answer is 2xx with at least 100 words;
+    otherwise (422 without an `<article>`, 429, timeout, short text) the whole page is kept and no error is shown.
+    The header is never sent first: it fails on pages without an `<article>` and loses text on others.
+    `ReaderApi.page` (the site check) never sends it.
+  - Copies saved before this have `menus_checked = 0`. One that starts with menus is not served by `cached(url)`;
+    `article(url)` fetches it anew and serves the saved copy when that fails. The same holds for a whole page saved
+    while the second request was throttled, timed out or lost its connection. Any other whole page is a final answer
+    and is not refetched for its menus.
   - Limits are in `ArticleCachePolicy`: 7 days, 300 articles, 20 MB of Markdown. Every write deletes
     expired entries and then the oldest ones beyond either cap.
   - Database errors count as a cache miss; the cache never breaks the reader.
@@ -98,7 +108,8 @@ ui/AppRoot.kt, ui/Routes.kt                         navigation
   site stories that open in the reader take part (`readableBySite`); hidden sites are left out of both. If Hacker
   News cannot be reached the stored site stories are still downloaded. Wi-Fi and battery rules are the job's.
 - Pacing for the free, keyless Jina reader: one request at a time with 1.5 s between requests
-  (`PrefetchPolicy.PAUSE_MILLIS`). An HTTP 429 stops the run at once: the worker returns `Result.retry()`
+  (`PrefetchPolicy.PAUSE_MILLIS`), also before the second, article-only request of a copy that starts with menus.
+  An HTTP 429, on either request, stops the run at once: the worker returns `Result.retry()`
   (exponential backoff from 15 min, at most 3 retries) when the next backoff is at least the response's
   `Retry-After`; otherwise it waits for the next regular run. Three network or server failures in a row
   also end the run. Nothing else retries, so errors never loop.

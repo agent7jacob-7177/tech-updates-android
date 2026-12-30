@@ -20,7 +20,7 @@ import androidx.room.RoomDatabaseConstructor
         FeedItemEntity::class,
         HiddenSiteEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     // 1 -> 2: adds the article_cache table (#331).
     // 2 -> 3: adds hidden_comments and blocked_authors (task 1116).
@@ -33,6 +33,7 @@ import androidx.room.RoomDatabaseConstructor
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

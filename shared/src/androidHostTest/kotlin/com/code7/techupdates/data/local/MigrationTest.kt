@@ -13,6 +13,7 @@ import com.code7.techupdates.data.RoomLearnerStore
 import com.code7.techupdates.data.RoomSourceSettings
 import com.code7.techupdates.data.SavedStory
 import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.feedStoryId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -60,7 +61,7 @@ class MigrationTest {
                 assertEquals("Story 1", saved?.story?.title)
                 app.articleDao().upsert(ArticleEntity("https://example.com/1", "Hello", 5, 5))
                 assertEquals("Hello", app.articleDao().fresh("https://example.com/1", 0)?.markdown)
-                assertEquals(6, app.openHelper.readableDatabase.version)
+                assertEquals(7, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
@@ -95,21 +96,38 @@ class MigrationTest {
                 app.moderationDao().block(BlockedAuthorEntity("pg", 2))
                 assertEquals(listOf(42L), app.moderationDao().hiddenIds().first())
                 assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
-                assertEquals(6, app.openHelper.readableDatabase.version)
+                assertEquals(7, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
 
     @Test
-    fun migrate1To6_runsAllMigrations() =
+    fun migrate1To7_runsAllMigrations() =
         runTest {
             createFromSchema(version = 1).close()
             val app = openCurrent()
             try {
                 app.moderationDao().block(BlockedAuthorEntity("pg", 2))
                 assertEquals(listOf("pg"), app.moderationDao().blockedAuthors().first())
-                assertEquals(6, app.openHelper.readableDatabase.version)
+                assertEquals(7, app.openHelper.readableDatabase.version)
+            } finally {
+                app.close()
+            }
+        }
+
+    @Test
+    fun migrate6To7_keepsArticlesAsNotYetChecked() =
+        runTest {
+            createFromSchema(version = 6).use { db ->
+                db.execSQL("INSERT INTO article_cache (url, markdown, fetched_at, size_bytes) VALUES ('u', 'md', 1, 2)")
+            }
+
+            val app = openCurrent()
+            try {
+                val row = app.articleDao().fresh("u", 0)
+                assertEquals("md", row?.markdown)
+                assertEquals(false, row?.menusChecked)
             } finally {
                 app.close()
             }
@@ -138,14 +156,14 @@ class MigrationTest {
                 )
                 assertNull(app.articleImageDao().get("https://example.com/b")?.imageUrl)
                 assertEquals(2, app.articleImageDao().count())
-                assertEquals(6, app.openHelper.readableDatabase.version)
+                assertEquals(7, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
 
     @Test
-    fun migrate4To6_keepsReadLaterHistoryAndLearning() =
+    fun migrate4To7_keepsReadLaterHistoryAndLearning() =
         runTest {
             createFromSchema(version = 4).use { db -> db.fillVersion4() }
 
@@ -174,14 +192,14 @@ class MigrationTest {
                 assertEquals(emptyList<SourceEntity>(), app.sourceDao().observeAll().first())
                 assertEquals(emptyList<FeedItemEntity>(), app.feedItemDao().observeAll().first())
                 assertEquals(emptyList<HiddenSiteEntity>(), app.hiddenSiteDao().observeAll().first())
-                assertEquals(6, app.openHelper.readableDatabase.version)
+                assertEquals(7, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
         }
 
     @Test
-    fun migrate4To6_storesFeedStoriesWithTheirSource() =
+    fun migrate4To7_storesFeedStoriesWithTheirSource() =
         runTest {
             createFromSchema(version = 4).use { db -> db.fillVersion4() }
 
@@ -206,7 +224,7 @@ class MigrationTest {
         }
 
     @Test
-    fun migrate5To6_keepsSourcesAndTheUsersChoices() =
+    fun migrate5To7_keepsSourcesAndTheUsersChoices() =
         runTest {
             createFromSchema(version = 5).use { db ->
                 val columns = "id, name, site_url, feed_url, kind, enabled, added_at, etag"
@@ -247,7 +265,7 @@ class MigrationTest {
                 val followed = settings.followed.first()
                 // The maker's blogs arrive once, switched on.
                 assertEquals(
-                    listOf("hn", "jacobbennyjohn", "agent7", "lwn", "nasa", "c-1"),
+                    listOf("hn") + StarterSources.makers.map { it.id } + listOf("lwn", "nasa", "c-1"),
                     followed.map { it.id },
                 )
                 assertEquals(listOf(false, true, true, true, false, true), followed.map { it.enabled })
@@ -255,7 +273,7 @@ class MigrationTest {
                     listOf("verge", "lobsters", "eff", "conversation"),
                     settings.suggested.first().map { it.id },
                 )
-                assertEquals(6, app.openHelper.readableDatabase.version)
+                assertEquals(7, app.openHelper.readableDatabase.version)
             } finally {
                 app.close()
             }
