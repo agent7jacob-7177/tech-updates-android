@@ -54,10 +54,14 @@ object FeedMix {
         story: Story,
         query: String,
         topicId: String,
-    ): Boolean {
-        val topic = Topic.byId(topicId)?.match
-        return story.title.contains(query, ignoreCase = true) && (topic == null || topic.containsMatchIn(story.title))
-    }
+    ): Boolean = matches(story, query, Topic.byId(topicId)?.let { FeedTopic.builtIn(it, visible = true) })
+
+    /** The same for a topic of the user's list, built-in or own; null is "All". */
+    fun matches(
+        story: Story,
+        query: String,
+        topic: FeedTopic?,
+    ): Boolean = story.title.contains(query, ignoreCase = true) && topic?.matches(story.title) != false
 
     private fun latest(
         input: MixInput,

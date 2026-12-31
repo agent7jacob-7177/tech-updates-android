@@ -15,6 +15,7 @@ import com.code7.techupdates.data.addressKey
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.isOnHiddenSite
 import com.code7.techupdates.data.toItem
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.SearchRequest
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
@@ -333,10 +334,13 @@ private fun siteCandidates(
 
 private val Story.isHackerNews: Boolean get() = !isFeedStory
 
-private fun Story.matches(filter: ForYouFilter): Boolean {
-    val topic = Topic.byId(filter.topicId)?.match
-    return (filter.query.isEmpty() || title.lowercase().contains(filter.query.lowercase())) &&
-        (topic == null || topic.containsMatchIn(title))
-}
+private fun Story.matches(filter: ForYouFilter): Boolean =
+    matches(filter.query, Topic.byId(filter.topicId)?.let { FeedTopic.builtIn(it, visible = true) })
+
+/** The "For you" filter for a topic of the user's list, built-in or own; null is "All". */
+internal fun Story.matches(
+    query: String,
+    topic: FeedTopic?,
+): Boolean = (query.isEmpty() || title.lowercase().contains(query.lowercase())) && topic?.matches(title) != false
 
 private suspend fun LearnerStore.snapshot() = LearnerData(events().first(), impressions().first())

@@ -6,6 +6,8 @@ import com.code7.techupdates.data.ArticleCache
 import com.code7.techupdates.data.ArticlePrefetcher
 import com.code7.techupdates.data.ArticleRepository
 import com.code7.techupdates.data.CommentModeration
+import com.code7.techupdates.data.DataStoreTopicSettings
+import com.code7.techupdates.data.DefaultTopicPreview
 import com.code7.techupdates.data.FeedStories
 import com.code7.techupdates.data.FeedStoryRepository
 import com.code7.techupdates.data.HeroImageRepository
@@ -23,6 +25,8 @@ import com.code7.techupdates.data.SourceDiscovery
 import com.code7.techupdates.data.SourceDiscoveryService
 import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.StoryRepository
+import com.code7.techupdates.data.TopicPreview
+import com.code7.techupdates.data.TopicSettings
 import com.code7.techupdates.data.imagesAllowedFlow
 import com.code7.techupdates.data.local.AppDatabase
 import com.code7.techupdates.data.local.SettingsStore
@@ -112,7 +116,20 @@ class AppContainer(
     val learnerStore: LearnerStore by lazy { RoomLearnerStore(database) }
     val libraryRepository: LibraryRepository by lazy { LibraryRepository(database, learnerStore) }
     val commentModeration: CommentModeration by lazy { RoomCommentModeration(database) }
-    val settings: SettingsStore by lazy { SettingsStore(createSettingsDataStore()) }
+
+    /** One per file: the settings and the topics share it. */
+    private val settingsDataStore: DataStore<Preferences> by lazy(createSettingsDataStore)
+    val settings: SettingsStore by lazy { SettingsStore(settingsDataStore) }
+    val topicSettings: TopicSettings by lazy { DataStoreTopicSettings(settingsDataStore) }
+
+    /** What a new topic's keywords would bring ("Add a topic"). */
+    val topicPreview: TopicPreview by lazy {
+        DefaultTopicPreview(
+            hnApi,
+            siteHeadlines = { feedStories.siteStories.first() },
+            hackerNewsOn = { sourceSettings.sources.first().hackerNewsOn },
+        )
+    }
     val articlePrefetcher: ArticlePrefetcher by lazy {
         ArticlePrefetcher(
             feeds = storyRepository,
