@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.sources
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.size
@@ -29,12 +30,13 @@ import org.jetbrains.compose.resources.stringResource
 // 52dp tall for the accessibility checks on API 35, see ReaderTopBar.
 private val TouchTarget = DpSize(width = 48.dp, height = 52.dp)
 
-/** Back and the screen's name. */
+/** Back, the screen's name and its [actions]; the Topics screens use it too. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SourcesTopBar(
     onBack: () -> Unit,
     title: StringResource = Res.string.sources_title,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     AdaptiveContainer { sideMargin ->
@@ -57,6 +59,7 @@ internal fun SourcesTopBar(
                     )
                 }
             },
+            actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
         )
     }

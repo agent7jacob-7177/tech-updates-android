@@ -79,6 +79,7 @@ import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.feedback.TouchFeedback
 import com.code7.techupdates.ui.foryou.FakeLearnerData
 import com.code7.techupdates.ui.theme.Code7Theme
+import com.code7.techupdates.ui.topics.inMemoryTopics
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
 import com.code7.techupdates.uitest.awaitText
@@ -111,8 +112,10 @@ class SettingsScreenTest {
     private val images = FakeImages()
     private val touch = FakeFeedback()
     private val moderation = FakeModeration()
+    private val topics = inMemoryTopics()
     private val sources = FakeSourceSettings()
     private var sourcesOpened = 0
+    private var topicsOpened = 0
     private val switches = FeedbackSwitches()
     private val played = mutableListOf<FeedbackEvent>()
 
@@ -135,6 +138,7 @@ class SettingsScreenTest {
             versionLabel = "v1.2.3 (4)",
             sources = sources,
             feedback = touch,
+            topics = topics,
         )
 
     private fun launch(dynamicColorSupported: Boolean = true) {
@@ -144,7 +148,13 @@ class SettingsScreenTest {
                 LocalTouchFeedback provides recording,
                 LocalFeedbackSwitches provides switches,
             ) {
-                Code7Theme(dynamicColor = false) { SettingsRoute(viewModel, onOpenSources = { sourcesOpened++ }) }
+                Code7Theme(dynamicColor = false) {
+                    SettingsRoute(
+                        viewModel,
+                        onOpenSources = { sourcesOpened++ },
+                        onOpenTopics = { topicsOpened++ },
+                    )
+                }
             }
         }
         compose.waitForIdle()
@@ -158,6 +168,31 @@ class SettingsScreenTest {
         launch()
         compose.onNodeWithText(string(Res.string.nav_settings)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(Res.string.icon_back)).assertDoesNotExist()
+    }
+
+    @Test
+    fun topicsRow_namesTheFirstFourShownTopics_andOpensThem() {
+        launch()
+        compose.onNodeWithText("AI, Machine Learning, Security, Programming and 3 more").assertExists()
+        runBlocking {
+            topics.setVisible("ML", false)
+            topics.add("Linux", listOf("linux"))
+            topics.move("own-00000000", 0)
+        }
+        compose.onNodeWithText("Linux, AI, Security, Programming and 3 more").assertExists()
+
+        compose.onNodeWithTag("settings-topics").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(1, topicsOpened)
+        assertEquals(0, sourcesOpened)
+    }
+
+    @Test
+    fun topicsRow_withFewShown_namesThemAll() {
+        runBlocking {
+            listOf("ML", "Programming", "Hardware", "Space", "Startups").forEach { topics.setVisible(it, false) }
+        }
+        launch()
+        compose.onNodeWithText("AI, Security").assertExists()
     }
 
     @Test

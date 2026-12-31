@@ -13,6 +13,12 @@ object Routes {
     /** Full screen, opened from Sources. */
     const val ADD_SOURCE = "settings/sources/add"
     const val ARG_ID = "id"
+
+    /** Full screen, opened from Settings and from the "Edit" of the topic chips and the sidebar. */
+    const val TOPICS = "settings/topics"
+
+    /** Full screen, opened from Topics: a new topic, or with [ARG_ID] an own one to change. */
+    const val EDIT_TOPIC = "settings/topics/edit?$ARG_ID={$ARG_ID}"
     const val STORY = "story/{$ARG_ID}"
     const val COMMENTS = "comments/{$ARG_ID}"
 
@@ -25,4 +31,6 @@ object Routes {
     fun story(id: String) = "story/$id"
 
     fun comments(id: String) = "comments/$id"
+
+    fun editTopic(id: String? = null) = EDIT_TOPIC.substringBefore('?') + if (id == null) "" else "?$ARG_ID=$id"
 }

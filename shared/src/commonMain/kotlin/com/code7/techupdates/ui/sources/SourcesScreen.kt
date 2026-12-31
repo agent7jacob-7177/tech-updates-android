@@ -1,6 +1,5 @@
 package com.code7.techupdates.ui.sources
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,11 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,18 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +38,7 @@ import com.code7.techupdates.resources.sources_show_description
 import com.code7.techupdates.ui.common.BottomEdgeContent
 import com.code7.techupdates.ui.common.LocalBottomEdge
 import com.code7.techupdates.ui.common.contentWidth
+import com.code7.techupdates.ui.components.DashedButton
 import com.code7.techupdates.ui.feedback.FeedbackEvent
 import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.settings.CardDivider
@@ -134,7 +119,7 @@ private fun SourcesContent(
             },
         )
     SiteGroup(Res.string.sources_section_yours, 0, state.items) { SourceRow(it, state.nowEpochSec, rowActions) }
-    actions.onAddWebsite?.let { AddWebsiteButton(it) }
+    actions.onAddWebsite?.let { DashedButton(stringResource(Res.string.sources_add), "sources-add", it) }
     SiteGroup(Res.string.sources_section_suggested, 1, state.suggested) { SuggestedRow(it, actions.onAdd) }
     if (state.hidden.isNotEmpty()) HiddenGroup(state.hidden, actions.onShowSite)
 }
@@ -194,51 +179,6 @@ private fun HiddenRow(
         ) {
             Text(stringResource(Res.string.sources_show))
         }
-    }
-}
-
-private val PlusIcon: ImageVector =
-    ImageVector
-        .Builder(
-            name = "Plus",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
-            moveTo(12f, 5f)
-            verticalLineToRelative(14f)
-            moveTo(5f, 12f)
-            horizontalLineToRelative(14f)
-        }.build()
-
-/** The dashed outline button. */
-@Composable
-private fun AddWebsiteButton(onClick: () -> Unit) {
-    val color = MaterialTheme.colorScheme.primary
-    Row(
-        Modifier
-            .padding(top = 12.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .testTag("sources-add")
-            .drawBehind {
-                val width = 1.5.dp.toPx()
-                drawRoundRect(
-                    color = color,
-                    topLeft = Offset(width / 2, width / 2),
-                    size = Size(size.width - width, size.height - width),
-                    cornerRadius = CornerRadius(14.dp.toPx()),
-                    style =
-                        Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-                )
-            }.heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(PlusIcon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Text(stringResource(Res.string.sources_add), style = MaterialTheme.typography.titleSmall, color = color)
     }
 }
 

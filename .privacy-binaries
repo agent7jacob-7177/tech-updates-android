@@ -27,3 +27,19 @@ app/src/test/screenshots/tablet_portrait_settings_dark.png
 # Mockups of editable topics: public headlines only, no personal data (topics plan).
 docs/design/topics/board.jpg
 docs/design/topics/topics_flow.mp4
+# Topics screen goldens and Settings goldens with the Topics row: made-up test data only (task 3333).
+app/src/test/screenshots/cover_topics_dark.png
+app/src/test/screenshots/cover_topics_light.png
+app/src/test/screenshots/tablet_landscape_topics_dark.png
+app/src/test/screenshots/tablet_landscape_topics_light.png
+app/src/test/screenshots/tablet_portrait_topics_dark.png
+app/src/test/screenshots/tablet_portrait_topics_full_dark.png
+app/src/test/screenshots/tablet_portrait_topics_light.png
+app/src/test/screenshots/topics_dark.png
+app/src/test/screenshots/topics_delete_dark.png
+app/src/test/screenshots/topics_delete_light.png
+app/src/test/screenshots/topics_large_font_dark.png
+app/src/test/screenshots/topics_large_font_light.png
+app/src/test/screenshots/topics_light.png
+app/src/test/screenshots/topics_menu_dark.png
+app/src/test/screenshots/topics_menu_light.png

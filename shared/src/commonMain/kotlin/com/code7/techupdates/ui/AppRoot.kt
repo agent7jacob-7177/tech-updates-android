@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -48,6 +49,8 @@ import com.code7.techupdates.ui.reader.ReadingOrders
 import com.code7.techupdates.ui.settings.SettingsRoute
 import com.code7.techupdates.ui.sources.AddSourceRoute
 import com.code7.techupdates.ui.sources.SourcesRoute
+import com.code7.techupdates.ui.topics.EditTopicScreen
+import com.code7.techupdates.ui.topics.TopicsRoute
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -260,8 +263,12 @@ private fun AppNavHost(
             )
         }
         composable(Routes.SETTINGS) {
-            SettingsRoute(onOpenSources = { navController.navigate(Routes.SOURCES) { launchSingleTop = true } })
+            SettingsRoute(
+                onOpenSources = { navController.navigate(Routes.SOURCES) { launchSingleTop = true } },
+                onOpenTopics = { navController.navigate(Routes.TOPICS) { launchSingleTop = true } },
+            )
         }
+        topicRoutes(navController)
         composable(Routes.SOURCES) {
             SourcesRoute(
                 onBack = { navController.navigateUpOrNews() },
@@ -326,6 +333,33 @@ private fun NavHostController.closeReader(
     val below = previousBackStackEntry?.destination?.route
     navigateUpOrNews()
     if (receipt != null && (below == null || below in TopLevelRoutes)) onReadFromReader(receipt)
+}
+
+/** The Topics screen, and the place of "Add / edit a topic": only its title until that screen exists. */
+private fun NavGraphBuilder.topicRoutes(navController: NavHostController) {
+    val edit = { id: String? -> navController.navigate(Routes.editTopic(id)) { launchSingleTop = true } }
+    composable(Routes.TOPICS) {
+        TopicsRoute(
+            onBack = { navController.navigateUpOrNews() },
+            onAddTopic = { edit(null) },
+            onEditTopic = { edit(it) },
+        )
+    }
+    composable(
+        route = Routes.EDIT_TOPIC,
+        arguments =
+            listOf(
+                navArgument(Routes.ARG_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                },
+            ),
+    ) { entry ->
+        EditTopicScreen(
+            isNew = entry.arguments?.read { getStringOrNull(Routes.ARG_ID) } == null,
+            onBack = { navController.navigateUpOrNews() },
+        )
+    }
 }
 
 /** Deep-linked screens may have nothing below them: fall back to News. */
