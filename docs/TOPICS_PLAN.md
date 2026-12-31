@@ -14,8 +14,8 @@ Mockups: `docs/design/topics/main.html` (`?only=N`, 0-based; numbers below are t
    phrase, ignoring case, also with `s` or `es` at the end. A boundary is the start, the end or a character that is no letter or
    digit, so `ev` is not in "everyone", and `c++`, `c#`, `.net`, `node.js` work. Runs of white space count as one space. A keyword
    in a script without spaces between words (Chinese, Japanese, Thai) matches anywhere. Written by hand, no regex.
-5. **Request** for own topics: the words of all keywords, each also with an `s` (`es` for a word ending in `s`, `x`, `z`,
-   `ch` or `sh`), without duplicates, joined by spaces, as `query`
+5. **Request** for own topics: the words of all keywords, each also with an `s` (and with `es` for a word ending in `s`,
+   `x`, `z`, `ch` or `sh`), without duplicates, joined by spaces, as `query`
    and as `optionalWords` (any of them is enough), with `restrictSearchableAttributes=title`, `typoTolerance=false`,
    `queryType=prefixNone`. Results then pass the matcher of rule 4. Measured on 2026-12-31: one such request returns the same
    stories as one request per keyword.

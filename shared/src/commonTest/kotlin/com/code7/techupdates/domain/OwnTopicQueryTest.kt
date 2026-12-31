@@ -61,7 +61,10 @@ class OwnTopicQueryTest {
         val words = listOf("bus", "box", "quiz", "crash", "patch", "path")
         val own = topic.copy(keywords = words)
         val asked = FeedQuery(topicId = own.id, ownTopic = own).buildRequest(now).params["optionalWords"]
-        assertEquals("bus buses box boxes quiz quizes crash crashes patch patches path paths", asked)
+        assertEquals(
+            "bus buss buses box boxs boxes quiz quizs quizes crash crashs crashes patch patchs patches path paths",
+            asked,
+        )
     }
 
     @Test

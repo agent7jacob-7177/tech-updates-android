@@ -42,7 +42,7 @@ data class FeedQuery(
                 ?.keywords
                 .orEmpty()
                 .flatMap { it.lowercase().words() }
-                .flatMap { listOf(it, it + pluralEnding(it)) }
+                .flatMap { word -> listOf(word) + pluralEndings(word).map { word + it } }
                 .distinct()
                 .filterNot { it in searched }
         val q = (listOf(combinedQuery) + topicWords).filter { it.isNotEmpty() }.joinToString(" ")
@@ -79,8 +79,9 @@ data class FeedQuery(
 
     private fun minPoints(builtIn: Int): Int = if (ownTopic == null) builtIn else OWN_TOPIC_MIN_POINTS
 
-    /** "es" where the plural takes it, so that "crash" also brings "crashes", which the matcher accepts. */
-    private fun pluralEnding(word: String): String = if (ES_ENDINGS.any(word::endsWith)) "es" else "s"
+    /** Also "es" where a plural takes it ("crashes"); "s" stays, for names such as "OSs". The matcher accepts both. */
+    private fun pluralEndings(word: String): List<String> =
+        if (ES_ENDINGS.any(word::endsWith)) listOf("s", "es") else listOf("s")
 
     private fun String.words(): List<String> = KeywordMatch.collapseSpaces(this).split(' ').filter { it.isNotEmpty() }
 
