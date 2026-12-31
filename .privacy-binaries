@@ -83,3 +83,17 @@ app/src/test/screenshots/tablet_portrait_sheet_news_dark.png
 app/src/test/screenshots/tablet_portrait_sheet_news.png
 app/src/test/screenshots/tablet_portrait_sites_dark.png
 app/src/test/screenshots/tablet_portrait_sites.png
+app/src/test/screenshots/cover_edit_topic_found_dark.png
+app/src/test/screenshots/cover_edit_topic_found_light.png
+app/src/test/screenshots/edit_topic_edit_dark.png
+app/src/test/screenshots/edit_topic_edit_light.png
+app/src/test/screenshots/edit_topic_failed_dark.png
+app/src/test/screenshots/edit_topic_failed_light.png
+app/src/test/screenshots/edit_topic_few_dark.png
+app/src/test/screenshots/edit_topic_few_light.png
+app/src/test/screenshots/edit_topic_found_dark.png
+app/src/test/screenshots/edit_topic_found_light.png
+app/src/test/screenshots/edit_topic_taken_dark.png
+app/src/test/screenshots/edit_topic_taken_light.png
+app/src/test/screenshots/keyboard_edit_topic_found_dark.png
+app/src/test/screenshots/keyboard_edit_topic_found_light.png

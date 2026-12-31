@@ -167,6 +167,22 @@ class TopicsViewModelTest {
         }
 
     @Test
+    fun aTopicJustAdded_isSelectedOnceItIsKnownHere() =
+        runTest {
+            val vm = viewModel()
+            // Asked for before the list has it: a plain selectTopic would be ignored.
+            vm.selectWhenKnown(Robotics.id)
+            runCurrent()
+            assertEquals("", vm.uiState.value.topicId)
+
+            addRobotics()
+            runCurrent()
+
+            assertEquals(Robotics.id, vm.uiState.value.topicId)
+            assertEquals(Robotics, source.lastQuery.ownTopic)
+        }
+
+    @Test
     fun emptyPagesWithMoreLeft_offerMore_andGoOnAfterTheLastOneAsked() =
         runTest {
             addRobotics()

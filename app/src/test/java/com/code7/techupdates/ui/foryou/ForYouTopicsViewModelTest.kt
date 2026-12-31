@@ -70,6 +70,20 @@ class ForYouTopicsViewModelTest {
     }
 
     @Test
+    fun aTopicJustAdded_isSelectedOnceItIsKnownHere() =
+        runTest {
+            val vm = browse()
+            vm.selectWhenKnown(Robotics.id)
+            runCurrent()
+            assertEquals("", vm.uiState.value.filter.topicId)
+
+            addRobotics()
+            runCurrent()
+
+            assertEquals(Robotics.id, vm.uiState.value.filter.topicId)
+        }
+
+    @Test
     fun anOwnTopic_narrowsThePicks_andTagsThem() =
         runTest {
             addRobotics()
