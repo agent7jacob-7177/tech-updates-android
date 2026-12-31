@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -132,6 +133,31 @@ class TopicsUiTest {
         compose.onNodeWithTag("news-topic-all").assertIsDisplayed()
         compose.onAllNodesWithTag("news-topic-ai").assertCountEquals(0)
         compose.onAllNodesWithTag("news-topics-edit").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h600dp")
+    fun sidebar_bringsAnotherChosenTopicIntoSight_butNotTheFirstOne() {
+        val selected = mutableStateOf("Startups")
+        compose.setContent {
+            Code7Theme {
+                val selection = SidebarSelection("news", topicId = selected.value)
+                AppSidebar(
+                    TopLevelItems,
+                    selection,
+                    SidebarCounts(),
+                    SidebarActions(),
+                    topics =
+                        topics.drop(1) + Robotics,
+                )
+            }
+        }
+        compose.onNodeWithTag("news-topic-startups").assertIsNotDisplayed()
+        compose.onNodeWithTag("nav-news").assertIsDisplayed()
+
+        selected.value = Robotics.id
+        compose.waitForIdle()
+        compose.onNodeWithTag("news-topic-${Robotics.id}").assertIsDisplayed()
     }
 
     @Test
