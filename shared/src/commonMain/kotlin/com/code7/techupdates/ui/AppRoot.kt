@@ -274,6 +274,11 @@ private fun AppNavHost(
     }
 }
 
+/** The "Edit" of the chips and the sidebar. Nothing happens while the graph has no Topics screen. */
+internal fun NavHostController.openTopics() {
+    if (graph.findNode(Routes.TOPICS) != null) navigate(Routes.TOPICS) { launchSingleTop = true }
+}
+
 internal fun NavHostController.navigateTopLevel(route: String) =
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }

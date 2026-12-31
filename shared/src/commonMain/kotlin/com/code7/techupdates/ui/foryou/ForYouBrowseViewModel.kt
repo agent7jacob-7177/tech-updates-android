@@ -13,11 +13,13 @@ import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
+import com.code7.techupdates.data.TopicSettings
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Story
-import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.ui.feed.FeedEvent
 import com.code7.techupdates.ui.feed.FeedViewModel
+import com.code7.techupdates.ui.feed.shown
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +37,8 @@ import kotlinx.coroutines.launch
 data class ForYouBrowse(
     val searchText: String = "",
     val filter: ForYouFilter = ForYouFilter(),
+    /** The user's topics, also the hidden ones; null while they are being read. */
+    val topics: List<FeedTopic>? = FeedTopic.Defaults,
 )
 
 /**
@@ -49,6 +53,7 @@ class ForYouBrowseViewModel(
     private val hiddenSites: HiddenSites? = null,
     /** Keeps a site's story for the reader: the candidate source only has the Hacker News ones. */
     private val remember: (Story) -> Unit = {},
+    private val topicSettings: TopicSettings? = null,
 ) : ViewModel() {
     private val searchText = savedState.getStateFlow(KEY_SEARCH, "")
     private val topicId = savedState.getStateFlow(KEY_TOPIC, "")
@@ -56,19 +61,39 @@ class ForYouBrowseViewModel(
     private val laterIds: StateFlow<Set<String>> =
         library.laterIds().stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
     private val events = Channel<FeedEvent>(Channel.BUFFERED)
+    private val topics = MutableStateFlow(FeedTopic.Defaults.takeIf { topicSettings == null })
 
     val uiEvents: Flow<FeedEvent> = events.receiveAsFlow()
 
     val uiState: StateFlow<ForYouBrowse> =
-        combine(searchText, query, topicId) { text, query, topicId -> ForYouBrowse(text, ForYouFilter(query, topicId)) }
+        combine(searchText, query, topicId, topics, ::browse)
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
-                ForYouBrowse(searchText.value, ForYouFilter(query.value, topicId.value)),
+                browse(searchText.value, query.value, topicId.value, topics.value),
             )
 
     init {
         viewModelScope.launch { applySearch() }
+        viewModelScope.launch { followTopics() }
+    }
+
+    /** A selected topic that is now hidden or deleted gives way to "All", and stays given up. */
+    private suspend fun followTopics() {
+        topicSettings?.topics?.collect { all ->
+            if (all.shown(topicId.value) == null) savedState[KEY_TOPIC] = ""
+            topics.value = all
+        }
+    }
+
+    private fun browse(
+        text: String,
+        query: String,
+        topicId: String,
+        topics: List<FeedTopic>?,
+    ): ForYouBrowse {
+        val own = topics?.shown(topicId)?.takeIf { it.builtIn == null }
+        return ForYouBrowse(text, ForYouFilter(query, topicId, own), topics)
     }
 
     @OptIn(FlowPreview::class)
@@ -86,7 +111,8 @@ class ForYouBrowseViewModel(
     }
 
     fun selectTopic(topicId: String) {
-        if (Topic.byId(topicId) != null) savedState[KEY_TOPIC] = topicId
+        val known = topicId.isEmpty() || topics.value?.shown(topicId) != null
+        if (known) savedState[KEY_TOPIC] = topicId
     }
 
     /** A card stayed on screen: a mild "not interested" signal, unless it is saved. */
@@ -150,6 +176,7 @@ class ForYouBrowseViewModel(
                         savedState = createSavedStateHandle(),
                         hiddenSites = container.hiddenSites,
                         remember = container.storyRepository::remember,
+                        topicSettings = container.topicSettings,
                     )
                 }
             }

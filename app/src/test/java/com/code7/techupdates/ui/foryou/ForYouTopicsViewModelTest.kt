@@ -1,0 +1,114 @@
+package com.code7.techupdates.ui.foryou
+
+import androidx.lifecycle.SavedStateHandle
+import com.code7.techupdates.ui.feed.FakeLibrary
+import com.code7.techupdates.ui.feed.MainDispatcherRule
+import com.code7.techupdates.ui.feed.Robotics
+import com.code7.techupdates.ui.feed.TopicStores
+import com.code7.techupdates.ui.feed.story
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+
+/** "For you" with the user's topics: the chip filter, the fall back to "All" and the tags. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ForYouTopicsViewModelTest {
+    @get:Rule val main = MainDispatcherRule()
+
+    private val stores = TopicStores()
+    private val savedState = SavedStateHandle()
+    private val source =
+        FakeCandidates(
+            listOf(
+                story("robot", "A robot learns to fold towels", points = 90),
+                story("chip", "A new chip for old laptops", points = 40),
+            ),
+        )
+
+    private fun TestScope.browse(state: SavedStateHandle = savedState): ForYouBrowseViewModel {
+        val vm = ForYouBrowseViewModel(FakeLibrary(), FakeLearnerData(), state, topicSettings = stores.topics)
+        runCurrent()
+        return vm
+    }
+
+    private fun TestScope.picks(filter: ForYouFilter): List<Pair<String, String?>> {
+        val vm =
+            ForYouViewModel(
+                source,
+                FakeLibrary(),
+                FakeLearnerData(),
+                { 2_000L },
+                main.dispatcher,
+                topicSettings = stores.topics,
+            )
+        vm.uiState.launchIn(backgroundScope)
+        vm.show(filter)
+        runCurrent()
+        return (vm.uiState.value.content as ForYouContent.Picks).cards.map { it.story.id to it.topic?.id }
+    }
+
+    private suspend fun addRobotics() {
+        stores.topics.add("Robotics", listOf("robot"))
+    }
+
+    @Test
+    fun anOwnTopic_narrowsThePicks_andTagsThem() =
+        runTest {
+            addRobotics()
+            val vm = browse()
+            vm.selectTopic(Robotics.id)
+            runCurrent()
+
+            assertEquals(Robotics, vm.uiState.value.filter.ownTopic)
+            assertEquals(listOf("robot" to Robotics.id), picks(vm.uiState.value.filter))
+        }
+
+    @Test
+    fun aHiddenTopic_givesNoTag() =
+        runTest {
+            stores.topics.setVisible("Hardware", false)
+
+            assertEquals(listOf("robot" to null, "chip" to null), picks(ForYouFilter()))
+        }
+
+    @Test
+    fun hidingOrDeletingTheSelectedTopic_goesBackToAll() =
+        runTest {
+            addRobotics()
+            val vm = browse()
+            vm.selectTopic("Hardware")
+            runCurrent()
+            stores.topics.setVisible("Hardware", false)
+            runCurrent()
+            assertEquals(ForYouFilter(), vm.uiState.value.filter)
+
+            vm.selectTopic(Robotics.id)
+            runCurrent()
+            stores.topics.delete(Robotics.id)
+            runCurrent()
+            assertEquals(ForYouFilter(), vm.uiState.value.filter)
+
+            // Shown again, it does not come back by itself.
+            stores.topics.setVisible("Hardware", true)
+            runCurrent()
+            assertEquals("", vm.uiState.value.filter.topicId)
+        }
+
+    @Test
+    fun aRestoredScreen_keepsTheOwnTopic() =
+        runTest {
+            addRobotics()
+            browse().selectTopic(Robotics.id)
+            runCurrent()
+
+            val restored = browse()
+
+            assertEquals(Robotics, restored.uiState.value.filter.ownTopic)
+        }
+}

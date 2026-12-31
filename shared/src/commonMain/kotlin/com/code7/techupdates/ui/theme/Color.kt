@@ -72,3 +72,7 @@ val RailsDark =
         Color(0xFF38BDF8),
         Color(0xFFA3E635),
     )
+
+// Own topics (docs/TOPICS_PLAN.md, rule 9), taking turns in the order they were added
+val OwnTopicsLight = listOf(Color(0xFF9333EA), Color(0xFFBE185D))
+val OwnTopicsDark = listOf(Color(0xFFC084FC), Color(0xFFF472B6))

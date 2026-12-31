@@ -12,6 +12,9 @@ object Routes {
 
     /** Full screen, opened from Sources. */
     const val ADD_SOURCE = "settings/sources/add"
+
+    /** Full screen: show, hide, order and add topics. */
+    const val TOPICS = "settings/topics"
     const val ARG_ID = "id"
     const val STORY = "story/{$ARG_ID}"
     const val COMMENTS = "comments/{$ARG_ID}"

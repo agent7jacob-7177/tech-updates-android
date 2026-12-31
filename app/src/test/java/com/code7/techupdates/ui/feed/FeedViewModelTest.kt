@@ -7,6 +7,7 @@ import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.domain.FeedQuery
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.FeedType
 import com.code7.techupdates.domain.Topic
 import kotlinx.coroutines.CompletableDeferred
@@ -339,7 +340,7 @@ class FeedViewModelTest {
                 val (first, second) = awaitStories().cards
                 assertEquals("example.com", first.domain)
                 assertEquals("https://icons.duckduckgo.com/ip3/example.com.ico", first.faviconUrl)
-                assertEquals(Topic.AI, first.topic)
+                assertEquals(FeedTopic.builtIn(Topic.AI, visible = true), first.topic)
                 assertTrue(first.isHot)
                 assertFalse(first.isSaved)
                 assertEquals("", first.excerpt)

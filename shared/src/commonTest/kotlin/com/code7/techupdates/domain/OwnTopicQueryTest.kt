@@ -57,6 +57,14 @@ class OwnTopicQueryTest {
     }
 
     @Test
+    fun wordsWhosePluralTakesEsAreAskedWithEs() {
+        val words = listOf("bus", "box", "quiz", "crash", "patch", "path")
+        val own = topic.copy(keywords = words)
+        val asked = FeedQuery(topicId = own.id, ownTopic = own).buildRequest(now).params["optionalWords"]
+        assertEquals("bus buses box boxes quiz quizes crash crashes patch patches path paths", asked)
+    }
+
+    @Test
     fun theTopicMustBeTheChosenOne() {
         assertFailsWith<IllegalArgumentException> { FeedQuery(topicId = "AI", ownTopic = topic) }
     }

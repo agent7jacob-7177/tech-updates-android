@@ -26,7 +26,9 @@ internal fun FeedCountLine(state: FeedUiState) {
     val query = FeedQuery(state.tab.type, state.topicId, state.query)
     val content = state.content as? FeedContent.Stories
     // With no source there is nothing to count.
-    if (content == null || state.noSource || query.combinedQuery.isEmpty()) return
+    // An own topic adds no search terms to [FeedQuery.combinedQuery] and counts all the same.
+    val unfiltered = query.combinedQuery.isEmpty() && query.topicId.isEmpty()
+    if (content == null || state.noSource || unfiltered) return
 
     val count = content.cards.size
     val number = if (content.canLoadMore) stringResource(Res.string.feed_count_more, count) else count.toString()

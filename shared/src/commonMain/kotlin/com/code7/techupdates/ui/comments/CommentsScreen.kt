@@ -154,7 +154,7 @@ private fun LazyListScope.headerItem(
 ) {
     val story = state.story
     if (story != null) {
-        item(key = "header") { StoryHeader(story, state.nowEpochSec, actions.onOpenStory) }
+        item(key = "header") { StoryHeader(story, state.nowEpochSec, actions.onOpenStory, state.topics) }
     } else if (state.content == CommentsContent.Loading) {
         item(key = "header") { StoryHeaderSkeleton() }
     }

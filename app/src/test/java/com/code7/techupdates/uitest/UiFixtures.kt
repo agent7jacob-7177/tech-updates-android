@@ -1,5 +1,6 @@
 package com.code7.techupdates.uitest
 
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.StarterSources
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
@@ -38,7 +39,7 @@ object UiFixtures {
                 sourceId = domain.substringBefore('.'),
             ),
         domain = domain,
-        topic = topic,
+        topic = topic?.let { FeedTopic.builtIn(it, visible = true) },
         excerpt = "",
         isSaved = false,
         sourceName = source,
@@ -169,7 +170,7 @@ object UiFixtures {
     ) = card.copy(
         story = card.story.copy(title = title, points = points),
         domain = domain,
-        topic = topic,
+        topic = FeedTopic.builtIn(topic, visible = true),
         isSaved = false,
     )
 

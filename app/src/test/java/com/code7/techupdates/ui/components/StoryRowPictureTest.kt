@@ -44,6 +44,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.size.Dimension
 import com.code7.techupdates.data.HeroImageLookup
 import com.code7.techupdates.domain.Density
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.opensInReader
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.card_comments
@@ -360,7 +361,7 @@ class StoryRowPictureTest {
     fun topicTag_followsTheDomain_inComfortable() {
         show()
         val domain = bounds(base.domain)
-        val tag = bounds(string(base.topic!!.tagRes))
+        val tag = bounds(string(base.topic!!.builtIn!!.tagRes))
         assertTrue(tag.left - domain.right < 20.dp)
     }
 

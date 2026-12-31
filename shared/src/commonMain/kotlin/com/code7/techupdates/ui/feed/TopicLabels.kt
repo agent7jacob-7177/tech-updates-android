@@ -1,5 +1,7 @@
 package com.code7.techupdates.ui.feed
 
+import androidx.compose.runtime.Composable
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.feed_tab_latest
@@ -15,6 +17,7 @@ import com.code7.techupdates.resources.topic_space
 import com.code7.techupdates.resources.topic_startups
 import com.code7.techupdates.resources.topic_tag_ml
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Chip label (JS `t.label`), localisable. */
 val Topic.labelRes: StringResource
@@ -41,3 +44,14 @@ val FeedTab.labelRes: StringResource
             FeedTab.LATEST -> Res.string.feed_tab_latest
             FeedTab.WEEK -> Res.string.feed_tab_this_week
         }
+
+/** The full name, on sidebar rows. */
+@Composable
+internal fun FeedTopic.rowLabel(): String = builtIn?.let { stringResource(it.labelRes) } ?: label
+
+/** The short name on chips and story cards. */
+@Composable
+internal fun FeedTopic.tagLabel(): String = builtIn?.let { stringResource(it.tagRes) } ?: tag
+
+/** The end of the chip's and row's test tag, `<screen>-topic-<this>`. */
+internal val FeedTopic.testName: String get() = builtIn?.name?.lowercase() ?: id

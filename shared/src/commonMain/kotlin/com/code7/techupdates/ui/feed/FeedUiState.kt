@@ -2,14 +2,15 @@ package com.code7.techupdates.ui.feed
 
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SourceSettings
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.FeedType
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
-import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.domainOf
 import com.code7.techupdates.domain.isFeedStory
 import com.code7.techupdates.domain.opensInReader
 import com.code7.techupdates.domain.stripHtml
+import com.code7.techupdates.domain.tagTopic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -46,8 +47,8 @@ data class StoryCardUi(
     val story: Story,
     /** `domainOf(url) || "news.ycombinator.com"`. */
     val domain: String,
-    /** First topic whose matcher matches the title (JS `topicOf`), shown as a tag; null when none. */
-    val topic: Topic?,
+    /** First shown topic, in the user's order, that matches the title ([tagTopic]); null when none. */
+    val topic: FeedTopic?,
     /** Plain-text excerpt of Ask HN / Show HN text, "" when none. */
     val excerpt: String,
     val isSaved: Boolean,
@@ -70,21 +71,24 @@ data class StoryCardUi(
 }
 
 /** Precomputes what `StoryRow` shows for this story (shared by the feed and the library). */
-fun Story.toCard(saved: Boolean) =
-    StoryCardUi(
-        story = this,
-        domain = domainOf(url).ifEmpty { StoryCardUi.FALLBACK_DOMAIN },
-        topic = Topic.forTitle(title),
-        excerpt = stripHtml(storyText),
-        isSaved = saved,
-    )
+fun Story.toCard(
+    saved: Boolean,
+    topics: List<FeedTopic> = FeedTopic.Defaults,
+) = StoryCardUi(
+    story = this,
+    domain = domainOf(url).ifEmpty { StoryCardUi.FALLBACK_DOMAIN },
+    topic = tagTopic(title, topics),
+    excerpt = stripHtml(storyText),
+    isSaved = saved,
+)
 
 /** [toCard] that names a feed story after its [source] rather than after the article's domain. */
 fun Story.toCard(
     saved: Boolean,
     source: Source?,
+    topics: List<FeedTopic> = FeedTopic.Defaults,
 ): StoryCardUi {
-    val card = toCard(saved)
+    val card = toCard(saved, topics)
     if (!isFeedStory || source == null) return card
     return card.copy(
         opensInReader = opensInReader(source),
@@ -132,6 +136,8 @@ sealed interface FeedContent {
 data class FeedUiState(
     val tab: FeedTab = FeedTab.TOP,
     val topicId: String = "",
+    /** The user's topics, also the hidden ones; null while they are being read. */
+    val topics: List<FeedTopic>? = FeedTopic.Defaults,
     /** Raw search field text (the applied query is debounced and trimmed). */
     val searchText: String = "",
     /** The applied (debounced, trimmed) search query. */

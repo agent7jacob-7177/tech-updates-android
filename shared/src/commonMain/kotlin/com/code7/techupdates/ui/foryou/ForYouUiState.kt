@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.foryou
 
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.recommender.Ranking
 import com.code7.techupdates.ui.feed.StoryCardUi
 
@@ -46,4 +47,6 @@ data class ForYouUiState(
 data class ForYouFilter(
     val query: String = "",
     val topicId: String = "",
+    /** The chosen topic when it is an own one; [topicId] is then its id. */
+    val ownTopic: FeedTopic? = null,
 )
