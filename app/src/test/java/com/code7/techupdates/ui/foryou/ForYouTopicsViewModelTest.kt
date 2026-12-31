@@ -1,6 +1,8 @@
 package com.code7.techupdates.ui.foryou
 
 import androidx.lifecycle.SavedStateHandle
+import com.code7.techupdates.data.FakeFeedStories
+import com.code7.techupdates.domain.SearchRequest
 import com.code7.techupdates.ui.feed.FakeLibrary
 import com.code7.techupdates.ui.feed.MainDispatcherRule
 import com.code7.techupdates.ui.feed.Robotics
@@ -37,7 +39,9 @@ class ForYouTopicsViewModelTest {
         return vm
     }
 
-    private fun TestScope.picks(filter: ForYouFilter): List<Pair<String, String?>> {
+    private val sites = FakeFeedStories()
+
+    private fun TestScope.content(filter: ForYouFilter): ForYouContent {
         val vm =
             ForYouViewModel(
                 source,
@@ -45,13 +49,21 @@ class ForYouTopicsViewModelTest {
                 FakeLearnerData(),
                 { 2_000L },
                 main.dispatcher,
+                feedStories = sites,
                 topicSettings = stores.topics,
             )
         vm.uiState.launchIn(backgroundScope)
         vm.show(filter)
         runCurrent()
-        return (vm.uiState.value.content as ForYouContent.Picks).cards.map { it.story.id to it.topic?.id }
+        return vm.uiState.value.content
     }
+
+    private fun TestScope.picks(filter: ForYouFilter): List<Pair<String, String?>> =
+        (content(filter) as ForYouContent.Picks).cards.map { it.story.id to it.topic?.id }
+
+    private val roboticsOnly = ForYouFilter(topicId = Robotics.id, ownTopic = Robotics)
+
+    private val SearchRequest.isForOwnTopic get() = "optionalWords" in params
 
     private suspend fun addRobotics() {
         stores.topics.add("Robotics", listOf("robot"))
@@ -80,6 +92,40 @@ class ForYouTopicsViewModelTest {
             source.requests.clear()
             picks(ForYouFilter(topicId = "AI"))
             assertEquals(emptyList<String>(), source.requests.mapNotNull { it.params["optionalWords"] })
+        }
+
+    @Test
+    fun aStoryOnlyTheTopicsOwnSearchFinds_isListed() =
+        runTest {
+            addRobotics()
+            source.answer =
+                { if (it.isForOwnTopic) listOf(story("found", "Robots at work")) else source.stories.drop(1) }
+
+            assertEquals(listOf("found" to Robotics.id), picks(roboticsOnly))
+            assertEquals("100", source.requests.single { it.isForOwnTopic }.params["hitsPerPage"])
+        }
+
+    @Test
+    fun whenTheTopicsSearchFails_andNothingElseMatches_itIsAnError() =
+        runTest {
+            addRobotics()
+            source.failing = { it.isForOwnTopic }
+            assertEquals(listOf("robot" to Robotics.id), picks(roboticsOnly))
+
+            source.stories = source.stories.drop(1)
+            assertEquals(ForYouContent.Error, content(roboticsOnly))
+        }
+
+    @Test
+    fun aHackerNewsStoryOffTheTopic_doesNotHideTheSitesStoryAtItsAddress() =
+        runTest {
+            addRobotics()
+            val address = "https://www.example.com/arm"
+            source.stories = listOf(story("hn", "It folds towels", url = address))
+            sites.stories.value =
+                listOf(story("f:lwn:1", "A robot folds towels", url = address).copy(sourceId = "lwn"))
+
+            assertEquals(listOf("f:lwn:1" to Robotics.id), picks(roboticsOnly))
         }
 
     @Test

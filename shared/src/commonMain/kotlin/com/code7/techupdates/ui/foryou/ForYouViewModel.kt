@@ -203,16 +203,17 @@ class ForYouViewModel(
                 ?.first()
                 .orEmpty()
         // The usual candidates rarely have an own topic's keywords, so it gets a search of its own.
-        val ownTopic =
-            filter.ownTopic?.let { FeedQuery(FeedType.WEEK, it.id, ownTopic = it).buildRequest(nowEpochSec()) }
+        val ownTopic = filter.ownTopic?.let { ownTopicRequest(it, nowEpochSec()) }
         val answers = search(forYouRequests(interests, nowEpochSec()) + listOfNotNull(ownTopic))
+        val topicFailed = ownTopic != null && answers.last().isFailure
         val offline = answers.isNotEmpty() && answers.all { it.isFailure }
         val hackerNews = pool(answers).filterNot { isOnHiddenSite(it.url, hidden) }
         val sites =
             siteCandidates(
                 stories = feedStories?.siteStories?.first().orEmpty(),
                 since = nowEpochSec() - FEED_MAX_AGE_SEC,
-                hackerNews = hackerNews,
+                // One that the filter leaves out must not take a site's story at the same address with it.
+                hackerNews = hackerNews.filter { it.matches(filter) },
                 order =
                     sourceSettings
                         ?.sources
@@ -243,7 +244,9 @@ class ForYouViewModel(
                     ForYouMix.mix(listOf(news.sortedByDescending { it.points }) + lanes, model)
                 }
             }
-        return State(Content.Loaded(picks, nowEpochSec()), insights, offline = offline)
+        // "Nothing found" would be wrong when the search for the topic is what failed.
+        val content = if (picks.isEmpty() && topicFailed) Content.Error else Content.Loaded(picks, nowEpochSec())
+        return State(content, insights, offline = offline)
     }
 
     /** Runs every search in parallel. */
@@ -321,6 +324,18 @@ class ForYouViewModel(
                 }
             }
     }
+}
+
+/**
+ * This week's stories for an own topic. One large page: any word of a phrase is a hit there, so the first 30 may hold
+ * few that match.
+ */
+private fun ownTopicRequest(
+    topic: FeedTopic,
+    nowEpochSec: Long,
+): SearchRequest {
+    val request = FeedQuery(FeedType.WEEK, topic.id, ownTopic = topic).buildRequest(nowEpochSec)
+    return request.copy(params = request.params + ("hitsPerPage" to "100"))
 }
 
 /**
