@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -30,6 +32,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -194,6 +202,7 @@ private fun TopicsSection(
         } else {
             null
         }
+    val chosenRow = rememberChosenRow(selection.topicId.takeIf { topics != null })
     Section(stringResource(Res.string.sidebar_topics), trailing = edit) {
         SidebarRow(
             label = stringResource(Topic.ALL.labelRes),
@@ -206,11 +215,38 @@ private fun TopicsSection(
                 label = topic.rowLabel(),
                 selected = selection.topicId == topic.id,
                 onClick = { actions.onSelectTopic(topic.id) },
-                modifier = Modifier.testTag("${selection.topicTagPrefix}-topic-${topic.testName}"),
+                modifier =
+                    Modifier
+                        .testTag("${selection.topicTagPrefix}-topic-${topic.testName}")
+                        .then(
+                            if (selection.topicId ==
+                                topic.id
+                            ) {
+                                Modifier.bringIntoViewRequester(chosenRow)
+                            } else {
+                                Modifier
+                            },
+                        ),
                 dot = MaterialTheme.colorScheme.topicColor(topic),
             )
         }
     }
+}
+
+/**
+ * For the row of the chosen topic: brings it into sight when [topicId] becomes another one, as after "Add a topic",
+ * whose row can be below the window. Not for the first one: at the start the destinations at the top stay in sight.
+ */
+@Composable
+private fun rememberChosenRow(topicId: String?): BringIntoViewRequester {
+    val row = remember { BringIntoViewRequester() }
+    var shown by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(topicId) {
+        if (topicId == null) return@LaunchedEffect
+        if (shown != null && shown != topicId && topicId.isNotEmpty()) row.bringIntoView()
+        shown = topicId
+    }
+    return row
 }
 
 /** "Edit" beside the "Topics" heading. Its touch target is taller than the heading and takes no room there. */
