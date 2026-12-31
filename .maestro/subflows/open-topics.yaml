@@ -1,0 +1,18 @@
+# From any main tab to Settings > Topics.
+appId: com.code7.techupdates
+---
+- tapOn:
+    id: "nav-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-topics"
+    direction: UP
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "settings-topics"
+- extendedWaitUntil:
+    visible:
+      id: "topics-reset"
+    timeout: 20000

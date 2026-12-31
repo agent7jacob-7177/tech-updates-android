@@ -1,0 +1,33 @@
+# Moves the topic chips of a phone to their end, where the topics of one's own and "Edit" are. PREFIX: news or foryou.
+# The row is higher up in For you, which has no feed tabs. The swipe keeps to the middle of the screen: one that starts
+# at an edge is Android's Back.
+appId: com.code7.techupdates
+---
+- repeat:
+    times: 8
+    while:
+      notVisible:
+        id: "${PREFIX}-topics-edit"
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "news-tab-top"
+          commands:
+            - swipe:
+                start: "75%,20%"
+                end: "25%,20%"
+                duration: 600
+      - runFlow:
+          when:
+            notVisible:
+              id: "news-tab-top"
+          commands:
+            - swipe:
+                start: "75%,15%"
+                end: "25%,15%"
+                duration: 600
+      - waitForAnimationToEnd:
+          timeout: 3000
+- assertVisible:
+    id: "${PREFIX}-topics-edit"

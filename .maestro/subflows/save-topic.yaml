@@ -1,0 +1,17 @@
+# On "Add a topic" or "Edit topic", with the keyboard still open: the button is below the form, so the form is moved to
+# its end first. scrollUntilVisible is no help on iOS, where a button behind the keyboard counts as visible and the tap
+# presses a key. The swipes stay above the keyboard of a phone and of an iPad on its side.
+appId: com.code7.techupdates
+---
+- swipe:
+    start: "50%,40%"
+    end: "50%,14%"
+    duration: 500
+- swipe:
+    start: "50%,40%"
+    end: "50%,14%"
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "topic-save"

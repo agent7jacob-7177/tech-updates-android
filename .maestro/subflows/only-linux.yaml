@@ -1,0 +1,10 @@
+# The list in News or For you holds stories of the topic of add-linux.yaml, and no Hacker News story without one of its
+# keywords in the headline. A row says "headline · site · N points · N comments".
+appId: com.code7.techupdates
+---
+- extendedWaitUntil:
+    notVisible: "(?!.*(linux|kernel).* · [^ ]+ · [0-9]+ points · ).* · [^ ]+ · [0-9]+ points · [0-9]+ comments(, .*)?"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".*(linux|kernel).* · [^ ]+ · [0-9]+ points · [0-9]+ comments(, .*)?"
+    timeout: 60000

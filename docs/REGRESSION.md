@@ -41,9 +41,9 @@ unless a platform note says otherwise.
 
 ## Running the regression flows
 
-All journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r14-...` and `s1-...`
-to `s10-...`), one set for Android and iOS, plus five tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
-R6 to R14 and S1 to S10 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
+All journeys are [Maestro](https://maestro.mobile.dev) 2.13 flows in `.maestro/` (`r1-...` to `r16-...` and `s1-...`
+to `s10-...`), one set for Android and iOS, plus six tablet flows (`tablet-...`). Each flow carries suite tags: R1 to R5 are `smoke` and `full`,
+R6 to R16 and S1 to S10 only `full`, the tablet flows `tablet`. They use the live services, so they need a network connection.
 The Sources flows (`s1-...` to `s10-...`, `tablet-sources`) are described under [Sources](#sources-s1-to-s10).
 R3, R5, R7, R8, R13, `tablet-panel` and `tablet-sheet` count Hacker News rows by their place in Top, so they switch the maker's
 blogs off first (`subflows/hn-only.yaml`).
@@ -64,7 +64,7 @@ curl -fsSL https://get.maestro.mobile.dev | bash   # once; installs ~/.maestro/b
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ~/.maestro/bin/maestro test .maestro/ --include-tags smoke      # R1 to R5
-scripts/regression.sh android full                              # R1 to R14 and S1 to S10, one re-run per failure
+scripts/regression.sh android full                              # R1 to R16 and S1 to S10, one re-run per failure
 ~/.maestro/bin/maestro test .maestro/r3-save-and-mark-read.yaml  # one journey
 ```
 
@@ -87,6 +87,7 @@ article from the panel and comes back to it, checks that For you has its own (em
 by comments button, the marked row, closing it with its button and with Back, "Read article" to the full-screen reader
 and back to the same sheet, and turning the tablet with the story picked: the panel shows it and the sheet again
 after the turn; `-e TALL=... -e WIDE=...` for a portrait-native tablet);
+`tablet-topics` hides a topic and adds one from the sidebar's "Edit": its row is chosen and in sight;
 `tablet-rotation` uses `setOrientation` to turn the tablet away from its
 natural orientation and back, checks that the selected tab, the list and the open reader survive, and takes a
 screenshot in each orientation (in the run's debug output, `artifacts/.../takeScreenshot/`). Maestro's `PORTRAIT`
@@ -182,6 +183,8 @@ story's title by text, not through the row's id: Android puts the row descriptio
 | R12 | Background download, then read offline | | both | switches only; scheduled run manual |
 | R13 | Swipe between articles | | online | flow (iOS edge swipe manual) |
 | R14 | Sound and vibration switches | | offline is enough | flow (sound and touch manual) |
+| R15 | Topics: hide, order and reset | | online to load | flow (screen reader manual) |
+| R16 | A topic of one's own | | online | flow |
 
 ## Journeys
 
@@ -556,6 +559,36 @@ switch has no effect.
 **Covered by**
 - `r14-sound-settings`; `TouchFeedbackPlayerTest.*`
 - Not covered: what is heard and felt
+
+### R15. Topics: hide, order and reset
+
+**Steps**
+1. Settings > Topics: hide AI, move Security up from its menu, drag AI further down by its handle.
+2. Look at the chips in News, restart the app, look again.
+3. Reset: Cancel, then again and Reset.
+
+**Expected**
+- The chips follow at once and after the restart: no AI, Security before ML.
+- Cancel changes nothing; Reset shows all topics in their first order.
+
+**Covered by**
+- `r15-topics`; `TopicsScreenTest`, `TopicSettingsTest`
+- Not covered: Move up and Move down with TalkBack and VoiceOver
+
+### R16. A topic of one's own
+
+**Steps**
+1. Edit at the end of the chips in News, Add a topic: "Linux" with the keywords linux and kernel. Wait for the count.
+2. Choose it in For you too. Restart the app.
+3. Edit it: the name Security is refused, Penguins is taken. Delete it while News has it chosen.
+
+**Expected**
+- After adding, News lists its stories and its chip is chosen and wholly in sight, also after the restart.
+- For you lists stories for it. After deleting, News is back on All.
+- With the keyboard open, the button at the end of the form can be reached by scrolling.
+
+**Covered by**
+- `r16-own-topic`; `tablet-topics` for the sidebar of a tablet; `EditTopicViewModelTest`, `TopicsUiTest`
 
 ## Sources (S1 to S10)
 

@@ -1,0 +1,32 @@
+# On the Topics screen: adds the topic "Linux" with two keywords.
+appId: com.code7.techupdates
+---
+- scrollUntilVisible:
+    element:
+      id: "topics-add"
+    direction: DOWN
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "topics-add"
+- extendedWaitUntil:
+    visible:
+      id: "topic-name"
+    timeout: 20000
+- tapOn:
+    id: "topic-name"
+- inputText: "Linux"
+- tapOn:
+    id: "topic-keyword-input"
+# A comma ends a keyword; the last one is taken when the topic is saved.
+- inputText: "linux,kernel"
+- extendedWaitUntil:
+    visible:
+      id: "topic-keyword-linux"
+    timeout: 20000
+# The live count for this week. Linux has some every week.
+- extendedWaitUntil:
+    visible: "[0-9]+\\+? stor(y|ies) this week on Hacker News"
+    timeout: 60000
+- runFlow: save-topic.yaml

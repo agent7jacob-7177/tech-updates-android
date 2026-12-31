@@ -1,0 +1,147 @@
+# R16. A topic of one's own: add it, choose it in News and For you, edit it, delete it while it is chosen.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+# From the "Edit" chip in News. Once added, the topic is chosen there and its stories are listed.
+- runFlow:
+    file: subflows/chips-to-end.yaml
+    env:
+      PREFIX: news
+- tapOn:
+    id: "news-topics-edit"
+- runFlow: subflows/add-linux.yaml
+- extendedWaitUntil:
+    visible:
+      id: "news-topic-own-.*"
+    timeout: 60000
+- runFlow: subflows/wait-feed.yaml
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: "news-topic-own-.*"
+- runFlow: subflows/only-linux.yaml
+- takeScreenshot: r16-news
+
+# For you searches for it too, so its list is not empty.
+- tapOn:
+    id: "nav-foryou"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+- runFlow:
+    file: subflows/chips-to-end.yaml
+    env:
+      PREFIX: foryou
+- tapOn:
+    id: "foryou-topic-own-.*"
+- extendedWaitUntil:
+    visible:
+      id: "foryou-item-0"
+    timeout: 60000
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: "foryou-topic-own-.*"
+- runFlow: subflows/only-linux.yaml
+- takeScreenshot: r16-foryou
+
+# News keeps the choice over a cold restart, with its chip in sight although it is the last one.
+- tapOn:
+    id: "nav-news"
+- stopApp
+- launchApp
+- runFlow: subflows/wait-feed.yaml
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: "news-topic-own-.*"
+
+# Edit: another name, and a name that is taken is refused.
+- runFlow: subflows/open-topics.yaml
+- scrollUntilVisible:
+    element:
+      id: "topic-menu-own-.*"
+    direction: DOWN
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "linux, kernel"
+- tapOn:
+    id: "topic-menu-own-.*"
+- tapOn:
+    text: "Edit"
+- extendedWaitUntil:
+    visible:
+      id: "topic-name"
+    timeout: 20000
+- tapOn:
+    id: "topic-name"
+- eraseText
+- inputText: "Security"
+- runFlow: subflows/save-topic.yaml
+- scrollUntilVisible:
+    element: "A topic already uses this name."
+    direction: UP
+    timeout: 90000
+- tapOn:
+    id: "topic-name"
+- eraseText
+- inputText: "Penguins"
+- runFlow: subflows/save-topic.yaml
+- extendedWaitUntil:
+    visible:
+      id: "topics-reset"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Penguins"
+    direction: DOWN
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "Linux"
+# Renaming it does not take the choice away in News.
+- tapOn:
+    id: "sources-back"
+- tapOn:
+    id: "nav-news"
+- runFlow: subflows/wait-feed.yaml
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: "news-topic-own-.*"
+- assertVisible: "Penguins"
+- runFlow: subflows/only-linux.yaml
+- runFlow: subflows/open-topics.yaml
+- scrollUntilVisible:
+    element:
+      id: "topic-menu-own-.*"
+    direction: DOWN
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# Delete it while News has it chosen: News goes back to All.
+- tapOn:
+    id: "topic-menu-own-.*"
+- tapOn:
+    text: "Delete"
+- tapOn:
+    text: "Delete"
+- extendedWaitUntil:
+    notVisible:
+      id: "topic-menu-own-.*"
+    timeout: 20000
+- tapOn:
+    id: "sources-back"
+- tapOn:
+    id: "nav-news"
+- runFlow: subflows/wait-feed.yaml
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: "news-topic-all"
+- assertNotVisible:
+    id: "news-topic-own-.*"
