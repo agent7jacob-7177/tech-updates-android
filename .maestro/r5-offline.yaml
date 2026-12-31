@@ -14,14 +14,8 @@ onFlowComplete:
 - runFlow: subflows/fresh-start.yaml
 - runFlow: subflows/hn-only.yaml
 
-# Article A: the first story that links to an article, on a site the reader service can read (it refuses the
-# social and paywalled ones named here). Story B: saved without opening it.
-- copyTextFrom:
-    text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-- runScript:
-    file: scripts/remember-title.js
-    env:
-      NAME: article
+# Story B: saved without opening it. Article A: the first other story whose article the reader service gives the text of.
+# It refuses some sites for a while, so take the next story until one has text, up to 8.
 - copyTextFrom:
     text: ".* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
     index: 3
@@ -31,31 +25,19 @@ onFlowComplete:
       NAME: saved
 - tapOn:
     id: "news-item-3-save"
-- tapOn:
-    text: ${output.article}
-- extendedWaitUntil:
-    visible: "Reading progress"
-    timeout: 60000
-# The reader service refuses some sites for a while: such an article has no text to keep, so take the next one.
-- runFlow:
-    when:
-      visible: "Couldn't fetch the article text.*"
+- evalScript: ${output.suitable = 'no'; output.row = 0; output.anyText = 'no'}
+- repeat:
+    times: 8
+    while:
+      true: ${output.suitable != 'yes'}
     commands:
-      - tapOn:
-          id: "reader-back"
-      - copyTextFrom:
-          text: "(?!.*· (news\\.ycombinator|twitter|x|nytimes|wsj|bloomberg)\\.com ·).* · .* · [0-9]+ points · [0-9]+ comments(, .*)?"
-          index: 1
-      - runScript:
-          file: scripts/remember-title.js
+      - runFlow:
+          file: subflows/open-short-article.yaml
           env:
-            NAME: article
-      - tapOn:
-          text: ${output.article}
-      - extendedWaitUntil:
-          visible: "Reading progress"
-          timeout: 60000
-      - assertNotVisible: "Couldn't fetch the article text.*"
+            MINUTES: "[0-9]+"
+- runFlow: subflows/check-reader.yaml
+- assertTrue: ${output.suitable == 'yes'}
+- assertNotVisible: "Couldn't fetch the article text.*"
 # A short swipe: on an article that fits on one screen, 192 dp or more pulls past its end and closes the reader.
 - swipe:
     start: "50%, 62%"
@@ -79,6 +61,9 @@ onFlowComplete:
     when:
       platform: iOS
     commands:
+      - scrollUntilVisible:
+          element:
+            text: ${output.article}
       - assertVisible:
           text: ${output.article}
       - tapOn:

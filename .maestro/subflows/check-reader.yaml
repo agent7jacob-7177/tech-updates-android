@@ -1,0 +1,9 @@
+# R5, R8: fails when the reader service gave no text for any story, as opposed to stories that just did not fit.
+appId: com.code7.techupdates
+---
+# Never on screen: a failed assertion is what puts these words into the report (a script's error shows as "Unknown error").
+- runFlow:
+    when:
+      true: ${output.anyText != 'yes'}
+    commands:
+      - assertVisible: "reader service refused every story"

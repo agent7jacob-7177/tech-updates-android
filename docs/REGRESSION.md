@@ -47,6 +47,9 @@ R6 to R14 and S1 to S10 only `full`, the tablet flows `tablet`. They use the liv
 The Sources flows (`s1-...` to `s10-...`, `tablet-sources`) are described under [Sources](#sources-s1-to-s10).
 R3, R5, R7, R8, R13, `tablet-panel` and `tablet-sheet` count Hacker News rows by their place in Top, so they switch the maker's
 blogs off first (`subflows/hn-only.yaml`).
+The reader service refuses some sites for a while, so R5 takes stories one after the other until one has text (up to
+8) and R8 until one is 2 to 4 minutes long (up to 15). `reader service refused every story` means none had any text:
+the service is at fault, or the app no longer loads articles.
 On iOS the flows start the app with `-slowMessages true`, which keeps
 messages with an Undo button up for a minute: Maestro needs about 10 s to read the screen there, a message normally lasts 4 s.
 A full iOS run in CI takes about 11 minutes when every flow passes at once, and much longer when flows fail (times below).

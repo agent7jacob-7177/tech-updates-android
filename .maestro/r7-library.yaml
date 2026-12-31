@@ -7,21 +7,23 @@ tags:
 ---
 - runFlow: subflows/fresh-start.yaml
 - runFlow: subflows/hn-only.yaml
+# Left swipe marks a story read and removes its row, so the next one moves up. This comes before the two saves: the list
+# is live and its row heights change with the titles, so a swipe further down could hit a story that was just saved.
+# Near the top it does not matter which row is hit.
+# news-item-0
+- swipe:
+    start: "85%,28%"
+    end: "15%,28%"
+- waitForAnimationToEnd
+# news-item-0
+- swipe:
+    start: "85%,28%"
+    end: "15%,28%"
+- waitForAnimationToEnd
 - tapOn:
     id: "news-item-0-save"
 - tapOn:
     id: "news-item-1-save"
-# Left swipe marks a story read and removes the row, so the next one moves up to news-item-2.
-# news-item-2
-- swipe:
-    start: "85%,48%"
-    end: "15%,48%"
-- waitForAnimationToEnd
-# news-item-2
-- swipe:
-    start: "85%,48%"
-    end: "15%,48%"
-- waitForAnimationToEnd
 
 - tapOn:
     id: "nav-library"
