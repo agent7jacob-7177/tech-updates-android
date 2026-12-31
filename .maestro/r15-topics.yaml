@@ -1,0 +1,88 @@
+# R15. Topics: hide, move, drag and reset the built-in topics; News, Settings and a restart follow.
+appId: com.code7.techupdates
+tags:
+  - full
+---
+- runFlow: subflows/fresh-start.yaml
+- assertVisible:
+    id: "news-topic-ai"
+- runFlow: subflows/open-topics.yaml
+
+# Hide AI: its chip is gone.
+- tapOn:
+    id: "topic-AI"
+- waitForAnimationToEnd
+# Move Security up, over Machine Learning, from its menu.
+- assertVisible:
+    id: "topic-Security"
+    below:
+      id: "topic-ML"
+- tapOn:
+    id: "topic-menu-Security"
+- tapOn:
+    text: "Move up"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "topic-ML"
+    below:
+      id: "topic-Security"
+# Drag AI by its handle to further down.
+- swipe:
+    from:
+      id: "topic-handle-AI"
+    direction: DOWN
+    duration: 2000
+- waitForAnimationToEnd
+- assertVisible:
+    id: "topic-AI"
+    below:
+      id: "topic-Security"
+- takeScreenshot: r15-changed
+
+- tapOn:
+    id: "sources-back"
+- tapOn:
+    id: "nav-news"
+- extendedWaitUntil:
+    visible:
+      id: "news-topic-security"
+    timeout: 20000
+- assertNotVisible:
+    id: "news-topic-ai"
+
+# Still so after a cold restart.
+- stopApp
+- launchApp
+- runFlow: subflows/wait-feed.yaml
+- assertVisible:
+    id: "news-topic-security"
+- assertNotVisible:
+    id: "news-topic-ai"
+
+# Reset asks first, then everything is as it was.
+- runFlow: subflows/open-topics.yaml
+- tapOn:
+    id: "topics-reset"
+- tapOn:
+    text: "Cancel"
+- assertVisible:
+    id: "topic-ML"
+    below:
+      id: "topic-Security"
+- tapOn:
+    id: "topics-reset"
+- tapOn:
+    text: "Reset"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "topic-Security"
+    below:
+      id: "topic-ML"
+- tapOn:
+    id: "sources-back"
+- tapOn:
+    id: "nav-news"
+- extendedWaitUntil:
+    visible:
+      id: "news-topic-ai"
+    timeout: 20000

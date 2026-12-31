@@ -1,0 +1,41 @@
+# Tablet, wide window: "Edit" in the sidebar opens Topics; a hidden topic leaves the sidebar, a new one is chosen in it.
+# See tablet-panel.yaml for the orientation.
+appId: com.code7.techupdates
+env:
+  WIDE: ${WIDE || "PORTRAIT"}
+tags:
+  - tablet
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: ${WIDE}
+- runFlow: subflows/fresh-start.yaml
+- assertVisible:
+    id: "news-topic-ai"
+- tapOn:
+    id: "sidebar-topics-edit"
+- extendedWaitUntil:
+    visible:
+      id: "topics-reset"
+    timeout: 20000
+- tapOn:
+    id: "topic-AI"
+- waitForAnimationToEnd
+- takeScreenshot: tablet-topics
+- runFlow: subflows/add-linux.yaml
+# Added from News, so News shows it, chosen in the sidebar.
+- extendedWaitUntil:
+    visible:
+      id: "sidebar-topics-edit"
+    timeout: 60000
+- runFlow: subflows/wait-feed.yaml
+# Its row is the last one, below the window until the sidebar moves to it.
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: "news-topic-own-.*"
+- assertNotVisible:
+    id: "news-topic-ai"
+- assertVisible:
+    id: "news-topic-ml"
+- takeScreenshot: tablet-own-topic
