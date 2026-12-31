@@ -87,3 +87,20 @@ The app's own Settings screen links the same URL (`AppLinks.PRIVACY_POLICY` in `
 | Contact information in the app and on the website (Play policy, task 2349): Settings > Contact us, also a button in the Settings top bar | `ui/settings/ContactSection.kt`, `AppInfo.kt` (`SUPPORT_PAGE`), `CommentReport.SUPPORT_EMAIL` |
 | Open source, MIT | `LICENSE`, `AppInfo.kt:11` |
 | Not affiliated with Y Combinator | `strings.xml:142` |
+
+## Proposed: editable topics (task 3335)
+
+**Draft. Nobody has entered it in a console; the texts above are unchanged.** For a release that has the Topics screens (`docs/TOPICS_PLAN.md`). The privacy wording, the other texts and the counts are in `TOPICS_STORE_CHANGES.md`.
+
+If topics ship without Sources, add this line to the full description above, after the "Browse Top, Latest and This week" line:
+
+```
+- Make the topics yours: show, hide and reorder them, and add your own by naming a few keywords.
+```
+
+Release note:
+
+```
+Topics are yours now: show, hide, reorder or add them.
+```
+
