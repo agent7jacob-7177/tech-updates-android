@@ -76,8 +76,18 @@ tags:
 - swipe:
     start: "85%,64%"
     end: "15%,64%"
+# This message replaces "Saved to Read later", which has an Undo at the same place, and it grows as it comes in: tapping
+# before it has settled takes back the save or misses the button.
+- extendedWaitUntil:
+    visible: "Marked as read"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     text: "Undo"
+- extendedWaitUntil:
+    notVisible: "Marked as read"
+    timeout: 30000
 - assertVisible:
     id: "foryou-item-2"
 
