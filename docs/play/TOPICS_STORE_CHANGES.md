@@ -46,7 +46,10 @@ App Review notes block, after the paragraph about Sources:
 
 ```text
 Also new: Settings > Topics shows, hides and reorders topics and adds your own; their keywords go to the Algolia search.
+Article text comes from a reader service. If it refuses a site, the app says "Couldn't fetch the article text right now" and offers "Open in browser", which opens the original page.
 ```
+
+The second line is about the reader, not topics: a review machine can be refused as well, as the CI runners sometimes are.
 
 ## Character counts with the additions (Python `len()`)
 
@@ -56,7 +59,7 @@ Also new: Settings > Topics shows, hides and reorders topics and adds your own; 
 | App Store description | 3637 | 4000 |
 | Play release notes | 395 | 500 |
 | App Store What's New | 395 | 4000 |
-| App Review notes block | 1793 | 4000 |
+| App Review notes block | 1975 | 4000 |
 
 ## Not checked
 

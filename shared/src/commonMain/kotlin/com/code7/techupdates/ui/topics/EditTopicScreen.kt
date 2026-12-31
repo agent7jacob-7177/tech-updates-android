@@ -187,6 +187,8 @@ private fun NameField(
                     focusedContainerColor = colors.surfaceContainer,
                     unfocusedContainerColor = colors.surfaceContainer,
                     errorContainerColor = colors.surfaceContainer,
+                    // As the keyword field below it.
+                    unfocusedBorderColor = colors.outlineVariant,
                     errorBorderColor = colors.hot,
                     errorCursorColor = colors.hot,
                 ),
