@@ -16,7 +16,9 @@ import com.code7.techupdates.data.addressKey
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.isOnHiddenSite
 import com.code7.techupdates.data.toItem
+import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedTopic
+import com.code7.techupdates.domain.FeedType
 import com.code7.techupdates.domain.SearchRequest
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
@@ -200,7 +202,10 @@ class ForYouViewModel(
                 ?.hidden
                 ?.first()
                 .orEmpty()
-        val answers = search(forYouRequests(interests, nowEpochSec()))
+        // The usual candidates rarely have an own topic's keywords, so it gets a search of its own.
+        val ownTopic =
+            filter.ownTopic?.let { FeedQuery(FeedType.WEEK, it.id, ownTopic = it).buildRequest(nowEpochSec()) }
+        val answers = search(forYouRequests(interests, nowEpochSec()) + listOfNotNull(ownTopic))
         val offline = answers.isNotEmpty() && answers.all { it.isFailure }
         val hackerNews = pool(answers).filterNot { isOnHiddenSite(it.url, hidden) }
         val sites =

@@ -70,6 +70,19 @@ class ForYouTopicsViewModelTest {
         }
 
     @Test
+    fun anOwnTopic_isSearchedFor_andOnlyThen() =
+        runTest {
+            addRobotics()
+            picks(ForYouFilter(topicId = Robotics.id, ownTopic = Robotics))
+            val own = source.requests.filter { "optionalWords" in it.params }
+            assertEquals(listOf("robot robots"), own.map { it.params["query"] })
+
+            source.requests.clear()
+            picks(ForYouFilter(topicId = "AI"))
+            assertEquals(emptyList<String>(), source.requests.mapNotNull { it.params["optionalWords"] })
+        }
+
+    @Test
     fun aHiddenTopic_givesNoTag() =
         runTest {
             stores.topics.setVisible("Hardware", false)

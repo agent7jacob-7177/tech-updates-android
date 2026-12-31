@@ -31,6 +31,8 @@ internal fun FeedCountLine(state: FeedUiState) {
     if (content == null || state.noSource || unfiltered) return
 
     val count = content.cards.size
+    // "0+" says nothing: "Load more" is there instead.
+    if (count == 0 && content.canLoadMore) return
     val number = if (content.canLoadMore) stringResource(Res.string.feed_count_more, count) else count.toString()
     val plural = if (content.hiddenCount > 0) Res.plurals.feed_count_unread_results else Res.plurals.feed_count_results
     val results = pluralStringResource(plural, count, number)

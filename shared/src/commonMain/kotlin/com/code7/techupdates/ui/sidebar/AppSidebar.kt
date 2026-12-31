@@ -228,14 +228,15 @@ private fun EditTopicsLink(onClick: () -> Unit) {
                 role = Role.Button,
                 onClick = onClick,
             ).testTag("sidebar-topics-edit"),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.CenterEnd,
     ) {
         Text(
             text = stringResource(Res.string.topics_edit),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
             // Level with the heading's text, which has more padding above than below.
-            modifier = Modifier.offset(y = 3.dp),
+            // Its end is level with the counts of the rows.
+            modifier = Modifier.offset(y = 3.dp).padding(end = 4.dp),
         )
     }
 }

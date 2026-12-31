@@ -26,6 +26,7 @@ Mockups: `docs/design/topics/main.html` (`?only=N`, 0-based; numbers below are t
 6. **Tag** on a story: the first shown topic, in the user's order, that matches. A hidden topic gives no tag.
 7. If the selected topic is hidden or deleted, News and For you go back to All. Editing the selected topic loads its list again.
    A saved feed page (`PageSnapshots`) belongs to the keywords too, not only to the id.
+   For you asks for the chosen own topic too (rule 5, this week), because its usual candidates rarely have the keywords.
 8. **Learning does not change.** `recommender/` keeps the fixed `Topic` list (parity with the web app), also for hidden topics.
 9. Colours: built-in as today. Own topics take turns with two new colours, in the order they were added:
    dark `#C084FC`, `#F472B6`; light `#9333EA`, `#BE185D`. Text goes through the existing contrast helper.
