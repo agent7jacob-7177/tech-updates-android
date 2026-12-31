@@ -2,6 +2,7 @@ package com.code7.techupdates.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Topic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,6 +40,20 @@ class ColorsTest {
             Topic.entries.forEach { assertReadable("$it", scheme.topicTextColor(it), scheme.surface) }
         }
         Topic.entries.forEach { assertEquals(DarkColors.topicColor(it), DarkColors.topicTextColor(it)) }
+    }
+
+    @Test
+    fun ownTopics_takeTurnsWithTwoColours_andTheirTagsAreReadable() {
+        val own = (0..2).map { FeedTopic("own-0000000$it", null, "T$it", listOf("t"), true, addedIndex = it) }
+        val expected =
+            listOf(
+                LightColors to listOf(Color(0xFF9333EA), Color(0xFFBE185D)),
+                DarkColors to listOf(Color(0xFFC084FC), Color(0xFFF472B6)),
+            )
+        expected.forEach { (scheme, colours) ->
+            assertEquals(colours + colours.first(), own.map { scheme.topicColor(it) })
+            own.forEach { assertReadable(it.label, scheme.topicTextColor(it), scheme.surface) }
+        }
     }
 
     @Test

@@ -12,22 +12,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.code7.techupdates.domain.Topic
-import com.code7.techupdates.ui.feed.tagRes
+import com.code7.techupdates.domain.FeedTopic
+import com.code7.techupdates.ui.feed.tagLabel
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.tag
 import com.code7.techupdates.ui.theme.topicColor
 import com.code7.techupdates.ui.theme.topicTextColor
-import org.jetbrains.compose.resources.stringResource
 
 private val TagShape = RoundedCornerShape(5.dp)
 
 /** Outlined topic label; the text is the topic's colour, darkened when needed to stay readable. */
 @Composable
-fun TopicTag(topic: Topic) {
+fun TopicTag(topic: FeedTopic) {
     val colors = MaterialTheme.colorScheme
     Text(
-        text = stringResource(topic.tagRes),
+        text = topic.tagLabel(),
         style = MaterialTheme.typography.tag,
         color = colors.topicTextColor(topic),
         maxLines = 1,
@@ -44,7 +43,7 @@ private fun TopicTagPreview() {
     Code7Theme {
         Surface {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Topic.entries.drop(1).forEach { TopicTag(it) }
+                FeedTopic.Defaults.forEach { TopicTag(it) }
             }
         }
     }

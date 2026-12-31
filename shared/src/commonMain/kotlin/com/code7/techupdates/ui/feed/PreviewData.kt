@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.feed
 
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.Topic
 
@@ -22,7 +23,7 @@ internal object PreviewData {
                         null,
                     ),
                 domain = "anthropic.com",
-                topic = Topic.AI,
+                topic = FeedTopic.builtIn(Topic.AI, visible = true),
                 excerpt = "",
                 isSaved = true,
             ),
@@ -39,7 +40,7 @@ internal object PreviewData {
                         "<p>I maintain a few crates &amp; keep missing breaking changes.</p>",
                     ),
                 domain = StoryCardUi.FALLBACK_DOMAIN,
-                topic = Topic.PROGRAMMING,
+                topic = FeedTopic.builtIn(Topic.PROGRAMMING, visible = true),
                 excerpt = "I maintain a few crates & keep missing breaking changes.",
                 isSaved = false,
             ),

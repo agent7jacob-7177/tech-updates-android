@@ -99,4 +99,6 @@ data class FeedActions(
     val onHideSite: (String) -> Unit = {},
     /** The button of the empty states: Settings, Sources. */
     val onOpenSources: () -> Unit = {},
+    /** The "Edit" chip at the end of the topics. */
+    val onEditTopics: () -> Unit = {},
 )

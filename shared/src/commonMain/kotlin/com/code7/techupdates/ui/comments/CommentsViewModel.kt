@@ -10,10 +10,12 @@ import com.code7.techupdates.AppGraph
 import com.code7.techupdates.data.CommentModeration
 import com.code7.techupdates.data.Discussion
 import com.code7.techupdates.data.DiscussionSource
+import com.code7.techupdates.data.TopicSettings
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.domain.Comment
 import com.code7.techupdates.domain.CommentReport
 import com.code7.techupdates.domain.CommentThread
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.ReportDraft
 import com.code7.techupdates.ui.Routes
 import kotlinx.coroutines.Job
@@ -37,9 +39,18 @@ class CommentsViewModel(
     private val source: DiscussionSource,
     private val moderation: CommentModeration,
     private val nowMillis: () -> Long = ::currentTimeMillis,
+    topicSettings: TopicSettings? = null,
 ) : ViewModel() {
     private val state =
-        MutableStateFlow(CommentsUiState(storyId, story = source.story(storyId), nowEpochSec = nowEpochSec()))
+        MutableStateFlow(
+            CommentsUiState(
+                storyId,
+                story = source.story(storyId),
+                nowEpochSec = nowEpochSec(),
+                // No tag until the topics are read.
+                topics = if (topicSettings == null) FeedTopic.Defaults else emptyList(),
+            ),
+        )
     private var thread = CommentThread.EMPTY
     private var comments: List<Comment>? = null
     private var hidden: Set<Long> = emptySet()
@@ -49,6 +60,9 @@ class CommentsViewModel(
     val uiState: StateFlow<CommentsUiState> = state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            topicSettings?.topics?.collect { all -> state.update { it.copy(topics = all) } }
+        }
         load()
         viewModelScope.launch {
             combine(moderation.hiddenIds, moderation.blockedAuthors) { ids, authors -> ids to authors.toSet() }
@@ -194,6 +208,7 @@ class CommentsViewModel(
                         storyId = storyId,
                         source = container.storyRepository,
                         moderation = container.commentModeration,
+                        topicSettings = container.topicSettings,
                     )
                 }
             }
@@ -207,6 +222,7 @@ class CommentsViewModel(
                         storyId = checkNotNull(handle.get<String>(Routes.ARG_ID)) { "story id missing" },
                         source = container.storyRepository,
                         moderation = container.commentModeration,
+                        topicSettings = container.topicSettings,
                     )
                 }
             }

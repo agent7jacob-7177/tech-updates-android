@@ -2,6 +2,7 @@ package com.code7.techupdates.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +22,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,39 +30,58 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Topic
+import com.code7.techupdates.resources.Res
+import com.code7.techupdates.resources.ic_edit
+import com.code7.techupdates.resources.topics_edit
+import com.code7.techupdates.resources.topics_edit_label
 import com.code7.techupdates.ui.common.StayAtStart
+import com.code7.techupdates.ui.feed.tagLabel
 import com.code7.techupdates.ui.feed.tagRes
+import com.code7.techupdates.ui.feed.testName
 import com.code7.techupdates.ui.feedback.FeedbackEvent
 import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.ui.theme.topicColor
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Minimum touch target; the visible chip is centred in it. */
 private val TouchSize = 48.dp
-private val ChipShape = RoundedCornerShape(9.dp)
+private val ChipCorner = 9.dp
+private val ChipShape = RoundedCornerShape(ChipCorner)
 private val FadeWidth = 24.dp
 
 /**
- * One scrolling row of topic filters; [selectedId] is a [Topic.id]. The chips are named
- * `<testPrefix>-topic-<name>` for UI automation.
+ * One scrolling row of topic filters: "All", the shown ones of [topics] in the user's order, then "Edit".
+ * [selectedId] is a [FeedTopic.id], "" for "All". The chips are named `<testPrefix>-topic-<name>` (an own topic's
+ * name is its id) and `<testPrefix>-topics-edit` for UI automation. While [topics] is null (being read) only
+ * "All" is there, so that the row keeps its height and nothing in it moves.
  */
 @Composable
 fun TopicChips(
     selectedId: String,
     onSelect: (String) -> Unit,
     testPrefix: String = "news",
+    topics: List<FeedTopic>? = FeedTopic.Defaults,
+    onEdit: () -> Unit = {},
     /** A first chip that is not a topic, such as News' "Sites" filter. */
     leading: (@Composable () -> Unit)? = null,
 ) {
@@ -70,16 +91,83 @@ fun TopicChips(
     val feedback = LocalTouchFeedback.current
     ChipRow(listState) {
         if (leading != null) item(key = "leading") { leading() }
-        items(Topic.entries, key = { it.name }) { topic ->
+        item(key = "all") {
             Chip(
-                label = stringResource(topic.tagRes),
+                label = stringResource(Topic.ALL.tagRes),
+                isSelected = selectedId == Topic.ALL.id,
+                onClick = {
+                    if (selectedId != Topic.ALL.id) feedback.play(FeedbackEvent.SELECT)
+                    onSelect(Topic.ALL.id)
+                },
+                modifier = Modifier.testTag("$testPrefix-topic-all"),
+            )
+        }
+        items(topics.orEmpty().filter { it.visible }, key = { it.id }) { topic ->
+            Chip(
+                label = topic.tagLabel(),
                 isSelected = topic.id == selectedId,
                 onClick = {
                     if (topic.id != selectedId) feedback.play(FeedbackEvent.SELECT)
                     onSelect(topic.id)
                 },
-                dot = if (topic == Topic.ALL) null else MaterialTheme.colorScheme.topicColor(topic),
-                modifier = Modifier.testTag("$testPrefix-topic-${topic.name.lowercase()}"),
+                dot = MaterialTheme.colorScheme.topicColor(topic),
+                modifier = Modifier.testTag("$testPrefix-topic-${topic.testName}"),
+            )
+        }
+        if (topics != null) {
+            item(key = "edit") { EditChip(onEdit, Modifier.testTag("$testPrefix-topics-edit")) }
+        }
+    }
+}
+
+/** The dashed chip at the end of the row: opens the Topics screen. */
+@Composable
+private fun EditChip(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val color = MaterialTheme.colorScheme.primary
+    Box(
+        modifier =
+            modifier
+                .heightIn(min = TouchSize)
+                .clip(ChipShape)
+                .clickable(
+                    onClickLabel = stringResource(Res.string.topics_edit_label),
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .widthIn(min = TouchSize)
+                    .drawBehind {
+                        val stroke = 1.dp.toPx()
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                        drawRoundRect(
+                            color = color,
+                            topLeft = Offset(stroke / 2, stroke / 2),
+                            size = Size(size.width - stroke, size.height - stroke),
+                            cornerRadius = CornerRadius(ChipCorner.toPx()),
+                            style = Stroke(width = stroke, pathEffect = dash),
+                        )
+                    }.padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painterResource(Res.drawable.ic_edit),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(13.dp),
+            )
+            Text(
+                text = stringResource(Res.string.topics_edit),
+                style = MaterialTheme.typography.labelMedium,
+                color = color,
+                maxLines = 1,
             )
         }
     }

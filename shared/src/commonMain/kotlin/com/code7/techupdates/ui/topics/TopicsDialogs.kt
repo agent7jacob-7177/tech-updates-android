@@ -15,6 +15,7 @@ import com.code7.techupdates.resources.topics_delete_title
 import com.code7.techupdates.resources.topics_reset
 import com.code7.techupdates.resources.topics_reset_message
 import com.code7.techupdates.resources.topics_reset_title
+import com.code7.techupdates.ui.feed.rowLabel
 import com.code7.techupdates.ui.theme.hot
 import org.jetbrains.compose.resources.stringResource
 
@@ -52,7 +53,7 @@ internal fun TopicsDialogs(
 ) {
     state.deleting?.let { topic ->
         ConfirmDialog(
-            title = stringResource(Res.string.topics_delete_title, topicName(topic)),
+            title = stringResource(Res.string.topics_delete_title, topic.rowLabel()),
             message = stringResource(Res.string.topics_delete_message),
             confirm = stringResource(Res.string.topics_delete),
             onConfirm = actions.onConfirmDelete,

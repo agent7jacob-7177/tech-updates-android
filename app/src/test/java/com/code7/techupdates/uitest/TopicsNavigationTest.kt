@@ -3,7 +3,9 @@ package com.code7.techupdates.uitest
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
@@ -118,6 +121,35 @@ class TopicsNavigationTest {
         compose.awaitText(string(Res.string.settings_section_appearance))
         compose.awaitCondition { compose.onAllNodesWithTag("topic-AI").fetchSemanticsNodes().isEmpty() }
         navItem(Res.string.nav_settings).assertIsSelected()
+    }
+
+    @Test
+    fun editChip_inNews_opensTopics_andBackReturns() {
+        launch()
+        compose.awaitText(FIRST_STORY)
+        compose.onNodeWithTag("news-topics-edit").assertDoesNotExist()
+        compose
+            .onNode(
+                hasScrollToKeyAction() and hasAnyDescendant(hasTestTag("news-topic-all")),
+            ).performScrollToKey("edit")
+        compose.awaitNode(hasTestTag("news-topics-edit"))
+
+        compose.onNodeWithTag("news-topics-edit").performClick()
+        compose.awaitNode(hasTestTag("topic-AI"))
+
+        compose.onNodeWithContentDescription(string(Res.string.icon_back)).performClick()
+        compose.awaitText(FIRST_STORY)
+    }
+
+    @Test
+    @Config(qualifiers = UiTestDevice.TABLET_LANDSCAPE)
+    fun sidebarEdit_opensTopics() {
+        launch()
+        compose.awaitText(FIRST_STORY)
+
+        compose.onNodeWithTag("sidebar-topics-edit").performClick()
+
+        compose.awaitNode(hasTestTag("topic-AI"))
     }
 
     @Test

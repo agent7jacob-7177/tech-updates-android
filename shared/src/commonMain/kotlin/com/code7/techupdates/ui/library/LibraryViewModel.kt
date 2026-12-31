@@ -12,10 +12,12 @@ import com.code7.techupdates.data.ReadHow
 import com.code7.techupdates.data.ReadReceipt
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.SourceSettings
+import com.code7.techupdates.data.TopicSettings
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.ui.feed.byId
 import com.code7.techupdates.ui.feed.toCard
+import com.code7.techupdates.ui.feed.topicsOrDefaults
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +42,7 @@ class LibraryViewModel(
     private val nowEpochSec: () -> Long = { currentTimeMillis() / MILLIS_PER_SECOND },
     /** Names the feed stories' sources. */
     sourceSettings: SourceSettings? = null,
+    topicSettings: TopicSettings? = null,
 ) : ViewModel() {
     private data class Selection(
         val tab: LibraryTab = LibraryTab.LATER,
@@ -52,7 +55,13 @@ class LibraryViewModel(
     val uiEvents: Flow<LibraryEvent> = events.receiveAsFlow()
 
     val uiState: StateFlow<LibraryUiState> =
-        combine(selection, library.later(), library.read(), sourceSettings.byId()) { sel, later, read, sources ->
+        combine(
+            selection,
+            library.later(),
+            library.read(),
+            sourceSettings.byId(),
+            topicSettings.topicsOrDefaults(),
+        ) { sel, later, read, sources, topics ->
             val laterIds = later.mapTo(HashSet()) { it.story.id }
             val list = if (sel.tab == LibraryTab.LATER) later.map { it.story } else read.map { it.story }
             LibraryUiState(
@@ -60,7 +69,7 @@ class LibraryViewModel(
                 laterCount = later.size,
                 readCount = read.size,
                 isLoading = false,
-                cards = list.map { it.toCard(it.id in laterIds, sources[it.sourceId]) },
+                cards = list.map { it.toCard(it.id in laterIds, sources[it.sourceId], topics) },
                 confirmingClear = sel.confirmingClear && read.isNotEmpty(),
                 nowEpochSec = nowEpochSec(),
             )
@@ -148,6 +157,7 @@ class LibraryViewModel(
                         stories = container.storyRepository,
                         learner = container.learnerStore,
                         sourceSettings = container.sourceSettings,
+                        topicSettings = container.topicSettings,
                     )
                 }
             }

@@ -68,6 +68,7 @@ fun ForYouRoute(
     readFromReader: ReadReceipt? = null,
     onReadFromReaderShown: () -> Unit = {},
     panel: DiscussionPanelHandle? = null,
+    onEditTopics: () -> Unit = {},
     viewModel: ForYouViewModel = viewModel(factory = ForYouViewModel.Factory),
     browseViewModel: ForYouBrowseViewModel = viewModel(factory = ForYouBrowseViewModel.Factory),
 ) {
@@ -81,7 +82,7 @@ fun ForYouRoute(
                 onReset = viewModel::reset,
             )
         }
-    val cardActions = rememberCardActions(browseViewModel, onOpenStory, onOpenComments, panel)
+    val cardActions = rememberCardActions(browseViewModel, onOpenStory, onOpenComments, panel, onEditTopics)
     val snackbarHostState = remember { SnackbarHostState() }
     FeedEventsEffect(
         browseViewModel.uiEvents,
@@ -91,7 +92,10 @@ fun ForYouRoute(
     )
     ReadFromReaderEffect(readFromReader, onReadFromReaderShown, browseViewModel::showMarkedRead)
     RequestFeedbackEffect(viewModel.requestFeedback)
-    LaunchedEffect(tabEntered, browse.filter) {
+    val topicsRead = browse.topics != null
+    LaunchedEffect(tabEntered, browse.filter, topicsRead) {
+        // Until then an own topic that is selected cannot narrow the picks.
+        if (!topicsRead) return@LaunchedEffect
         if (tabEntered) {
             viewModel.onTabEntered()
             onTabEnteredHandled()
@@ -108,7 +112,9 @@ private fun rememberCardActions(
     onOpenStory: (String) -> Unit,
     onOpenComments: (String) -> Unit,
     panel: DiscussionPanelHandle?,
+    onEditTopics: () -> Unit,
 ): FeedActions {
+    val editTopics by rememberUpdatedState(onEditTopics)
     val openStory by rememberUpdatedState(onOpenStory)
     val openComments by rememberUpdatedState(onOpenComments)
     val currentPanel by rememberUpdatedState(panel)
@@ -138,6 +144,7 @@ private fun rememberCardActions(
             onToggleLater = browseViewModel::toggleLater,
             onMarkRead = browseViewModel::markRead,
             onHideSite = browseViewModel::hideSite,
+            onEditTopics = { editTopics() },
         )
     }
 }
@@ -179,7 +186,13 @@ fun ForYouScreen(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (!expanded) {
                     Box(Modifier.contentWidth()) {
-                        TopicChips(browse.filter.topicId, cardActions.onSelectTopic, testPrefix = "foryou")
+                        TopicChips(
+                            browse.filter.topicId,
+                            cardActions.onSelectTopic,
+                            testPrefix = "foryou",
+                            topics = browse.topics,
+                            onEdit = cardActions.onEditTopics,
+                        )
                     }
                 }
                 PullToRefreshBox(

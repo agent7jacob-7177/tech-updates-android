@@ -63,6 +63,10 @@ class FeedCountLineTest {
         )
 
     @Test
+    fun nothingYet_butMorePages_hasNoLine() =
+        assertNoLine(FeedUiState(topicId = "own-00000000", content = stories().copy(canLoadMore = true)))
+
+    @Test
     fun week_withSearch() =
         assertLine(
             "2 results · last 7 days · sorted by points",

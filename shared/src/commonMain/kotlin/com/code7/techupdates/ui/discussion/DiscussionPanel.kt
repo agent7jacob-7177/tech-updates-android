@@ -201,7 +201,7 @@ private fun PanelHeader(
         if (story == null) {
             UnknownStoryHeader(loading = state.content == CommentsContent.Loading, actions, onClose)
         } else {
-            StoryTitleRow(story, state.nowEpochSec, actions, onClose)
+            StoryTitleRow(story, state, actions, onClose)
         }
         OpenArticleButton(
             actions,
@@ -270,13 +270,13 @@ private fun UnknownStoryHeader(
 @Composable
 private fun StoryTitleRow(
     story: Story,
-    nowEpochSec: Long,
+    state: CommentsUiState,
     actions: CommentsActions,
     onClose: () -> Unit,
 ) {
-    val card = remember(story) { story.toCard(saved = false) }
+    val card = remember(story, state.topics) { story.toCard(saved = false, topics = state.topics) }
     val title = story.title.ifEmpty { stringResource(Res.string.reader_untitled) }
-    val age = story.createdAtEpochSec.takeIf { it > 0 }?.let { timeAgo(it, nowEpochSec) }
+    val age = story.createdAtEpochSec.takeIf { it > 0 }?.let { timeAgo(it, state.nowEpochSec) }
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f).padding(top = 12.dp)) {
             SourceLine(card)

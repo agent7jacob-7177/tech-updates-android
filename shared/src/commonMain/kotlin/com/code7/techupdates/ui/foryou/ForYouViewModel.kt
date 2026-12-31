@@ -11,11 +11,14 @@ import com.code7.techupdates.data.HiddenSites
 import com.code7.techupdates.data.LaterToggle
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.SourceSettings
+import com.code7.techupdates.data.TopicSettings
 import com.code7.techupdates.data.addressKey
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.isOnHiddenSite
 import com.code7.techupdates.data.toItem
+import com.code7.techupdates.domain.FeedQuery
 import com.code7.techupdates.domain.FeedTopic
+import com.code7.techupdates.domain.FeedType
 import com.code7.techupdates.domain.SearchRequest
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
@@ -28,6 +31,7 @@ import com.code7.techupdates.ui.feed.RequestReport
 import com.code7.techupdates.ui.feed.byId
 import com.code7.techupdates.ui.feed.refreshFeedback
 import com.code7.techupdates.ui.feed.toCard
+import com.code7.techupdates.ui.feed.topicsOrDefaults
 import com.code7.techupdates.ui.feedback.FeedbackEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +75,7 @@ class ForYouViewModel(
     private val feedStories: FeedStories? = null,
     private val sourceSettings: SourceSettings? = null,
     private val hiddenSites: HiddenSites? = null,
+    private val topicSettings: TopicSettings? = null,
 ) : ViewModel() {
     private data class State(
         val content: Content = Content.Loading,
@@ -106,9 +111,9 @@ class ForYouViewModel(
             library.laterIds(),
             library.readIds(),
             sourceSettings.byId(),
-            hiddenSites?.hidden ?: flowOf(emptyList()),
-        ) { s, later, read, sources, hidden ->
-            s.toUi(later, read, sources, hidden)
+            combine(hiddenSites?.hidden ?: flowOf(emptyList()), topicSettings.topicsOrDefaults(), ::Pair),
+        ) { s, later, read, sources, (hidden, topics) ->
+            s.toUi(later, read, sources, hidden, topics)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ForYouUiState())
 
     init {
@@ -197,7 +202,10 @@ class ForYouViewModel(
                 ?.hidden
                 ?.first()
                 .orEmpty()
-        val answers = search(forYouRequests(interests, nowEpochSec()))
+        // The usual candidates rarely have an own topic's keywords, so it gets a search of its own.
+        val ownTopic =
+            filter.ownTopic?.let { FeedQuery(FeedType.WEEK, it.id, ownTopic = it).buildRequest(nowEpochSec()) }
+        val answers = search(forYouRequests(interests, nowEpochSec()) + listOfNotNull(ownTopic))
         val offline = answers.isNotEmpty() && answers.all { it.isFailure }
         val hackerNews = pool(answers).filterNot { isOnHiddenSite(it.url, hidden) }
         val sites =
@@ -253,6 +261,7 @@ class ForYouViewModel(
         read: Set<String>,
         sources: Map<String, Source>,
         hidden: List<String>,
+        topics: List<FeedTopic>,
     ): ForYouUiState {
         val shown =
             when (content) {
@@ -273,7 +282,9 @@ class ForYouViewModel(
                         cards =
                             visible.map {
                                 val story = it.value
-                                story.toCard(story.id in later, sources[story.sourceId]).copy(why = it.why)
+                                story
+                                    .toCard(story.id in later, sources[story.sourceId], topics)
+                                    .copy(why = it.why)
                             },
                         hiddenCount = listed.size - visible.size,
                         updatedAtEpochSec = content.at,
@@ -305,6 +316,7 @@ class ForYouViewModel(
                         feedStories = container.feedStories,
                         sourceSettings = container.sourceSettings,
                         hiddenSites = container.hiddenSites,
+                        topicSettings = container.topicSettings,
                     )
                 }
             }
@@ -335,7 +347,7 @@ private fun siteCandidates(
 private val Story.isHackerNews: Boolean get() = !isFeedStory
 
 private fun Story.matches(filter: ForYouFilter): Boolean =
-    matches(filter.query, Topic.byId(filter.topicId)?.let { FeedTopic.builtIn(it, visible = true) })
+    matches(filter.query, filter.ownTopic ?: Topic.byId(filter.topicId)?.let { FeedTopic.builtIn(it, visible = true) })
 
 /** The "For you" filter for a topic of the user's list, built-in or own; null is "All". */
 internal fun Story.matches(

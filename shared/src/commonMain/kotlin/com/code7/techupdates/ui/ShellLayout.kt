@@ -126,6 +126,7 @@ private fun SidebarHost(
                 }
                 goTo(route)
             },
+            onEditTopics = navController::openTopics,
         )
     AppSidebar(
         items = TopLevelItems,
@@ -136,5 +137,6 @@ private fun SidebarHost(
                 read = library.readCount.takeUnless { library.isLoading },
             ),
         actions = actions,
+        topics = feed.topics,
     )
 }

@@ -17,7 +17,10 @@
     <string name="topics_edit_title">Edit topic</string>
     <!-- TalkBack: name of the menu button; %1$s is the topic -->
     <string name="topics_options">Options for %1$s</string>
+    <!-- In the menu, on the chip at the end of the topics and beside the sidebar's "Topics" heading -->
     <string name="topics_edit">Edit</string>
+    <!-- What a screen reader says the chip and the sidebar's "Edit" do -->
+    <string name="topics_edit_label">Edit topics</string>
     <string name="topics_move_up">Move up</string>
     <string name="topics_move_down">Move down</string>
     <string name="topics_delete">Delete</string>

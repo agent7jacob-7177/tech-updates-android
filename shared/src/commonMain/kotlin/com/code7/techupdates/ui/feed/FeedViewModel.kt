@@ -16,6 +16,7 @@ import com.code7.techupdates.data.ReaderLibrary
 import com.code7.techupdates.data.SignalKind
 import com.code7.techupdates.data.SourceSettings
 import com.code7.techupdates.data.SourceStatus
+import com.code7.techupdates.data.TopicSettings
 import com.code7.techupdates.data.addressKey
 import com.code7.techupdates.data.currentTimeMillis
 import com.code7.techupdates.data.isOnHiddenSite
@@ -23,10 +24,10 @@ import com.code7.techupdates.data.local.FeedSettings
 import com.code7.techupdates.data.toItem
 import com.code7.techupdates.domain.FeedMix
 import com.code7.techupdates.domain.FeedQuery
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.MixInput
 import com.code7.techupdates.domain.Source
 import com.code7.techupdates.domain.Story
-import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.domain.domainOf
 import com.code7.techupdates.domain.hackerNewsOn
 import com.code7.techupdates.recommender.Ranking
@@ -69,6 +70,7 @@ class FeedViewModel(
     sourceSettings: SourceSettings? = null,
     private val hiddenSites: HiddenSites? = null,
     computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val topicSettings: TopicSettings? = null,
 ) : ViewModel() {
     private enum class Status { LOADING, LOADED, ERROR }
 
@@ -76,6 +78,8 @@ class FeedViewModel(
         val restored: Boolean = false,
         val tab: FeedTab = FeedTab.TOP,
         val topicId: String = "",
+        /** The user's topics; null while they are being read. */
+        val topics: List<FeedTopic>? = null,
         val searchText: String = "",
         /** Applied (debounced, trimmed) search query. */
         val query: String = "",
@@ -104,7 +108,11 @@ class FeedViewModel(
         /** No site that was tried answered. */
         val sitesFailed: Boolean = false,
     ) {
-        fun query(page: Int) = FeedQuery(tab.type, topicId, query, page)
+        /** Null for "All". */
+        val selectedTopic: FeedTopic? get() = topics?.shown(topicId)
+
+        fun query(page: Int) =
+            FeedQuery(tab.type, topicId, query, page, ownTopic = selectedTopic?.takeIf { it.builtIn == null })
 
         val hackerNewsOn: Boolean get() = sources?.hackerNewsOn != false
 
@@ -120,7 +128,8 @@ class FeedViewModel(
         val showsHackerNews: Boolean get() = hackerNewsOn && (sourceId.isEmpty() || sourceId == Source.HN_ID)
     }
 
-    private val state = MutableStateFlow(State())
+    private val initialTopics = FeedTopic.Defaults.takeIf { topicSettings == null }
+    private val state = MutableStateFlow(State(topics = initialTopics))
     private val searchInput = MutableStateFlow("")
     private val laterIds: StateFlow<Set<String>> =
         library.laterIds().stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
@@ -145,20 +154,41 @@ class FeedViewModel(
             hiddenSites?.hidden ?: flowOf(emptyList()),
         ) { s, later, read, hidden ->
             s.toUi(later, read, hidden)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FeedUiState())
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            FeedUiState(topics = initialTopics),
+        )
 
     init {
         viewModelScope.launch {
             val tab = FeedTab.fromId(settings.selectedFeed.first())
-            val topicId = settings.selectedTopic.first()
+            val topics = topicSettings.topicsOrDefaults().first()
+            val selected = settings.selectedTopic.first()
+            val topicId = topics.shown(selected)?.id.orEmpty()
             val sources = sourceSettings?.sources?.first()
-            state.update { it.copy(restored = true, tab = tab, topicId = topicId, sources = sources) }
+            state.update {
+                it.copy(restored = true, tab = tab, topicId = topicId, topics = topics, sources = sources)
+            }
             load(forceRefresh = false, keepContent = false)
+            launch { followTopics() }
             followSources()
         }
         viewModelScope.launch { observeSearch() }
         viewModelScope.launch {
             sourceSettings?.statuses?.collect { map -> state.update { it.copy(statuses = map) } }
+        }
+    }
+
+    /**
+     * The topics changed. The list is built again when the selected one was edited, or is now hidden or deleted
+     * (then it is "All"); a new order or a change to another topic keeps the list.
+     */
+    private suspend fun followTopics() {
+        topicSettings?.topics?.collect { all ->
+            val before = state.value.selectedTopic
+            state.update { it.copy(topics = all, topicId = all.shown(it.topicId)?.id.orEmpty()) }
+            if (state.value.selectedTopic != before) load(forceRefresh = false, keepContent = false)
         }
     }
 
@@ -216,7 +246,8 @@ class FeedViewModel(
     }
 
     fun selectTopic(topicId: String) {
-        if (topicId == state.value.topicId || Topic.byId(topicId) == null) return
+        val known = topicId.isEmpty() || state.value.topics?.shown(topicId) != null
+        if (topicId == state.value.topicId || !known) return
         state.update { it.copy(topicId = topicId) }
         viewModelScope.launch { settings.setSelectedTopic(topicId) }
         load(forceRefresh = false, keepContent = false)
@@ -478,6 +509,7 @@ class FeedViewModel(
         return FeedUiState(
             tab = tab,
             topicId = topicId,
+            topics = topics,
             searchText = searchText,
             query = query,
             content =
@@ -551,7 +583,7 @@ class FeedViewModel(
 
     /** The headlines of each site that is on (only of [picked], if any) for this search and topic. */
     private fun State.siteLanes(picked: String): List<List<Story>> {
-        val bySource = siteStories.filter { FeedMix.matches(it, query, topicId) }.groupBy { it.sourceId }
+        val bySource = siteStories.filter { FeedMix.matches(it, query, selectedTopic) }.groupBy { it.sourceId }
         return this.sites
             .filter { picked.isEmpty() || it.id == picked }
             .map { bySource[it.id].orEmpty() }
@@ -580,7 +612,7 @@ class FeedViewModel(
         val visible = stories.filter { it.id !in read }
         val byId = sources.orEmpty().associateBy { it.id }
         return FeedContent.Stories(
-            cards = visible.map { it.toCard(it.id in later, byId[it.sourceId]) },
+            cards = visible.map { it.toCard(it.id in later, byId[it.sourceId], topics.orEmpty()) },
             hiddenCount = stories.size - visible.size,
             showFeatured = query.isEmpty(),
             canLoadMore = canLoadMore,
@@ -610,6 +642,7 @@ class FeedViewModel(
                         feedStories = container.feedStories,
                         sourceSettings = container.sourceSettings,
                         hiddenSites = container.hiddenSites,
+                        topicSettings = container.topicSettings,
                     )
                 }
             }

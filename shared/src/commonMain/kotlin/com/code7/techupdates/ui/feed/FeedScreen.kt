@@ -83,6 +83,7 @@ fun FeedRoute(
     onReadFromReaderShown: () -> Unit = {},
     panel: DiscussionPanelHandle? = null,
     onOpenSources: () -> Unit = {},
+    onEditTopics: () -> Unit = {},
     viewModel: FeedViewModel = viewModel(factory = FeedViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,6 +97,7 @@ fun FeedRoute(
     // Also on the way back to News: what is due is refreshed.
     LaunchedEffect(viewModel) { viewModel.onShown() }
     val currentOpenSources by rememberUpdatedState(onOpenSources)
+    val currentEditTopics by rememberUpdatedState(onEditTopics)
     val actions =
         remember(viewModel, platform) {
             FeedActions(
@@ -134,6 +136,7 @@ fun FeedRoute(
                 onSelectSource = viewModel::selectSource,
                 onHideSite = viewModel::hideSite,
                 onOpenSources = { currentOpenSources() },
+                onEditTopics = { currentEditTopics() },
             )
         }
     FeedScreen(state, actions, snackbarHostState)
@@ -294,7 +297,13 @@ private fun StoryList(
                     OfflineBanner(timeAgo(since, content.nowEpochSec))
                 }
             }
-            if (content.isEmpty) item(key = "empty") { FeedEmpty(content, state, actions.onOpenSources) }
+            // An empty list with pages left only offers "Load more": the next page may have stories.
+            val morePagesMayMatch = content.canLoadMore && content.hiddenCount == 0
+            if (content.isEmpty &&
+                !morePagesMayMatch
+            ) {
+                item(key = "empty") { FeedEmpty(content, state, actions.onOpenSources) }
+            }
             itemsIndexed(content.cards, key = { _, card -> card.story.id }) { index, card ->
                 LaunchedEffect(card.story.id) {
                     delay(FeedViewModel.IMPRESSION_DELAY_MS)

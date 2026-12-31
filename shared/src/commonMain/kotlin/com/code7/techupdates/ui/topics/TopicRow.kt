@@ -45,7 +45,8 @@ import com.code7.techupdates.resources.topics_move_down
 import com.code7.techupdates.resources.topics_move_up
 import com.code7.techupdates.resources.topics_names_separator
 import com.code7.techupdates.resources.topics_options
-import com.code7.techupdates.ui.theme.topicDotColor
+import com.code7.techupdates.ui.feed.rowLabel
+import com.code7.techupdates.ui.theme.topicColor
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -72,7 +73,7 @@ internal fun TopicRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val name = topicName(topic)
+    val name = topic.rowLabel()
     val moveUp = stringResource(Res.string.topics_move_up)
     val moveDown = stringResource(Res.string.topics_move_down)
     Row(
@@ -98,7 +99,7 @@ internal fun TopicRow(
                 modifier = Modifier.size(20.dp).testTag("topic-handle-${topic.id}"),
             )
         }
-        val dot = colors.topicDotColor(topic)
+        val dot = colors.topicColor(topic)
         Spacer(
             Modifier
                 .size(9.dp)

@@ -16,7 +16,7 @@ import com.code7.techupdates.resources.topics_names_more
 import com.code7.techupdates.resources.topics_names_separator
 import com.code7.techupdates.resources.topics_none_shown
 import com.code7.techupdates.resources.topics_title
-import com.code7.techupdates.ui.topics.topicName
+import com.code7.techupdates.ui.feed.rowLabel
 import org.jetbrains.compose.resources.stringResource
 
 /** How many topics the line under "Topics" names. */
@@ -54,7 +54,7 @@ internal fun NewsSection(
 
 @Composable
 private fun topicsSummary(shown: List<FeedTopic>): String {
-    val names = shown.take(NAMED).map { topicName(it) }
+    val names = shown.take(NAMED).map { it.rowLabel() }
     val named = names.joinToString(stringResource(Res.string.topics_names_separator))
     return when {
         shown.isEmpty() -> stringResource(Res.string.topics_none_shown)
