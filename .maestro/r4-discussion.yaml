@@ -62,18 +62,40 @@ tags:
     id: "news-tab-top"
 
 # A story with no comments: Latest almost always has one. Centred, or the row can stop behind the bottom bar and the
-# tap lands on News; and settled, because a tap on a moving list only stops it.
+# tap lands on News; and settled, because a tap on a moving list only stops it. Below the topic chips, because another
+# such story can lie hidden behind the top bar, and the first match would be that one.
 - tapOn:
     id: "news-tab-latest"
 - scrollUntilVisible:
     element:
       text: "0 comments(, 0)?"
+      below:
+        id: "news-topic-all"
     direction: DOWN
     centerElement: true
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 5000
-- tapOn: "0 comments(, 0)?"
+- tapOn:
+    text: "0 comments(, 0)?"
+    below:
+      id: "news-topic-all"
+# Half behind the chips, the tap does nothing: move the list a little and take it again.
+- runFlow:
+    when:
+      visible:
+        id: "news-tab-latest"
+    commands:
+      - swipe:
+          start: "50%,45%"
+          end: "50%,55%"
+          duration: 1000
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - tapOn:
+          text: "0 comments(, 0)?"
+          below:
+            id: "news-topic-all"
 - extendedWaitUntil:
     visible: "No comments yet."
     timeout: 60000
