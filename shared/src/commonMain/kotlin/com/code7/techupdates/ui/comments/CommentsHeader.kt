@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.timeAgo
 import com.code7.techupdates.resources.Res
@@ -59,8 +60,9 @@ internal fun StoryHeader(
     story: Story,
     nowEpochSec: Long,
     onOpen: () -> Unit,
+    topics: List<FeedTopic> = FeedTopic.Defaults,
 ) {
-    val card = remember(story) { story.toCard(saved = false) }
+    val card = remember(story, topics) { story.toCard(saved = false, topics = topics) }
     val title = story.title.ifEmpty { stringResource(Res.string.reader_untitled) }
     val age = story.createdAtEpochSec.takeIf { it > 0 }?.let { timeAgo(it, nowEpochSec) }
     val description = headerDescription(card, title, age)

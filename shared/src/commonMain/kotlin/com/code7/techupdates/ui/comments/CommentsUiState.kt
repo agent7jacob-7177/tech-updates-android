@@ -1,5 +1,6 @@
 package com.code7.techupdates.ui.comments
 
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.ReportDraft
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.ThreadNode
@@ -35,6 +36,8 @@ data class CommentsUiState(
     val nowEpochSec: Long = 0,
     /** The comment whose "Report comment" dialog is open. */
     val reporting: ReportDraft? = null,
+    /** The user's topics, for the story's tag. */
+    val topics: List<FeedTopic> = FeedTopic.Defaults,
 ) {
     val domain: String get() = domainOf(story?.url)
 

@@ -51,6 +51,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -159,6 +161,24 @@ class SidebarTest {
         compose.awaitNode(hasTestTag("library-tab-read"))
         compose.onAllNodesWithTag("library-tab-read").assertCountEquals(1)
         compose.onAllNodesWithTag("library-tab-later").assertCountEquals(1)
+    }
+
+    @Test
+    fun ownTopic_isInTheSidebarAndOpensItsList_andEditIsSafeToTap() {
+        runBlocking { app.container.topicSettings.add("Agents", listOf("agent")) }
+        launch()
+        val own =
+            runBlocking {
+                app.container.topicSettings.topics
+                    .first()
+            }.last()
+        tap("news-topic-${own.id}")
+        awaitSelected("news-topic-${own.id}")
+        compose.awaitNode(hasTestTag("news-item-0"))
+
+        tap("sidebar-topics-edit")
+        compose.waitForIdle()
+        tag("sidebar").assertIsDisplayed()
     }
 
     @Test

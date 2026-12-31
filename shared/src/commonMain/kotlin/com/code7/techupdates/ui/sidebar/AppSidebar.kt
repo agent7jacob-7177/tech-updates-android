@@ -1,6 +1,7 @@
 package com.code7.techupdates.ui.sidebar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -31,12 +33,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.ic_bookmark
@@ -49,10 +55,14 @@ import com.code7.techupdates.resources.nav_library
 import com.code7.techupdates.resources.nav_news
 import com.code7.techupdates.resources.sidebar_feeds
 import com.code7.techupdates.resources.sidebar_topics
+import com.code7.techupdates.resources.topics_edit
+import com.code7.techupdates.resources.topics_edit_label
 import com.code7.techupdates.ui.components.BottomBarItem
 import com.code7.techupdates.ui.feed.FeedTab
 import com.code7.techupdates.ui.feed.Wordmark
 import com.code7.techupdates.ui.feed.labelRes
+import com.code7.techupdates.ui.feed.rowLabel
+import com.code7.techupdates.ui.feed.testName
 import com.code7.techupdates.ui.feedback.FeedbackEvent
 import com.code7.techupdates.ui.feedback.LocalTouchFeedback
 import com.code7.techupdates.ui.library.LibraryTab
@@ -70,6 +80,7 @@ val SidebarWidth = 280.dp
 
 private val RowHeight = 48.dp
 private val WordmarkHeight = 56.dp
+private val EditWidth = 56.dp
 private val RowShape = RoundedCornerShape(10.dp)
 
 /** What the sidebar offers besides the destinations: the counts of the library's two lists. */
@@ -84,6 +95,7 @@ data class SidebarActions(
     val onSelectFeed: (FeedTab) -> Unit = {},
     val onSelectLibraryTab: (LibraryTab) -> Unit = {},
     val onSelectTopic: (topicId: String) -> Unit = {},
+    val onEditTopics: () -> Unit = {},
 )
 
 /**
@@ -98,6 +110,8 @@ fun AppSidebar(
     counts: SidebarCounts,
     actions: SidebarActions,
     modifier: Modifier = Modifier,
+    /** The user's topics; null while they are being read. */
+    topics: List<FeedTopic>? = FeedTopic.Defaults,
 ) {
     Row(modifier.width(SidebarWidth).fillMaxHeight().testTag("sidebar")) {
         Column(
@@ -118,7 +132,7 @@ fun AppSidebar(
             Destinations(items, selection, actions)
             FeedsSection(selection, actions)
             LibrarySection(selection, counts, actions)
-            TopicsSection(selection, actions)
+            TopicsSection(topics, selection, actions)
             Spacer(Modifier.size(8.dp))
         }
         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -170,19 +184,60 @@ private fun LibrarySection(
 
 @Composable
 private fun TopicsSection(
+    topics: List<FeedTopic>?,
     selection: SidebarSelection,
     actions: SidebarActions,
 ) {
-    Section(stringResource(Res.string.sidebar_topics)) {
-        Topic.entries.forEach { topic ->
+    val edit: (@Composable () -> Unit)? =
+        if (topics != null) {
+            { EditTopicsLink(actions.onEditTopics) }
+        } else {
+            null
+        }
+    Section(stringResource(Res.string.sidebar_topics), trailing = edit) {
+        SidebarRow(
+            label = stringResource(Topic.ALL.labelRes),
+            selected = selection.topicId == Topic.ALL.id,
+            onClick = { actions.onSelectTopic(Topic.ALL.id) },
+            modifier = Modifier.testTag("${selection.topicTagPrefix}-topic-all"),
+        )
+        topics.orEmpty().filter { it.visible }.forEach { topic ->
             SidebarRow(
-                label = stringResource(topic.labelRes),
+                label = topic.rowLabel(),
                 selected = selection.topicId == topic.id,
                 onClick = { actions.onSelectTopic(topic.id) },
-                modifier = Modifier.testTag("${selection.topicTagPrefix}-topic-${topic.name.lowercase()}"),
-                dot = topic.takeIf { it != Topic.ALL },
+                modifier = Modifier.testTag("${selection.topicTagPrefix}-topic-${topic.testName}"),
+                dot = MaterialTheme.colorScheme.topicColor(topic),
             )
         }
+    }
+}
+
+/** "Edit" beside the "Topics" heading. Its touch target is taller than the heading and takes no room there. */
+@Composable
+private fun EditTopicsLink(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, 0) { placeable.place(0, -placeable.height / 2) }
+            }.size(width = EditWidth, height = RowHeight)
+            .clip(RowShape)
+            .clickable(
+                onClickLabel = stringResource(Res.string.topics_edit_label),
+                role = Role.Button,
+                onClick = onClick,
+            ).testTag("sidebar-topics-edit"),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Text(
+            text = stringResource(Res.string.topics_edit),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            // Level with the heading's text, which has more padding above than below.
+            // Its end is level with the counts of the rows.
+            modifier = Modifier.offset(y = 3.dp).padding(end = 4.dp),
+        )
     }
 }
 
@@ -208,10 +263,15 @@ private fun Destinations(
 @Composable
 private fun Section(
     title: String,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Column(Modifier.padding(top = 12.dp).selectableGroup()) {
-        Box(Modifier.padding(horizontal = 8.dp)) { SectionLabel(title) }
+        // Above the first row, which the trailing link's touch target overlaps.
+        Box(Modifier.fillMaxWidth().zIndex(1f).padding(horizontal = 8.dp)) {
+            SectionLabel(title)
+            if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
+        }
         content()
     }
 }
@@ -223,7 +283,7 @@ private fun SidebarRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: DrawableResource? = null,
-    dot: Topic? = null,
+    dot: Color? = null,
     count: Int? = null,
     role: Role = Role.RadioButton,
     emphasised: Boolean = false,
@@ -258,7 +318,7 @@ private fun SidebarRow(
 
             dot != null -> {
                 Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                    Spacer(Modifier.size(8.dp).background(colors.topicColor(dot), CircleShape))
+                    Spacer(Modifier.size(8.dp).background(dot, CircleShape))
                 }
             }
 

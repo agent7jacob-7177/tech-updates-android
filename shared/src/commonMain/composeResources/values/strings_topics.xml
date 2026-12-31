@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The chip at the end of the topics and the link beside the sidebar's "Topics" heading -->
+    <string name="topics_edit">Edit</string>
+    <!-- What a screen reader says the "Edit" does -->
+    <string name="topics_edit_label">Edit topics</string>
+</resources>

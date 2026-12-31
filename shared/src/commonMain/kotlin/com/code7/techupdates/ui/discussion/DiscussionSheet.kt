@@ -106,7 +106,7 @@ private fun SheetHeader(
                     )
                 }
             } else {
-                val card = remember(story) { story.toCard(saved = false) }
+                val card = remember(story, state.topics) { story.toCard(saved = false, topics = state.topics) }
                 val age = story.createdAtEpochSec.takeIf { it > 0 }?.let { timeAgo(it, state.nowEpochSec) }
                 val title = story.title.ifEmpty { stringResource(Res.string.reader_untitled) }
                 Row(

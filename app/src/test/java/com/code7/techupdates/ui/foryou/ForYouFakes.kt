@@ -17,9 +17,19 @@ class FakeCandidates(
     val requests = mutableListOf<SearchRequest>()
     var failing: (SearchRequest) -> Boolean = { false }
 
+    /** What a search answers, by default [stories] for each. */
+    var answer: (SearchRequest) -> List<Story> = { stories }
+
     override suspend fun candidates(request: SearchRequest): Result<List<Story>> {
         requests += request
-        return if (failing(request)) Result.failure(IllegalStateException("offline")) else Result.success(stories)
+        return if (failing(
+                request,
+            )
+        ) {
+            Result.failure(IllegalStateException("offline"))
+        } else {
+            Result.success(answer(request))
+        }
     }
 }
 

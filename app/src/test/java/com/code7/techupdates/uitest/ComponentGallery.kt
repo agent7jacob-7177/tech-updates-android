@@ -16,6 +16,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.code7.techupdates.domain.Density
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Topic
 import com.code7.techupdates.resources.Res
 import com.code7.techupdates.resources.feed_tab_for_you
@@ -47,7 +48,7 @@ fun ComponentGallery() {
     val hardware =
         second.copy(
             story = second.story.copy(title = "Nvdriver is a clean-room, open-source Rust driver for Nvidia GPUs"),
-            topic = Topic.HARDWARE,
+            topic = FeedTopic.builtIn(Topic.HARDWARE, visible = true),
         )
     Surface(Modifier.fillMaxSize()) {
         Column {

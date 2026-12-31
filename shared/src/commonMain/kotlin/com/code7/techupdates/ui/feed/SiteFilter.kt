@@ -66,7 +66,13 @@ internal fun FeedFilters(
             null
         }
     if (!expanded) {
-        TopicChips(state.topicId, actions.onSelectTopic, leading = siteFilter)
+        TopicChips(
+            state.topicId,
+            actions.onSelectTopic,
+            topics = state.topics,
+            onEdit = actions.onEditTopics,
+            leading = siteFilter,
+        )
     } else if (siteFilter != null) {
         Box(Modifier.padding(horizontal = 16.dp)) { siteFilter() }
     }

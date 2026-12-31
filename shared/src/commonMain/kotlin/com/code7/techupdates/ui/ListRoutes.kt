@@ -35,6 +35,7 @@ internal fun NavGraphBuilder.listRoutes(
                 onReadFromReaderShown = shell.readShown,
                 panel = handle,
                 onOpenSources = { navController.navigate(Routes.SOURCES) { launchSingleTop = true } },
+                onEditTopics = navController::openTopics,
             )
         }
     }
@@ -50,6 +51,7 @@ internal fun NavGraphBuilder.listRoutes(
                 readFromReader = shell.readFromReader,
                 onReadFromReaderShown = shell.readShown,
                 panel = handle,
+                onEditTopics = navController::openTopics,
             )
         }
     }

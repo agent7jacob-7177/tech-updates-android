@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.comments.CommentsActions
@@ -173,7 +174,7 @@ class ScreenshotTest {
                     null,
                 ),
             domain = "cdn77.com",
-            topic = com.code7.techupdates.domain.Topic.PROGRAMMING,
+            topic = FeedTopic.builtIn(com.code7.techupdates.domain.Topic.PROGRAMMING, visible = true),
             excerpt = "",
             isSaved = true,
         )
@@ -192,7 +193,7 @@ class ScreenshotTest {
                     null,
                 ),
             domain = "rtfeldman.com",
-            topic = com.code7.techupdates.domain.Topic.PROGRAMMING,
+            topic = FeedTopic.builtIn(com.code7.techupdates.domain.Topic.PROGRAMMING, visible = true),
             excerpt = "",
             isSaved = true,
         )
@@ -211,7 +212,7 @@ class ScreenshotTest {
                     null,
                 ),
             domain = "github.com",
-            topic = com.code7.techupdates.domain.Topic.HARDWARE,
+            topic = FeedTopic.builtIn(com.code7.techupdates.domain.Topic.HARDWARE, visible = true),
             excerpt = "",
             isSaved = true,
         )
@@ -230,7 +231,7 @@ class ScreenshotTest {
                     null,
                 ),
             domain = "newsletter.maartengrootendorst.com",
-            topic = com.code7.techupdates.domain.Topic.AI,
+            topic = FeedTopic.builtIn(com.code7.techupdates.domain.Topic.AI, visible = true),
             excerpt = "",
             isSaved = true,
         )

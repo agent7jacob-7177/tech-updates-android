@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.Story
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.domain.Topic
@@ -56,7 +57,7 @@ class SwipeScreenshotTest {
     private fun Story.card(
         topic: Topic,
         saved: Boolean = false,
-    ) = toCard(saved).copy(topic = topic)
+    ) = toCard(saved).copy(topic = FeedTopic.builtIn(topic, visible = true))
 
     private fun hoursAgo(hours: Int) = PreviewData.NOW - hours * HOUR
 
