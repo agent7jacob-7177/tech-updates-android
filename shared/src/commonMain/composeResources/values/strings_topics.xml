@@ -47,6 +47,8 @@
         <item quantity="other">%1$d stories this week from your sites</item>
     </plurals>
     <string name="topics_preview_sites_more">%1$d+ stories this week from your sites</string>
+    <!-- None in the first page of hits, but there are more hits that were not checked -->
+    <string name="topics_preview_none_yet">No match in the first stories checked. There may be more.</string>
     <string name="topics_preview_popular">Most popular</string>
     <string name="topics_preview_newest">Newest</string>
     <string name="topics_preview_points">▲ %1$d</string>

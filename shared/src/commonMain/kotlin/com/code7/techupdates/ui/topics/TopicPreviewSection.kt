@@ -31,6 +31,7 @@ import com.code7.techupdates.resources.topics_preview_failed
 import com.code7.techupdates.resources.topics_preview_little_text
 import com.code7.techupdates.resources.topics_preview_little_title
 import com.code7.techupdates.resources.topics_preview_newest
+import com.code7.techupdates.resources.topics_preview_none_yet
 import com.code7.techupdates.resources.topics_preview_points
 import com.code7.techupdates.resources.topics_preview_popular
 import com.code7.techupdates.resources.topics_preview_sites
@@ -82,6 +83,11 @@ private fun Answer(answer: TopicCheck.Answered) {
         Note(stringResource(Res.string.topics_preview_failed))
         return
     }
+    if (found.more && found.count == 0) {
+        // "0+" would say nothing.
+        Note(stringResource(Res.string.topics_preview_none_yet))
+        return
+    }
     CountOfStories(found, answer.isLittle)
     if (found.top.isNotEmpty()) TopStories(found)
     if (answer.isLittle) LittleWarning()
@@ -92,8 +98,6 @@ private fun CountOfStories(
     found: TopicPreviewResult.Found,
     little: Boolean,
 ) {
-    // "0+" says nothing: none on the page that was asked, but there are more hits.
-    if (found.more && found.count == 0) return
     val colors = MaterialTheme.colorScheme
     val text =
         if (found.more) {

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.code7.techupdates.data.DefaultTopicPreview
 import com.code7.techupdates.data.TopicPreview
 import com.code7.techupdates.data.TopicPreviewResult
+import com.code7.techupdates.data.TopicSaveResult
 import com.code7.techupdates.data.TopicSettings
 import com.code7.techupdates.data.remote.HnApi
 import com.code7.techupdates.domain.FeedTopic
@@ -25,6 +26,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditTopicViewModelTest {
@@ -273,6 +275,60 @@ class EditTopicViewModelTest {
             assertEquals(SaveError.LIMIT_REACHED, vm.state.saveError)
             assertNull(vm.state.done)
             assertEquals(false, vm.state.saving)
+        }
+
+    @Test
+    fun aSaveThatCannotBeWritten_isSaid_andCanBeTriedAgain() =
+        runTest {
+            var broken = true
+            val store = topics
+            val flaky =
+                object : TopicSettings by store {
+                    override suspend fun add(
+                        name: String,
+                        keywords: List<String>,
+                    ): TopicSaveResult = if (broken) throw IOException("disk full") else store.add(name, keywords)
+                }
+            val vm = viewModel(settings = flaky)
+            vm.type("Linux", "linux")
+            vm.save()
+            advanceUntilIdle()
+            assertEquals(SaveError.INVALID, vm.state.saveError)
+            assertEquals(false, vm.state.saving)
+
+            broken = false
+            vm.save()
+            advanceUntilIdle()
+            assertEquals(own().single().id, vm.state.done?.addedId)
+        }
+
+    @Test
+    fun whileSaving_theFormDoesNotChange() =
+        runTest {
+            val vm = viewModel()
+            vm.type("Linux", "linux")
+            vm.save()
+            vm.type("Boats", "boat")
+            vm.removeKeyword("linux")
+            assertEquals("Linux" to listOf("linux"), vm.state.name to vm.state.keywords)
+            assertEquals("", vm.state.input)
+
+            advanceUntilIdle()
+            assertEquals(listOf("Linux"), own().map { it.name })
+        }
+
+    @Test
+    fun aHugePaste_keepsTheSavedStateSmall_andIsStillTooMuch() =
+        runTest {
+            val saved = SavedStateHandle()
+            val vm = viewModel(saved)
+            repeat(50) { round -> vm.type("n".repeat(100_000), List(20_000) { "w$round-$it" }.joinToString(",")) }
+
+            val name = saved.get<String>("name").orEmpty()
+            val kept = name.length + saved.get<List<String>>("keywords").orEmpty().sumOf { it.length }
+            assertTrue("$kept characters", kept < 40_000)
+            assertEquals(NameError.TOO_LONG, vm.state.nameError)
+            assertEquals(KeywordError.TOO_MANY, vm.state.keywordError)
         }
 
     @Test

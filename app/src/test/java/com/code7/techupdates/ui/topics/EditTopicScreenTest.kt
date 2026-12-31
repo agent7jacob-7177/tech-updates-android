@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
@@ -20,6 +21,7 @@ import com.code7.techupdates.resources.topics_add_anyway
 import com.code7.techupdates.resources.topics_add_named
 import com.code7.techupdates.resources.topics_add_unnamed
 import com.code7.techupdates.resources.topics_error_name_taken
+import com.code7.techupdates.resources.topics_preview_none_yet
 import com.code7.techupdates.ui.theme.Code7Theme
 import com.code7.techupdates.uitest.DeterministicUiRule
 import com.code7.techupdates.uitest.UiTestDevice
@@ -173,6 +175,23 @@ class EditTopicScreenTest {
 
         compose.onNodeWithTag("topic-preview-little").assertExists()
         button.assertTextEquals(string(Res.string.topics_add_anyway))
+    }
+
+    @Test
+    fun moreHitsThanWereChecked_areSaidAsAtLeast_andNoneYetAsSuch() {
+        preview.result = found(57, more = true)
+        show()
+        type("linux")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        compose.waitForIdle()
+        compose.onNodeWithText("57+ stories this week on Hacker News").assertExists()
+
+        preview.result = found(0, more = true)
+        type("x")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        compose.waitForIdle()
+        compose.onNodeWithTag("topic-preview-count").assertDoesNotExist()
+        compose.onNodeWithTag("topic-preview-note").assertTextEquals(string(Res.string.topics_preview_none_yet))
     }
 
     @Test

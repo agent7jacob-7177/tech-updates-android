@@ -14,6 +14,7 @@ import com.code7.techupdates.domain.KeywordMatch
 import com.code7.techupdates.domain.TopicLimits
 import com.code7.techupdates.domain.cleanKeywords
 import com.code7.techupdates.ui.Routes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -56,20 +57,22 @@ class EditTopicViewModel(
         viewModelScope.launch { check() }
     }
 
-    fun onNameChange(name: String) = edit { it.copy(name = name) }
+    fun onNameChange(name: String) = edit { it.copy(name = name.take(LONGEST_NAME_KEPT)) }
 
     /** A comma (or a new line, from a paste) ends a keyword. */
-    fun onInputChange(text: String) =
+    fun onInputChange(text: String) {
+        val kept = text.take(LONGEST_INPUT_KEPT)
         edit {
-            if (',' !in text && '\n' !in text) {
-                it.copy(input = text)
+            if (',' !in kept && '\n' !in kept) {
+                it.copy(input = kept)
             } else {
-                it.copy(keywords = cleanKeywords(it.keywords + text.split(',', '\n')), input = "")
+                it.copy(keywords = cleanKeywords(it.keywords + kept.split(',', '\n')).take(MOST_CHIPS), input = "")
             }
         }
+    }
 
     fun commitInput() {
-        if (state.value.input.isNotEmpty()) edit { it.copy(keywords = it.allKeywords(), input = "") }
+        if (state.value.input.isNotEmpty()) edit { it.copy(keywords = it.allKeywords().take(MOST_CHIPS), input = "") }
     }
 
     fun removeKeyword(keyword: String) = edit { it.copy(keywords = it.keywords - keyword) }
@@ -90,7 +93,16 @@ class EditTopicViewModel(
         keywords: List<String>,
     ) {
         val result =
-            if (editedId == null) settings.add(name, keywords) else settings.update(editedId, name, keywords)
+            try {
+                if (editedId == null) settings.add(name, keywords) else settings.update(editedId, name, keywords)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+            ) {
+                // Not written, for example on a full disk: the text stays, to try again.
+                TopicSaveResult.INVALID
+            }
         when (result) {
             TopicSaveResult.SAVED -> {
                 val done = EditTopicDone(if (editedId == null) idOf(name) else null)
@@ -159,8 +171,12 @@ class EditTopicViewModel(
         return validated(draft)
     }
 
-    /** A change by the user: kept in [savedState], and it takes back what the last save was told. */
+    /**
+     * A change by the user: kept in [savedState], and it takes back what the last save was told. During a save nothing
+     * changes, because what is being saved would not have it.
+     */
     private fun edit(change: (EditTopicUiState) -> EditTopicUiState) {
+        if (state.value.saving) return
         state.update { validated(change(it).copy(saveError = null)) }
         val now = state.value
         if (now.isLoading) return
@@ -195,6 +211,12 @@ class EditTopicViewModel(
 
     companion object {
         const val PREVIEW_DEBOUNCE_MS = 600L
+
+        /** Far over the limits, which are said and not cut, but a pasted page must not fill the saved state. */
+        private const val LONGEST_NAME_KEPT = 200
+        private const val LONGEST_INPUT_KEPT = 1_000
+        private const val MOST_CHIPS = 30
+
         private const val KEY_DRAFT = "draft"
         private const val KEY_NAME = "name"
         private const val KEY_KEYWORDS = "keywords"
