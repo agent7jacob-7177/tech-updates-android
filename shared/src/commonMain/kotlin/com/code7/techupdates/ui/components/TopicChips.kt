@@ -88,6 +88,15 @@ fun TopicChips(
     val listState = rememberLazyListState()
     // The "Sites" chip comes once the sources are read, after the first frame.
     StayAtStart(listState, leading != null)
+    val shown = topics.orEmpty().filter { it.visible }
+    // -1 for "All", which is just before them.
+    val place = shown.indexOfFirst { it.id == selectedId }
+    KeepChosenInSight(
+        listState,
+        choice = if (topics == null) null else "$selectedId $place",
+        index = place + if (leading == null) 1 else 2,
+        margin = FadeWidth,
+    )
     val feedback = LocalTouchFeedback.current
     ChipRow(listState) {
         if (leading != null) item(key = "leading") { leading() }
@@ -102,7 +111,7 @@ fun TopicChips(
                 modifier = Modifier.testTag("$testPrefix-topic-all"),
             )
         }
-        items(topics.orEmpty().filter { it.visible }, key = { it.id }) { topic ->
+        items(shown, key = { it.id }) { topic ->
             Chip(
                 label = topic.tagLabel(),
                 isSelected = topic.id == selectedId,
