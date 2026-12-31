@@ -56,3 +56,23 @@ internal val DownIcon =
         lineToRelative(6f, 6f)
         lineToRelative(6f, -6f)
     }
+
+internal val CloseIcon =
+    stroked("Close") {
+        moveTo(6f, 6f)
+        lineToRelative(12f, 12f)
+        moveTo(18f, 6f)
+        lineTo(6f, 18f)
+    }
+
+/** An exclamation mark in a circle. */
+internal val WarningIcon =
+    stroked("Warning") {
+        moveTo(12f, 3f)
+        arcToRelative(9f, 9f, 0f, true, true, 0f, 18f)
+        arcToRelative(9f, 9f, 0f, true, true, 0f, -18f)
+        moveTo(12f, 8f)
+        verticalLineToRelative(5f)
+        moveTo(12f, 16f)
+        verticalLineToRelative(0.01f)
+    }
