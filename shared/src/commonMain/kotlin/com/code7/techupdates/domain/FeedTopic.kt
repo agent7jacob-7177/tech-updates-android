@@ -11,7 +11,7 @@ data class FeedTopic(
     val name: String?,
     val keywords: List<String>,
     val visible: Boolean,
-    /** For an own topic its place among the own ones in the order they were added (they take turns in two colours). */
+    /** Own topics are numbered as they are added (their colour goes by it); deleting one changes no other. */
     val addedIndex: Int? = null,
 ) {
     /** The name on chips and rows. */

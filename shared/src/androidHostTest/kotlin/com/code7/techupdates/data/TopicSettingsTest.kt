@@ -136,7 +136,10 @@ class TopicSettingsTest {
             settings.delete("AI")
             settings.delete(robots.id)
             assertEquals(builtIn + cars.id, settings.ids())
-            assertEquals(0, settings.own().single().addedIndex)
+            // The colour goes by this number: the topics that stay keep theirs, and the next one takes a new one.
+            assertEquals(1, settings.own().single().addedIndex)
+            settings.add("Boats", listOf("boat"))
+            assertEquals(listOf(1, 2), settings.own().map { it.addedIndex })
         }
 
     @Test

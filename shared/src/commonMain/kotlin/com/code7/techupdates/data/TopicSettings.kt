@@ -122,7 +122,8 @@ class DataStoreTopicSettings(
                 if (id == null) {
                     var fresh = newId()
                     while (topics.any { it.id == fresh }) fresh = newId()
-                    topics + FeedTopic(fresh, null, cleanName, words, visible = true, addedIndex = own.size)
+                    val index = own.maxOfOrNull { it.addedIndex ?: 0 }?.plus(1) ?: 0
+                    topics + FeedTopic(fresh, null, cleanName, words, visible = true, addedIndex = index)
                 } else {
                     topics.map { if (it.id == id) it.copy(name = cleanName, keywords = words) else it }
                 }
@@ -187,7 +188,6 @@ internal object TopicsText {
      */
     fun decode(text: String?): List<FeedTopic> {
         val stored = read(text).distinctBy { it.id }
-        val added = stored.filter { isOwnId(it.id) }.sortedBy { it.added }.map { it.id }
         val known =
             stored.mapNotNull { entry ->
                 val builtIn = Topic.byId(entry.id)?.takeIf { it != Topic.ALL }
@@ -197,7 +197,7 @@ internal object TopicsText {
                     }
 
                     isOwnId(entry.id) && !entry.name.isNullOrBlank() && entry.keywords.isNotEmpty() -> {
-                        FeedTopic(entry.id, null, entry.name, entry.keywords, entry.visible)
+                        FeedTopic(entry.id, null, entry.name, entry.keywords, entry.visible, entry.added)
                     }
 
                     else -> {
@@ -205,9 +205,7 @@ internal object TopicsText {
                     }
                 }
             }
-        val ownIds = added.filter { id -> known.any { it.id == id } }
-        val numbered = known.map { if (it.builtIn == null) it.copy(addedIndex = ownIds.indexOf(it.id)) else it }
-        return numbered + FeedTopic.Defaults.filter { default -> numbered.none { it.id == default.id } }
+        return known + FeedTopic.Defaults.filter { default -> known.none { it.id == default.id } }
     }
 
     fun encode(topics: List<FeedTopic>): String {
