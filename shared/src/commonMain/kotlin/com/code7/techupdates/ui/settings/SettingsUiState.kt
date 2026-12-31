@@ -1,6 +1,7 @@
 package com.code7.techupdates.ui.settings
 
 import com.code7.techupdates.domain.Density
+import com.code7.techupdates.domain.FeedTopic
 import com.code7.techupdates.domain.ThemeMode
 
 /** Settings / About screen. [isLoading] is true until the stored settings have been read. */
@@ -31,6 +32,8 @@ data class SettingsUiState(
     val showingBlocked: Boolean = false,
     /** The sources that are on, by name, in the order of the Sources screen. */
     val sourceNames: List<String> = emptyList(),
+    /** The topics that are shown, in the user's order. */
+    val shownTopics: List<FeedTopic> = FeedTopic.Defaults,
 )
 
 /** One-off events (snackbars). */
@@ -42,6 +45,7 @@ sealed interface SettingsEvent {
 data class SettingsActions(
     val onBack: () -> Unit = {},
     val onOpenSources: () -> Unit = {},
+    val onOpenTopics: () -> Unit = {},
     val onSelectTheme: (ThemeMode) -> Unit = {},
     val onDynamicColorChange: (Boolean) -> Unit = {},
     val onSelectDensity: (Density) -> Unit = {},

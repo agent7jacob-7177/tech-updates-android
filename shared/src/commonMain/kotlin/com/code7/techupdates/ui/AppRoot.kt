@@ -260,8 +260,12 @@ private fun AppNavHost(
             )
         }
         composable(Routes.SETTINGS) {
-            SettingsRoute(onOpenSources = { navController.navigate(Routes.SOURCES) { launchSingleTop = true } })
+            SettingsRoute(
+                onOpenSources = { navController.navigate(Routes.SOURCES) { launchSingleTop = true } },
+                onOpenTopics = navController::openTopics,
+            )
         }
+        topicRoutes(navController)
         composable(Routes.SOURCES) {
             SourcesRoute(
                 onBack = { navController.navigateUpOrNews() },
@@ -272,11 +276,6 @@ private fun AppNavHost(
             AddSourceRoute(onBack = { navController.navigateUpOrNews() })
         }
     }
-}
-
-/** The "Edit" of the chips and the sidebar. Nothing happens while the graph has no Topics screen. */
-internal fun NavHostController.openTopics() {
-    if (graph.findNode(Routes.TOPICS) != null) navigate(Routes.TOPICS) { launchSingleTop = true }
 }
 
 internal fun NavHostController.navigateTopLevel(route: String) =
@@ -334,7 +333,7 @@ private fun NavHostController.closeReader(
 }
 
 /** Deep-linked screens may have nothing below them: fall back to News. */
-private fun NavHostController.navigateUpOrNews() {
+internal fun NavHostController.navigateUpOrNews() {
     if (previousBackStackEntry != null) {
         popBackStack()
     } else {

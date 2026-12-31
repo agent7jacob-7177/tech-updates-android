@@ -1,7 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The chip at the end of the topics and the link beside the sidebar's "Topics" heading -->
+    <!-- The row in Settings and the screens' titles (docs/TOPICS_PLAN.md, mockups 2, 3 and 6) -->
+    <string name="topics_title">Topics</string>
+    <!-- Between the names under the Settings row -->
+    <string name="topics_names_separator">, </string>
+    <!-- Under the Settings row: %1$s are the first four names, %2$d how many more are shown -->
+    <string name="topics_names_more">%1$s and %2$d more</string>
+    <string name="topics_none_shown">No topics shown</string>
+    <string name="topics_section_yours">Your topics</string>
+    <string name="topics_reset">Reset</string>
+    <string name="topics_reset_title">Reset topics?</string>
+    <string name="topics_reset_message">All topics are shown again, hidden ones too: the built-in ones in their first order, then your own.</string>
+    <string name="topics_add">Add a topic</string>
+    <!-- Under "Add a topic" when it is off; %1$d is the limit -->
+    <string name="topics_limit">You can have %1$d topics of your own. Delete one to add another.</string>
+    <string name="topics_edit_title">Edit topic</string>
+    <!-- TalkBack: name of the menu button; %1$s is the topic -->
+    <string name="topics_options">Options for %1$s</string>
+    <!-- In the menu, on the chip at the end of the topics and beside the sidebar's "Topics" heading -->
     <string name="topics_edit">Edit</string>
-    <!-- What a screen reader says the "Edit" does -->
+    <!-- What a screen reader says the chip and the sidebar's "Edit" do -->
     <string name="topics_edit_label">Edit topics</string>
+    <string name="topics_move_up">Move up</string>
+    <string name="topics_move_down">Move down</string>
+    <string name="topics_delete">Delete</string>
+    <!-- %1$s is the topic -->
+    <string name="topics_delete_title">Delete %1$s?</string>
+    <string name="topics_delete_message">Its chip and its keywords are removed. Saved stories stay in your Library.</string>
+    <string name="topics_cancel">Cancel</string>
 </resources>
