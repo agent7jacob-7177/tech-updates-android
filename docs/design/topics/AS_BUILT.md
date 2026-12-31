@@ -10,11 +10,11 @@ Checked at 57c5338. Mockups: `main.html`, rendered at 2x and measured in the bro
 | 2 · Row 38 dp and its padding | At least 60 dp, the handle and the menu 48 dp to touch | Different on purpose: touch size |
 | 3 · Menu: Edit, Move up, Move down, Delete in red; the impossible move is disabled | The same, below the menu button | Same |
 | 4 · Add a topic: name, keywords, hint, count in green, "Most popular", "Add Linux" | The same order and wording. Field radius 12 dp instead of 11, button 52 dp high instead of 48 | Same |
-| 4 · Name and Keywords have the same faint border | Name had a brighter one | Gap, fixed with this page |
+| 4 · Name and Keywords have the same faint border | Both have the clearer one that Name had; Keywords was fainter until this page | Gap, fixed. Clearer on purpose: with the drawn one an empty field is hard to find (contrast 1.2:1 in light, 1.3:1 in dark, instead of 3.5:1 and 4.6:1) |
 | 5 · Little found: count in orange, note, "Add anyway" | The same | Same |
 | 6 · Settings: "Topics" under "Sources" with the first four and "and N more" | The same | Same |
 | 7 · Sidebar: "Edit" beside "Topics", a new topic's row is chosen | The same, and the row scrolls into view | Same |
 
 The back arrow, the switches and the button's text are the app's own, as on the Sources screen, and differ from the drawings a little.
 
-Looked wrong but is not: the cut "Machine Lear..." in the sidebar on the test tablet. Its text was about twice the normal size; at the normal size the name fits.
+Looked wrong but is not: the cut "Machine Lear..." in the sidebar on the test tablet. Its text size was still set to 2.0 from an earlier check; at the normal size the name fits.
