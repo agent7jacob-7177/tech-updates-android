@@ -108,3 +108,8 @@ tags:
     id: "library-tab-later"
 - assertVisible:
     id: "later-item-0"
+# Undo took the read mark back: nothing was finished here, so "Read" is empty.
+- tapOn:
+    id: "library-tab-read"
+- waitForAnimationToEnd
+- assertVisible: "No reading history"
