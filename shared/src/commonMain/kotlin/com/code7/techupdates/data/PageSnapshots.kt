@@ -41,7 +41,8 @@ interface PageSnapshots {
 
 /**
  * [PageSnapshots] as one small JSON file per feed and topic in [dir]. Only the first page of a feed
- * without a search is kept (what the feed shows when it opens). File errors count as "nothing saved".
+ * without a search is kept (what the feed shows when it opens). A page of an own topic also belongs to its keywords:
+ * after they changed it counts as not saved. File errors count as "nothing saved".
  */
 class FilePageSnapshots(
     private val dir: Path,
@@ -56,7 +57,10 @@ class FilePageSnapshots(
                         file,
                     )
                 ) {
-                    json.decodeFromString<PageSnapshotDto>(file.readText()).toPage()
+                    json
+                        .decodeFromString<PageSnapshotDto>(file.readText())
+                        .takeIf { it.keywords == query.keywords() }
+                        ?.toPage()
                 } else {
                     null
                 }
@@ -79,7 +83,7 @@ class FilePageSnapshots(
             try {
                 SystemFileSystem.createDirectories(dir)
                 val tmp = Path(dir, "${file.name}.tmp")
-                tmp.writeText(json.encodeToString(PageSnapshotDto.serializer(), page.toDto()))
+                tmp.writeText(json.encodeToString(PageSnapshotDto.serializer(), page.toDto(query.keywords())))
                 try {
                     SystemFileSystem.atomicMove(tmp, file)
                 } catch (e: IOException) {
@@ -98,6 +102,8 @@ class FilePageSnapshots(
         return Path(dir, "${query.feed.name.lowercase()}_$topic.json")
     }
 
+    private fun FeedQuery.keywords(): List<String> = ownTopic?.keywords.orEmpty()
+
     private fun Path.readText(): String = SystemFileSystem.source(this).buffered().use { it.readString() }
 
     private fun Path.writeText(text: String) = SystemFileSystem.sink(this).buffered().use { it.writeString(text) }
@@ -112,6 +118,10 @@ private data class PageSnapshotDto(
     val stories: List<StorySnapshotDto>,
     val nbPages: Int,
     val fetchedAtEpochSec: Long,
+    /** Only for an own topic: the keywords the page was asked with. */
+    val keywords: List<String> = emptyList(),
+    /** Above 0 when the first pages had nothing that matched. */
+    val page: Int = 0,
 )
 
 @Serializable
@@ -127,7 +137,7 @@ private data class StorySnapshotDto(
     val sourceId: String = Source.HN_ID,
 )
 
-private fun Page.toDto() =
+private fun Page.toDto(keywords: List<String>) =
     PageSnapshotDto(
         stories =
             stories.map {
@@ -145,6 +155,8 @@ private fun Page.toDto() =
             },
         nbPages = nbPages,
         fetchedAtEpochSec = fetchedAtEpochSec,
+        keywords = keywords,
+        page = page,
     )
 
 private fun PageSnapshotDto.toPage() =
@@ -163,7 +175,7 @@ private fun PageSnapshotDto.toPage() =
                     it.sourceId,
                 )
             },
-        page = 0,
+        page = page,
         nbPages = nbPages,
         fetchedAtEpochSec = fetchedAtEpochSec,
     )

@@ -1,6 +1,7 @@
 package com.code7.techupdates.data
 
 import com.code7.techupdates.data.remote.HnApi
+import com.code7.techupdates.data.remote.SearchResult
 import com.code7.techupdates.data.remote.toComment
 import com.code7.techupdates.data.remote.toStory
 import com.code7.techupdates.domain.Comment
@@ -102,6 +103,9 @@ class StoryRepository(
      * [forceRefresh]. If the network fails, a previously cached page is returned instead (the web
      * app's offline fallback): from memory, else the copy saved on the device ([snapshots]), else the
      * failure.
+     *
+     * The results of an own topic are matched here. A page with nothing left asks the next one, up to
+     * [MAX_PAGES_PER_LOAD]; [Page.page] is then the last one asked, so the next load goes on after it.
      */
     override suspend fun feed(
         query: FeedQuery,
@@ -118,7 +122,7 @@ class StoryRepository(
             }
         return known?.let { Result.success(it) } ?: try {
             val now = nowEpochSec()
-            val result = api.search(query.buildRequest(now))
+            val result = search(query, now)
             val stories = if (query.sortsByPoints) result.stories.sortedByDescending { it.points } else result.stories
             val page = Page(stories, result.page, result.nbPages, now)
             mutex.withLock { cache[query] = page }
@@ -132,6 +136,24 @@ class StoryRepository(
         ) {
             val saved = cached ?: snapshots.load(query)?.also { it.stories.forEach(::remember) }
             if (saved != null) Result.success(saved.copy(fromCache = true, offline = true)) else Result.failure(e)
+        }
+    }
+
+    private suspend fun search(
+        query: FeedQuery,
+        now: Long,
+    ): SearchResult {
+        val topic = query.ownTopic ?: return api.search(query.buildRequest(now))
+        var page = query.page
+        var asked = 0
+        while (true) {
+            val result = api.search(query.copy(page = page).buildRequest(now))
+            asked++
+            val matching = result.stories.filter { topic.matches(it.title) }
+            if (matching.isNotEmpty() || asked == MAX_PAGES_PER_LOAD || result.page + 1 >= result.nbPages) {
+                return result.copy(stories = matching)
+            }
+            page = result.page + 1
         }
     }
 
@@ -183,5 +205,6 @@ class StoryRepository(
 
     private companion object {
         const val MILLIS_PER_SECOND = 1000L
+        const val MAX_PAGES_PER_LOAD = 3
     }
 }

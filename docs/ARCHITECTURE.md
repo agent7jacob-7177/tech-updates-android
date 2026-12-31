@@ -649,3 +649,19 @@ instrumentation argument `storeScreenshots=true`, from `scripts/store-screenshot
 - Acceptance command before every commit (must pass):
   `./gradlew assembleDebug lintDebug :shared:lintAndroidMain ktlintCheck detekt testDebugUnitTest :shared:testAndroidHostTest koverVerifyDebug verifyRoborazziDebug compileDebugAndroidTestKotlin`
 - Commit messages: Conventional Commits with issue number, e.g. `feat: feed screen (#11)`.
+
+## Topics
+
+The contract is [TOPICS_PLAN.md](TOPICS_PLAN.md). Storage and rules are in `shared/`; the screens come on top of them.
+
+- `domain/FeedTopic.kt`: a built-in topic (its `Topic` matcher) or an own one (keywords). `tagTopic` is the tag of a
+  headline: the first shown topic in the user's order that matches. `domain/KeywordMatch.kt` matches own keywords.
+- `data/TopicSettings.kt`: order, visibility and own topics as one JSON text in the settings DataStore, on
+  `AppContainer.topicSettings`. Hiding or deleting the selected topic also forgets the selection
+  (`SettingsStore.selectedTopic` answers "" for an id that is not shown).
+- `FeedQuery.ownTopic` builds the request for an own topic. `StoryRepository` keeps only matching headlines and asks
+  up to 3 pages for a load that would be empty; a load can still come out empty while `page + 1 < nbPages`.
+  `PageSnapshots` does not return a page saved with other keywords.
+- `data/TopicPreview.kt`: what keywords would bring this week (`AppContainer.topicPreview`).
+- `recommender/` keeps the fixed `Topic` list: learning does not change.
+

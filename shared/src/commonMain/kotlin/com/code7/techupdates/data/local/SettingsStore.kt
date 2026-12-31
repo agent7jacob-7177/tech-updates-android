@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.code7.techupdates.data.TopicsText
 import com.code7.techupdates.domain.Density
 import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.domain.Topic
@@ -114,11 +115,13 @@ class SettingsStore(
             .map { prefs -> prefs[KEY_FEED]?.takeIf { it in FEEDS } ?: DEFAULT_FEED }
             .distinctUntilChanged()
 
-    /** Selected [Topic.id]; unknown values fall back to "" (All). */
+    /** Selected topic id, built-in or own; "" (All) when it is unknown, hidden or deleted. */
     override val selectedTopic: Flow<String> =
         dataStore.data
-            .map { prefs -> prefs[KEY_TOPIC]?.takeIf { Topic.byId(it) != null } ?: "" }
-            .distinctUntilChanged()
+            .map { prefs ->
+                val topics = TopicsText.decode(prefs[TopicsText.KEY])
+                prefs[KEY_TOPIC]?.takeIf { id -> topics.any { it.id == id && it.visible } } ?: ""
+            }.distinctUntilChanged()
 
     override suspend fun setSelectedFeed(feed: String) {
         require(feed in FEEDS) { "Unknown feed: $feed" }
@@ -126,7 +129,7 @@ class SettingsStore(
     }
 
     override suspend fun setSelectedTopic(topicId: String) {
-        require(Topic.byId(topicId) != null) { "Unknown topic: $topicId" }
+        require(Topic.byId(topicId) != null || TopicsText.isOwnId(topicId)) { "Unknown topic: $topicId" }
         dataStore.edit { it[KEY_TOPIC] = topicId }
     }
 
@@ -233,7 +236,7 @@ class SettingsStore(
         val FEEDS = listOf("top", "new", "week", "foryou", "later", "read", "sites")
 
         private val KEY_FEED = stringPreferencesKey("feed")
-        private val KEY_TOPIC = stringPreferencesKey("topic")
+        private val KEY_TOPIC = TopicsText.SELECTED_KEY
         private val KEY_THEME = stringPreferencesKey("theme")
         private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         private val KEY_DENSITY = stringPreferencesKey("density")
