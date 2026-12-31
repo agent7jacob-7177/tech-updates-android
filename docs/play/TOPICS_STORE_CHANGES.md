@@ -2,16 +2,16 @@
 
 Status: **draft, written 2026-12-31. Nobody has entered any of it in a console, and no live file text is changed.** Rules: `docs/TOPICS_PLAN.md`.
 
-These are additions to the proposed texts in `SOURCES_STORE_CHANGES.md` (section numbers below are that file's). Use them only for a release that has the Topics screens; they were written from the plan before those screens were on `sources`.
+These are additions to the proposed texts in `SOURCES_STORE_CHANGES.md` (section numbers below are that file's). Use them only for a release that has the Topics screens. Checked against the code of those screens on `sources` (PR 202, 203, 204, 206) on 2026-12-31, not yet on a device.
 
 ## Privacy policy (section 1)
 
-"The words of the topic you select" covers a saved own topic once you choose it, also in For you. It does **not** cover the check while adding one: its keywords go to Algolia after a pause in typing, also if you then do not save (`data/TopicPreview.kt`; while Hacker News is off they are only compared on the device). The on-device list does not name own topics either. Smallest wording:
+"The words of the topic you select" covers a saved own topic once you choose it, also in For you. It does **not** cover the check while adding one: its keywords, with the word still being typed, go to Algolia after a pause in typing (0.6 s), also if you then do not save; opening a topic to edit it checks its keywords too (`data/TopicPreview.kt`; while Hacker News is off they are only compared on the device). The on-device list does not name own topics either. Smallest wording:
 
 Table "What the app sends, and to whom", Algolia row, after "plus the words of the topic you select,":
 
 ```text
-the keywords of a topic while you add or edit it (also if you do not save it),
+the keywords you type while you add or edit a topic (also unfinished ones, and if you do not save it),
 ```
 
 "What stays on your device", after "the sites you hid,":
@@ -30,6 +30,12 @@ Full description (Play) and Description (App Store), after the "Browse Top, Late
 - Make the topics yours: show, hide and reorder them, and add your own by naming a few keywords.
 ```
 
+Both descriptions, in the paragraph "There is no sign-in", instead of "your search words go to Algolia":
+
+```text
+your search words and topic keywords go to Algolia
+```
+
 Release notes, both stores, as a new last line:
 
 ```text
@@ -46,12 +52,12 @@ Also new: Settings > Topics shows, hides and reorders topics and adds your own; 
 
 | Text | Count | Limit |
 |---|---|---|
-| Play full description | 3890 | 4000 |
-| App Store description | 3618 | 4000 |
+| Play full description | 3909 | 4000 |
+| App Store description | 3637 | 4000 |
 | Play release notes | 395 | 500 |
 | App Store What's New | 395 | 4000 |
 | App Review notes block | 1793 | 4000 |
 
 ## Not checked
 
-Data safety and App Privacy (sections 2 and 5) are not changed. Keywords go to the same service as search words, which is already declared; this was not re-checked against the console forms.
+Data safety and App Privacy (sections 2 and 5) are not changed. Topic keywords go to the same service for the same purpose as search words, and search history is already declared as collected, so no answer should change. This still has to be compared with the forms in both consoles before the release.
