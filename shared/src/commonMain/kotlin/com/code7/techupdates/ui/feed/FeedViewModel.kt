@@ -253,6 +253,14 @@ class FeedViewModel(
         load(forceRefresh = false, keepContent = false)
     }
 
+    /** Selects a topic that was just added: [selectTopic] ignores it until it has arrived here. */
+    fun selectWhenKnown(topicId: String) {
+        viewModelScope.launch {
+            state.first { it.restored && it.topics?.shown(topicId) != null }
+            selectTopic(topicId)
+        }
+    }
+
     fun onSearchTextChange(text: String) {
         state.update { it.copy(searchText = text) }
         searchInput.value = text

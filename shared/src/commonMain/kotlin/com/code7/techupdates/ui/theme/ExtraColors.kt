@@ -45,6 +45,9 @@ fun ColorScheme.topicColor(topic: FeedTopic): Color {
     return own[(topic.addedIndex ?: 0).mod(own.size)]
 }
 
+/** Text that says something is fine: the second rail, a teal, made readable. */
+val ColorScheme.okText: Color get() = readableOnSurface(commentRail(2))
+
 /**
  * [topicColor] moved toward [ColorScheme.onSurface] until it is readable as small text on
  * [ColorScheme.surface] (most light rails are below 4.5:1 on their own).

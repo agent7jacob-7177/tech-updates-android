@@ -1,7 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The chip at the end of the topics and the link beside the sidebar's "Topics" heading -->
+    <!-- The row in Settings and the screens' titles (docs/TOPICS_PLAN.md, mockups 2, 3 and 6) -->
+    <string name="topics_title">Topics</string>
+    <!-- Between the names under the Settings row -->
+    <string name="topics_names_separator">, </string>
+    <!-- Under the Settings row: %1$s are the first four names, %2$d how many more are shown -->
+    <string name="topics_names_more">%1$s and %2$d more</string>
+    <string name="topics_none_shown">No topics shown</string>
+    <string name="topics_section_yours">Your topics</string>
+    <string name="topics_reset">Reset</string>
+    <string name="topics_reset_title">Reset topics?</string>
+    <string name="topics_reset_message">All topics are shown again, hidden ones too: the built-in ones in their first order, then your own.</string>
+    <string name="topics_add">Add a topic</string>
+    <!-- Under "Add a topic" when it is off; %1$d is the limit -->
+    <string name="topics_limit">You can have %1$d topics of your own. Delete one to add another.</string>
+    <string name="topics_edit_title">Edit topic</string>
+    <!-- TalkBack: name of the menu button; %1$s is the topic -->
+    <string name="topics_options">Options for %1$s</string>
+    <!-- In the menu, on the chip at the end of the topics and beside the sidebar's "Topics" heading -->
     <string name="topics_edit">Edit</string>
-    <!-- What a screen reader says the "Edit" does -->
+    <!-- What a screen reader says the chip and the sidebar's "Edit" do -->
     <string name="topics_edit_label">Edit topics</string>
+    <string name="topics_move_up">Move up</string>
+    <string name="topics_move_down">Move down</string>
+    <string name="topics_delete">Delete</string>
+    <!-- %1$s is the topic -->
+    <string name="topics_delete_title">Delete %1$s?</string>
+    <string name="topics_delete_message">Its chip and its keywords are removed. Saved stories stay in your Library.</string>
+    <string name="topics_cancel">Cancel</string>
+    <!-- "Add / edit a topic" (mockups 4 and 5) -->
+    <string name="topics_name">Name</string>
+    <string name="topics_keywords">Keywords</string>
+    <string name="topics_keywords_hint">Matches headlines with any of these words.</string>
+    <!-- TalkBack, on a keyword chip; %1$s is the keyword -->
+    <string name="topics_remove_keyword">Remove %1$s</string>
+    <string name="topics_preview_checking">Checking…</string>
+    <string name="topics_preview_failed">Couldn't check right now</string>
+    <plurals name="topics_preview_week">
+        <item quantity="one">%1$d story this week on Hacker News</item>
+        <item quantity="other">%1$d stories this week on Hacker News</item>
+    </plurals>
+    <!-- At least this many: there are hits that were not counted -->
+    <string name="topics_preview_week_more">%1$d+ stories this week on Hacker News</string>
+    <plurals name="topics_preview_sites">
+        <item quantity="one">%1$d story this week from your sites</item>
+        <item quantity="other">%1$d stories this week from your sites</item>
+    </plurals>
+    <string name="topics_preview_sites_more">%1$d+ stories this week from your sites</string>
+    <!-- None in the first page of hits, but there are more hits that were not checked -->
+    <string name="topics_preview_none_yet">No match in the first stories checked. There may be more.</string>
+    <string name="topics_preview_popular">Most popular</string>
+    <string name="topics_preview_newest">Newest</string>
+    <string name="topics_preview_points">▲ %1$d</string>
+    <string name="topics_preview_little_title">This topic will often be empty</string>
+    <string name="topics_preview_little_text">Add more keywords to find more, or keep it for the days something turns up.</string>
+    <!-- The button; %1$s is the name -->
+    <string name="topics_add_named">Add %1$s</string>
+    <!-- The button while the name is empty -->
+    <string name="topics_add_unnamed">Add topic</string>
+    <string name="topics_add_anyway">Add anyway</string>
+    <string name="topics_save">Save</string>
+    <string name="topics_save_anyway">Save anyway</string>
+    <string name="topics_error_name_missing">Give the topic a name.</string>
+    <string name="topics_error_name_long">Use at most %1$d characters.</string>
+    <string name="topics_error_name_taken">A topic already uses this name.</string>
+    <string name="topics_error_keywords_missing">Add at least one keyword.</string>
+    <string name="topics_error_keywords_many">Use at most %1$d keywords.</string>
+    <string name="topics_error_keyword_long">A keyword can have at most %1$d characters.</string>
+    <string name="topics_error_keywords_total">All keywords together can have at most %1$d characters.</string>
+    <string name="topics_error_invalid">This topic couldn't be saved.</string>
 </resources>

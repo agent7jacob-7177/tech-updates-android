@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -113,6 +114,14 @@ class ForYouBrowseViewModel(
     fun selectTopic(topicId: String) {
         val known = topicId.isEmpty() || topics.value?.shown(topicId) != null
         if (known) savedState[KEY_TOPIC] = topicId
+    }
+
+    /** Selects a topic that was just added: [selectTopic] ignores it until it has arrived here. */
+    fun selectWhenKnown(topicId: String) {
+        viewModelScope.launch {
+            topics.first { it?.shown(topicId) != null }
+            selectTopic(topicId)
+        }
     }
 
     /** A card stayed on screen: a mild "not interested" signal, unless it is saved. */

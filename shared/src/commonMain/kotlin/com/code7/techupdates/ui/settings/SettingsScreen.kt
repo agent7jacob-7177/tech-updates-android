@@ -110,6 +110,7 @@ private val Density.labelRes: StringResource
 fun SettingsRoute(
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
     onOpenSources: () -> Unit = {},
+    onOpenTopics: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -124,9 +125,10 @@ fun SettingsRoute(
         }
     }
     val actions =
-        remember(viewModel, platform, onOpenSources) {
+        remember(viewModel, platform, onOpenSources, onOpenTopics) {
             SettingsActions(
                 onOpenSources = onOpenSources,
+                onOpenTopics = onOpenTopics,
                 onSelectTheme = viewModel::selectTheme,
                 onDynamicColorChange = viewModel::setDynamicColor,
                 onSelectDensity = viewModel::selectDensity,
@@ -190,7 +192,7 @@ fun SettingsScreen(
                         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + LocalBottomEdge.current),
                 ) {
                     if (!state.isLoading) {
-                        NewsSection(state.sourceNames, actions.onOpenSources)
+                        NewsSection(state, actions)
                         AppearanceSection(state, actions)
                         ImagesSection(state, actions)
                         SoundAndTouchSection(state, actions)

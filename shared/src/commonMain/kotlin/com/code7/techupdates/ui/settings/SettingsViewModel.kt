@@ -8,6 +8,7 @@ import com.code7.techupdates.AppGraph
 import com.code7.techupdates.data.CommentModeration
 import com.code7.techupdates.data.LearnerStore
 import com.code7.techupdates.data.SourceSettings
+import com.code7.techupdates.data.TopicSettings
 import com.code7.techupdates.data.local.AppearanceSettings
 import com.code7.techupdates.data.local.BackgroundFetchSettings
 import com.code7.techupdates.data.local.FeedbackSettings
@@ -43,6 +44,7 @@ class SettingsViewModel(
     private val versionLabel: String,
     sources: SourceSettings,
     private val feedback: FeedbackSettings,
+    topics: TopicSettings,
 ) : ViewModel() {
     private val confirmingReset = MutableStateFlow(false)
     private val showingBlocked = MutableStateFlow(false)
@@ -85,6 +87,8 @@ class SettingsViewModel(
             )
         }.combine(feedback.feedback) { base, touch ->
             base.copy(soundsOn = touch.sounds, vibrationOn = touch.vibration)
+        }.combine(topics.topics) { base, all ->
+            base.copy(shownTopics = all.filter { it.visible })
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -175,6 +179,7 @@ class SettingsViewModel(
                         versionLabel = container.versionLabel,
                         sources = container.sourceSettings,
                         feedback = container.settings,
+                        topics = container.topicSettings,
                     )
                 }
             }

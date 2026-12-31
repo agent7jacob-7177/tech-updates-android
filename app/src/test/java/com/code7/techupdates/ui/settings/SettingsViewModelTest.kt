@@ -12,6 +12,7 @@ import com.code7.techupdates.domain.ThemeMode
 import com.code7.techupdates.ui.comments.FakeModeration
 import com.code7.techupdates.ui.feed.FakeLearner
 import com.code7.techupdates.ui.feed.MainDispatcherRule
+import com.code7.techupdates.ui.topics.inMemoryTopics
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,6 +39,7 @@ class SettingsViewModelTest {
     private val images = FakeImages()
     private val touch = FakeFeedback()
     private val moderation = FakeModeration()
+    private val topics = inMemoryTopics()
     private val sources = FakeSourceSettings()
 
     private fun viewModel(dynamicSupported: Boolean = true) =
@@ -51,6 +53,7 @@ class SettingsViewModelTest {
             versionLabel = "v1.2.3 (4)",
             sources = sources,
             feedback = touch,
+            topics = topics,
         )
 
     private suspend fun ReceiveTurbine<SettingsUiState>.awaitUntil(
