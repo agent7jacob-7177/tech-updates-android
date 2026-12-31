@@ -21,6 +21,7 @@ tags:
     file: subflows/assert-picked.yaml
     env:
       ROW: "news-topic-own-.*"
+- runFlow: subflows/only-linux.yaml
 - takeScreenshot: r16-news
 
 # For you searches for it too, so its list is not empty.
@@ -40,6 +41,11 @@ tags:
     visible:
       id: "foryou-item-0"
     timeout: 60000
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: "foryou-topic-own-.*"
+- runFlow: subflows/only-linux.yaml
 - takeScreenshot: r16-foryou
 
 # News keeps the choice over a cold restart, with its chip in sight although it is the last one.
@@ -96,6 +102,26 @@ tags:
 - waitForAnimationToEnd:
     timeout: 5000
 - assertNotVisible: "Linux"
+# Renaming it does not take the choice away in News.
+- tapOn:
+    id: "sources-back"
+- tapOn:
+    id: "nav-news"
+- runFlow: subflows/wait-feed.yaml
+- runFlow:
+    file: subflows/assert-picked.yaml
+    env:
+      ROW: "news-topic-own-.*"
+- assertVisible: "Penguins"
+- runFlow: subflows/only-linux.yaml
+- runFlow: subflows/open-topics.yaml
+- scrollUntilVisible:
+    element:
+      id: "topic-menu-own-.*"
+    direction: DOWN
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
 
 # Delete it while News has it chosen: News goes back to All.
 - tapOn:

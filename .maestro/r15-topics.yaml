@@ -49,6 +49,10 @@ tags:
     timeout: 20000
 - assertNotVisible:
     id: "news-topic-ai"
+- assertVisible:
+    id: "news-topic-ml"
+    rightOf:
+      id: "news-topic-security"
 
 # Still so after a cold restart.
 - stopApp
@@ -58,6 +62,10 @@ tags:
     id: "news-topic-security"
 - assertNotVisible:
     id: "news-topic-ai"
+- assertVisible:
+    id: "news-topic-ml"
+    rightOf:
+      id: "news-topic-security"
 
 # Reset asks first, then everything is as it was.
 - runFlow: subflows/open-topics.yaml

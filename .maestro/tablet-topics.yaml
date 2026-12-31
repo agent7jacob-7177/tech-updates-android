@@ -22,6 +22,23 @@ onFlowComplete:
     id: "topic-AI"
 - waitForAnimationToEnd
 - takeScreenshot: tablet-topics
+# Looked at before the sidebar moves: AI is gone, not only out of sight.
+- tapOn:
+    id: "sources-back"
+- extendedWaitUntil:
+    visible:
+      id: "news-topic-ml"
+    timeout: 20000
+- assertVisible:
+    id: "news-topic-all"
+- assertNotVisible:
+    id: "news-topic-ai"
+- tapOn:
+    id: "sidebar-topics-edit"
+- extendedWaitUntil:
+    visible:
+      id: "topics-reset"
+    timeout: 20000
 - runFlow: subflows/add-linux.yaml
 # Added from News, so News shows it, chosen in the sidebar.
 - extendedWaitUntil:
@@ -34,8 +51,5 @@ onFlowComplete:
     file: subflows/assert-picked.yaml
     env:
       ROW: "news-topic-own-.*"
-- assertNotVisible:
-    id: "news-topic-ai"
-- assertVisible:
-    id: "news-topic-ml"
+- runFlow: subflows/only-linux.yaml
 - takeScreenshot: tablet-own-topic
