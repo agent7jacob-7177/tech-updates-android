@@ -24,6 +24,9 @@ tags:
     visible:
       id: "reader-back"
     timeout: 60000
+# The reader slides in: a tap before it has settled lands beside the button.
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "reader-back"
 - extendedWaitUntil:
@@ -36,6 +39,8 @@ tags:
     visible:
       id: "reader-back"
     timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "reader-back"
 - extendedWaitUntil:
@@ -48,6 +53,8 @@ tags:
     visible:
       id: "reader-back"
     timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "reader-back"
 - extendedWaitUntil:
