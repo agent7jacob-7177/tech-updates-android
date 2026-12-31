@@ -22,10 +22,15 @@ tags:
 # Three of its stories opened: ranking is on, and the site keeps its place.
 - tapOn:
     text: ".*Paper lighthouse learns to blink twice · .*"
+# The reader slides in: a tap before it has settled lands beside the button.
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "reader-back"
 - tapOn:
     text: ".*Teapot compiler reaches version nine · .*"
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "reader-back"
 - scrollUntilVisible:
@@ -43,6 +48,8 @@ tags:
     visible:
       id: "reader-back"
     timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: "reader-back"
 - tapOn:

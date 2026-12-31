@@ -69,7 +69,7 @@ internal fun KeywordField(
     val requester = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // Unused, it is as the name field above it: an empty field has to be found by its border.
+    // Without focus it is the border of the name field above: an empty field has to be found by it.
     val border =
         when {
             state.keywordError != null -> colors.hot
