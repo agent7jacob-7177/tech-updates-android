@@ -24,3 +24,6 @@ app/src/test/screenshots/tablet_landscape_settings.png
 app/src/test/screenshots/tablet_landscape_settings_dark.png
 app/src/test/screenshots/tablet_portrait_settings.png
 app/src/test/screenshots/tablet_portrait_settings_dark.png
+# Mockups of editable topics: public headlines only, no personal data (topics plan).
+docs/design/topics/board.jpg
+docs/design/topics/topics_flow.mp4

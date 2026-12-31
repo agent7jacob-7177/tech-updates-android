@@ -1,0 +1,90 @@
+{
+ "now": 1798702632,
+ "counts": {
+  "Linux": 57,
+  "Robotics": 13,
+  "Databases": 17,
+  "Electric cars": 16,
+  "Kubernetes": 1,
+  "Gaming": 59,
+  "Climate": 10,
+  "Apple": 44,
+  "Long": 64
+ },
+ "Linux": [
+  {
+   "title": "Linux man-pages are no longer maintained due to lack of funding",
+   "url": "https://lwn.net/ml/all/ay2sbs7hA4yy04_x@devuan/",
+   "pts": 1004,
+   "com": 455,
+   "author": "LawnGnome",
+   "at": 1798488985
+  },
+  {
+   "title": "M4 Max on Linux: up to 2.8× the battery life",
+   "url": "https://axxzywastaken.github.io/aurora-feed/",
+   "pts": 767,
+   "com": 378,
+   "author": "cwaffles",
+   "at": 1798419404
+  },
+  {
+   "title": "Asahi Linux Progress Linux 7.4",
+   "url": "https://asahilinux.org/2026/12/progress-report-7-4/",
+   "pts": 548,
+   "com": 238,
+   "author": "hjun1052",
+   "at": 1798366434
+  },
+  {
+   "title": "ConfusedTCP: Linux remote kernel memory corruption on default configuration",
+   "url": "https://www.openwall.com/lists/oss-security/2026/12/29/9",
+   "pts": 277,
+   "com": 55,
+   "author": "agusnicco",
+   "at": 1798575467
+  },
+  {
+   "title": "Daedlock/hyperbox: Hyper fast email client. Linux, macOS and Windows",
+   "url": "https://github.com/daedlock/hyperbox",
+   "pts": 220,
+   "com": 159,
+   "author": "aiNohY6g",
+   "at": 1798230419
+  },
+  {
+   "title": "Rethinking the Linux desktop as a terminal multiplexer",
+   "url": "https://ratspace.io/",
+   "pts": 105,
+   "com": 54,
+   "author": "orhunp",
+   "at": 1798188141
+  },
+  {
+   "title": "Regolith: Productivity focused desktop environment for Debian and Ubuntu Linux",
+   "url": "https://regolith-desktop.com/",
+   "pts": 92,
+   "com": 65,
+   "author": "kermatt",
+   "at": 1798181052
+  },
+  {
+   "title": "Ask HN: Which Linux distros are your favs?",
+   "url": null,
+   "pts": 85,
+   "com": 223,
+   "author": "herokaizer",
+   "at": 1798657394
+  }
+ ],
+ "Kubernetes": [
+  {
+   "title": "Kubernetes v1.38: cutting allocations lifts Pod write ceiling 2.7x to 4,800 QPS",
+   "url": "https://kubernetes.io/blog/2026/12/29/kubernetes-v1-38-api-server-write-throughput/",
+   "pts": 3,
+   "com": 0,
+   "author": "wondersky",
+   "at": 1798643353
+  }
+ ]
+}
