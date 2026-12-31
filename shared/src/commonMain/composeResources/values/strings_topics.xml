@@ -10,7 +10,7 @@
     <string name="topics_section_yours">Your topics</string>
     <string name="topics_reset">Reset</string>
     <string name="topics_reset_title">Reset topics?</string>
-    <string name="topics_reset_message">The built-in topics go back to their first order and are all shown. Your own topics stay, after them.</string>
+    <string name="topics_reset_message">All topics are shown again, hidden ones too: the built-in ones in their first order, then your own.</string>
     <string name="topics_add">Add a topic</string>
     <!-- Under "Add a topic" when it is off; %1$d is the limit -->
     <string name="topics_limit">You can have %1$d topics of your own. Delete one to add another.</string>

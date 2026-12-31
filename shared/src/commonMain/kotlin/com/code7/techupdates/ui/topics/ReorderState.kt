@@ -133,7 +133,7 @@ internal class ReorderState(
         }
 
     /**
-     * How fast to scroll, in pixels per frame: up (negative) or down when the finger is within [edge] of an end of the
+     * How fast to scroll, in pixels per second: up (negative) or down when the finger is within [edge] of an end of the
      * visible part.
      */
     fun scrollSpeed(

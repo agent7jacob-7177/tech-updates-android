@@ -30,7 +30,12 @@ import kotlin.math.sign
 internal val HandleWidth = 48.dp
 
 private val ScrollEdge = 72.dp
-private val FastestPerFrame = 12.dp
+private val FastestPerSecond = 720.dp
+
+private const val NANOS = 1_000_000_000f
+
+/** A frame that took longer (a hitch) scrolls no further than this: 1/20 s. */
+private const val HITCH = 50_000_000L
 
 /** The edges are at most this part of a low screen: 1/4. */
 private const val EDGES = 4f
@@ -75,6 +80,12 @@ internal fun Modifier.dragHandles(
         }
 }
 
+/** How far to scroll in a frame of [elapsedNanos] at [perSecond]: a 120 Hz screen is no faster than a 60 Hz one. */
+internal fun scrollStep(
+    perSecond: Float,
+    elapsedNanos: Long,
+): Float = perSecond * elapsedNanos.coerceIn(0L, HITCH) / NANOS
+
 /** Scrolls while a dragged row is held at an end of the visible part. */
 @Composable
 internal fun AutoScroll(
@@ -83,7 +94,7 @@ internal fun AutoScroll(
 ) {
     val density = LocalDensity.current
     LaunchedEffect(state, scroll, density) {
-        val fastest = with(density) { FastestPerFrame.toPx() }
+        val fastest = with(density) { FastestPerSecond.toPx() }
         val speed = {
             val edge = with(density) { ScrollEdge.toPx() }
             state.scrollSpeed(min(edge, scroll.viewportSize / EDGES), fastest)
@@ -94,9 +105,11 @@ internal fun AutoScroll(
             .distinctUntilChanged()
             .collectLatest { direction ->
                 if (direction == 0f) return@collectLatest
+                var last = withFrameNanos { it }
                 do {
-                    withFrameNanos { }
-                    val moved = scroll.scrollBy(speed())
+                    val now = withFrameNanos { it }
+                    val moved = scroll.scrollBy(scrollStep(speed(), now - last))
+                    last = now
                     state.pass()
                 } while (moved != 0f)
             }
