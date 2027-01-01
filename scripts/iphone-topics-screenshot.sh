@@ -10,12 +10,15 @@ APP="${1:-build/dd/Build/Products/Debug-iphonesimulator/iosApp.app}"
 MAESTRO="${MAESTRO:-$(command -v maestro || echo "$HOME/.maestro/bin/maestro")}"
 WORK="$(mktemp -d)"
 UDID=""
-cleanup() { [ -z "$UDID" ] || xcrun simctl shutdown "$UDID" 2>/dev/null || true; rm -rf "$WORK"; }
+# This runner's own simulators, so a device in use by something else is never touched.
+# shellcheck source=scripts/ios-sim.sh
+. scripts/ios-sim.sh
+cleanup() { [ -z "$UDID" ] || ios_sim_release "$UDID"; rm -rf "$WORK"; }
 trap cleanup EXIT
 
 take() { # simulator, set, WxH
   local started file out="store/ios/screenshots/$2/06-topics.png"
-  UDID="$(xcrun simctl list devices available | grep "$1 (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')"
+  UDID="$(ios_sim_reuse tu "$1")" || { echo "FAIL: no '$1' simulator" >&2; exit 1; }
   xcrun simctl boot "$UDID" 2>/dev/null || true
   xcrun simctl bootstatus "$UDID" -b > /dev/null
   xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
@@ -36,7 +39,7 @@ take() { # simulator, set, WxH
   swift scripts/flatten-png.swift "$file" "$out"
   [ "$(sips -g pixelWidth -g pixelHeight "$out" | awk '/pixel/ {printf "%s ", $2}')" = "${3%x*} ${3#*x} " ] ||
     { echo "FAIL: $out has the wrong size" >&2; exit 1; }
-  xcrun simctl shutdown "$UDID"
+  ios_sim_release "$UDID"
   echo "$out"
 }
 

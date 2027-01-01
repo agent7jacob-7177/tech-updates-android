@@ -11,4 +11,4 @@ iPad 13", on its side: `scripts/ipad-store-screenshots.sh` makes all five (discu
 
 Every picture shows the invented stories and generated pictures of `docs/play/demo`. A request for anything else fails the scripts. A new or changed picture has to be looked at and listed in `.privacy-binaries` before it can be pushed.
 
-The present set was made on 2027-01-01 from the app code of 0cf8bde (TestFlight 1.1.0 (18)).
+The present set was made on 2027-01-01 from the app code of 0cf8bde (TestFlight 1.1.0 (18)). Every picture was taken again; iPhone `reader` and `comments`, and the 6.9" `library`, came out identical to the 1.0.0 ones, so git shows no change for them.
