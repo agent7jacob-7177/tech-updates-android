@@ -97,3 +97,16 @@ app/src/test/screenshots/edit_topic_taken_dark.png
 app/src/test/screenshots/edit_topic_taken_light.png
 app/src/test/screenshots/keyboard_edit_topic_found_dark.png
 app/src/test/screenshots/keyboard_edit_topic_found_light.png
+# App Store pictures of 1.1.0: invented stories and generated pictures only, each looked at (task 3338).
+store/ios/screenshots/ipad-13in/01-news-discussion.png
+store/ios/screenshots/ipad-13in/02-reader.png
+store/ios/screenshots/ipad-13in/03-library.png
+store/ios/screenshots/ipad-13in/04-dark.png
+store/ios/screenshots/ipad-13in/05-topics.png
+store/ios/screenshots/iphone-6.3in/01-news.png
+store/ios/screenshots/iphone-6.3in/04-foryou.png
+store/ios/screenshots/iphone-6.3in/05-library.png
+store/ios/screenshots/iphone-6.3in/06-topics.png
+store/ios/screenshots/iphone-6.9in/01-news.png
+store/ios/screenshots/iphone-6.9in/04-foryou.png
+store/ios/screenshots/iphone-6.9in/06-topics.png

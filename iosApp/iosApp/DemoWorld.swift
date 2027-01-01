@@ -32,8 +32,8 @@ final class DemoWorld: @unchecked Sendable {
     private static let openedIDs = ["9004", "9006", "9009", "9013"]
     private static let savedIDs = ["9010", "9005", "9002", "9001"]
     private static let secondsPerHour = 3600
-    /// The two blogs every install follows (StarterSources.makers): asked for, and without posts here.
-    private static let blogFeeds = ["https://jacobbennyjohn.com/blog/feed.xml", "https://agent7jacob.com/blog/feed.xml"]
+    /// The blogs every install follows: asked for, and without posts here.
+    private static let blogFeeds = StarterSources.shared.makers.map(\.feedUrl)
     private static let emptyFeed = "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Blog</title></feed>"
 
     let stories: [DemoStory]
@@ -144,9 +144,10 @@ final class DemoWorld: @unchecked Sendable {
         try? Data(contentsOf: directory.appendingPathComponent(name))
     }
 
+    /// The one invented article, for every story: the reader also fetches the next story's text, for swiping to it.
     private func article(_ address: String) -> (Data, String)? {
-        guard let page = stories.first(where: { $0.id == Self.commentedID })?.url,
-              address == "https://r.jina.ai/" + page,
+        let page = address.replacingOccurrences(of: "https://r.jina.ai/", with: "")
+        guard stories.contains(where: { $0.url == page }),
               let text = file("article.md")
         else { return nil }
         return (Data("Title: demo\n\nMarkdown Content:\n".utf8) + text, "text/plain; charset=utf-8")

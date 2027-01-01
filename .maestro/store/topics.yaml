@@ -1,0 +1,13 @@
+# iPhone App Store picture of Settings > Topics; run by scripts/iphone-topics-screenshot.sh, not part of any suite.
+appId: com.code7.techupdates
+---
+- launchApp:
+    clearState: true
+    arguments:
+      demoWorld: ${DEMO}
+- extendedWaitUntil:
+    visible:
+      id: "news-item-0"
+    timeout: 60000
+- runFlow: add-topic.yaml
+- takeScreenshot: store-topics

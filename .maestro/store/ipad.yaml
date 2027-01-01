@@ -45,3 +45,5 @@ onFlowComplete:
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ${PREFIX}library
+- runFlow: add-topic.yaml
+- takeScreenshot: ${PREFIX}topics
