@@ -20,7 +20,11 @@ xcrun simctl uninstall "$UDID" com.code7.techupdates > /dev/null 2>&1 || true
 xcrun simctl install "$UDID" "$APP"
 STARTED="$(date '+%Y-%m-%d %H:%M:%S')"
 for look in light dark; do
+  # The look can fail to change while the app is open.
+  xcrun simctl terminate "$UDID" com.code7.techupdates 2>/dev/null || true
   xcrun simctl ui "$UDID" appearance "$look"
+  sleep 5
+  echo "appearance: $(xcrun simctl ui "$UDID" appearance)"
   "$MAESTRO" --device "$UDID" test -e DEMO="$PWD/docs/play/demo" -e PREFIX="$look-" --debug-output "$WORK/$look" \
     .maestro/store/ipad.yaml < /dev/null
 done
@@ -45,4 +49,6 @@ take light-news-discussion 01-news-discussion
 take light-reader 02-reader
 take light-library 03-library
 take dark-news-discussion 04-dark
+take light-topics 05-topics
+if cmp -s "$OUT/01-news-discussion.png" "$OUT/04-dark.png"; then echo "FAIL: 04-dark is not dark" >&2; exit 1; fi
 ls "$OUT"

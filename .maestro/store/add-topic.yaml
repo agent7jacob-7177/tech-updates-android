@@ -1,0 +1,32 @@
+# From any main tab to Settings > Topics, then a topic of one's own; ends on the Topics screen.
+appId: com.code7.techupdates
+---
+- runFlow: ../subflows/open-topics.yaml
+- scrollUntilVisible:
+    element:
+      id: "topics-add"
+    direction: DOWN
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "topics-add"
+- extendedWaitUntil:
+    visible:
+      id: "topic-name"
+    timeout: 20000
+- tapOn:
+    id: "topic-name"
+- inputText: "Night sky"
+- tapOn:
+    id: "topic-keyword-input"
+- inputText: "sky,telescope"
+- extendedWaitUntil:
+    visible: "[0-9]+\\+? stor(y|ies) this week on Hacker News"
+    timeout: 60000
+- runFlow: ../subflows/save-topic.yaml
+- extendedWaitUntil:
+    visible: "Night sky.*"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 5000
